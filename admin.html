@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>บันทึกผลการแข่งขัน · สนามกลาง นากลาง 3</title>
-  <link rel="stylesheet" href="admin.css?v=20261124-results-ui">
-  <script type="module" src="admin.js?v=20261130-logos"></script>
+  <title>ศูนย์จัดการแข่งขัน · นากลาง 3</title>
+  <link rel="stylesheet" href="admin.css?v=20261130-workflow">
+  <script type="module" src="admin.js?v=20261130-workflow"></script>
   <link rel="stylesheet" href="school-label.css?v=20261130-logos">
+  <link rel="stylesheet" href="competition-report.css?v=20261130-workflow">
 </head>
 <body>
   <a class="skip" href="#main-content">ข้ามไปยังเนื้อหา</a>
@@ -29,15 +30,22 @@
     </section>
     <section id="workspace" hidden>
       <div class="workspace-header">
-        <div><span class="eyebrow">ศูนย์จัดการแข่งขัน</span><h1>บันทึกผลการแข่งขัน</h1><p>ทุกผลการแข่งขัน ส่งต่อความสนุกถึงหน้าผู้ชม</p><p id="summary"></p></div>
+        <div><span class="eyebrow">ศูนย์จัดการแข่งขัน</span><h1 id="workspace-title">ภาพรวมการแข่งขัน</h1><p>ทุกผลการแข่งขัน ส่งต่อความสนุกถึงหน้าผู้ชม</p><p id="summary"></p></div>
         <div class="header-actions"><button type="button" id="refresh">โหลดข้อมูลใหม่</button><button type="button" id="logout" class="text-button">ออกจากระบบ</button></div>
       </div>
-      <nav class="workspace-tabs" aria-label="งานของผู้จัด">
-        <button type="button" data-workspace="results" aria-pressed="true">บันทึกผล</button>
-        <button type="button" id="open-knockout" data-workspace="knockout" aria-pressed="false">รอบรองฯ และรอบชิง</button>
-        <button type="button" data-workspace="settings" aria-pressed="false">จัดการทีมและตั้งค่า</button>
+      <nav class="workspace-tabs organizer-nav" aria-label="งานของผู้จัด">
+        <div class="nav-brand"><span aria-hidden="true">🏆</span><strong>ศูนย์จัดการแข่งขัน<small>นากลาง 3 · 2569</small></strong></div>
+        <span class="nav-label">งานการแข่งขัน</span>
+        <button type="button" data-workspace="overview" aria-pressed="true"><span aria-hidden="true">⌂</span> ภาพรวม</button>
+        <button type="button" data-workspace="results" aria-pressed="false"><span aria-hidden="true">✎</span> บันทึกผล</button>
+        <button type="button" data-workspace="schedule" aria-pressed="false"><span aria-hidden="true">▦</span> โปรแกรมและสนาม</button>
+        <button type="button" id="open-knockout" data-workspace="knockout" aria-pressed="false"><span aria-hidden="true">🏆</span> รอบรองฯ / รอบชิง</button>
+        <span class="nav-label">จัดการข้อมูล</span>
+        <button type="button" data-workspace="settings" aria-pressed="false"><span aria-hidden="true">🏫</span> โรงเรียนและทีม</button>
+        <a class="nav-viewer" href="./" target="_blank" rel="noopener">เปิดหน้าผู้ชม ↗</a>
       </nav>
-      <div id="results-overview" class="admin-metrics" aria-label="สรุปการบันทึกผล">
+      <section id="organizer-overview" aria-label="ภาพรวมงานจัดการแข่งขัน"></section>
+      <div id="results-overview" hidden class="admin-metrics" aria-label="สรุปการบันทึกผล">
         <button type="button" class="admin-metric pending" data-status-filter="pending"><span class="metric-icon" aria-hidden="true">✎</span><span><span>พร้อมลงผล</span><strong id="metric-pending">0</strong><small>คู่แข่งขัน</small></span></button>
         <button type="button" class="admin-metric completed" data-status-filter="completed"><span class="metric-icon" aria-hidden="true">✓</span><span><span>บันทึกแล้ว</span><strong id="metric-completed">0</strong><small>คู่แข่งขัน</small></span></button>
         <button type="button" class="admin-metric waiting" data-status-filter="waiting"><span class="metric-icon" aria-hidden="true">◷</span><span><span>รอคู่แข่งขัน</span><strong id="metric-waiting">0</strong><small>คู่แข่งขัน</small></span></button>
@@ -73,8 +81,10 @@
       </section>
 
       </div>
-      <section id="results-view" aria-labelledby="results-title">
+      <section id="results-view" hidden aria-labelledby="results-title">
         <div class="results-title"><div><h2 id="results-title">เลือกคู่แข่งขันเพื่อกรอกผล</h2><p id="list-summary"></p></div><button type="button" id="reset-filters" class="text-button">ล้างตัวกรอง</button></div>
+        <div class="report-toolbar"><div class="list-display" role="group" aria-label="รูปแบบรายการ"><button type="button" data-list-layout="cards" aria-pressed="true">การ์ดกรอกผล</button><button type="button" data-list-layout="report" aria-pressed="false">รายงานกระชับ</button></div><div class="report-tools"><button type="button" id="print-schedule">พิมพ์รายการที่กรอง</button><button type="button" id="export-schedule">ดาวน์โหลด CSV</button></div></div>
+        <p class="report-help">พิมพ์และดาวน์โหลดรายการทั้งหมดที่ตรงกับตัวกรอง แม้รายการจะแบ่งหลายหน้า</p>
         <div class="sport-tabs" role="group" aria-label="เลือกชนิดกีฬา">
           <button type="button" data-sport-filter="" aria-pressed="true">ทุกกีฬา</button><button type="button" class="football" data-sport-filter="football" aria-pressed="false"><span aria-hidden="true">⚽</span> ฟุตบอล</button><button type="button" class="volleyball" data-sport-filter="volleyball" aria-pressed="false"><span aria-hidden="true">🏐</span> วอลเลย์บอล</button><button type="button" class="takraw" data-sport-filter="takraw" aria-pressed="false"><span class="sport-ball" aria-hidden="true"></span> ตะกร้อ</button><button type="button" class="petanque" data-sport-filter="petanque" aria-pressed="false"><span class="sport-ball" aria-hidden="true"></span> เปตอง</button>
         </div>
@@ -82,13 +92,14 @@
         <div class="filter-panel">
           <label class="match-search">ค้นหาคู่แข่งขัน<input type="search" id="match-search" placeholder="ชื่อโรงเรียน หรือรหัสคู่ เช่น FUB-01" autocomplete="off"></label>
           <div class="filters">
-            <label>วันแข่งขัน<select id="day-filter"></select></label><label>รุ่น<select id="level-filter"></select></label><label>ประเภท<select id="type-filter"></select></label>
-            <label>รอบแข่งขัน<select id="round-filter"><option value="">ทุกรอบ</option><option value="group">แบ่งกลุ่ม / พบกันหมด</option><option value="knockout">รอบรองฯ และรอบชิง</option><option value="semi">รอบรองชนะเลิศ</option><option value="third">ชิงอันดับ 3</option><option value="final">ชิงชนะเลิศ</option></select></label>
+            <label>วันแข่งขัน<select id="day-filter"></select></label>
             <label>สถานะผล<select id="score-status-filter"><option value="pending" selected>พร้อมลงผล</option><option value="completed">บันทึกแล้ว</option><option value="waiting">รอคู่แข่งขัน</option><option value="">ทุกสถานะ</option></select></label>
           </div>
+          <details class="refine-filters"><summary>เลือกรุ่น ประเภท และรอบแข่งขัน</summary><div class="refine-grid"><label>รุ่น<select id="level-filter"></select></label><label>ประเภท<select id="type-filter"></select></label>
+            <label>รอบแข่งขัน<select id="round-filter"><option value="">ทุกรอบ</option><option value="group">แบ่งกลุ่ม / พบกันหมด</option><option value="knockout">รอบรองฯ และรอบชิง</option><option value="semi">รอบรองชนะเลิศ</option><option value="third">ชิงอันดับ 3</option><option value="final">ชิงชนะเลิศ</option></select></label></div></details>
           <details class="extra-filters"><summary>ตัวกรองการเผยแพร่</summary><label>การเผยแพร่<select id="published-filter"><option value="">ทั้งหมด</option><option value="published">เผยแพร่แล้ว</option><option value="draft">ฉบับร่าง</option></select></label></details>
         </div>
-        <div id="matches"></div>
+        <div id="matches"></div><nav id="list-pagination" class="list-pagination" aria-label="หน้ารายการ"></nav>
       </section>
     </section>
   </main>
@@ -150,5 +161,6 @@
     </form>
   </dialog>
 
+<section id="print-report" aria-label="รายการแข่งขันสำหรับพิมพ์" hidden></section>
 </body>
 </html>

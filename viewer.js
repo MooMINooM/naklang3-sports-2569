@@ -1,3 +1,4 @@
+import {matchReport, scheduleCsv} from './competition-report.js?v=20261130-workflow';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, handleSchoolLogoError} from './school-label.js?v=20261130-logos';
 import {knockoutMarkup} from './knockout.js?v=20261124-friendly';
@@ -110,24 +111,7 @@ function matchup(match, scored) {
     (match.winnerSide === 'away' ? ' winner' : '') + '">' + schoolName(match.away) + '</strong></div>';
 }
 
-function fixture(match, compact = false) {
-  const scored = hasScore(match);
-  const end = clock(minutes(match.start) + duration(match));
-  const time = esc(match.start) + '–' + esc(end) + ' น.';
-  const when = scored ? esc(DAYS[match.day]) + ' · ' + time : time;
-  const venue = esc(fieldName(data.fields, match.field));
-  const state = !scored && match.ready === false ? '<span class="match-state">รอผลจับสลากหรือรอบก่อนหน้า</span>' : '';
-  if (compact && !scored) {
-    return '<article class="fixture preview-match ' + match.sport + '"><div class="preview-when">' +
-      '<strong class="fixture-time">' + time + '</strong><span>' + venue + '</span></div>' +
-      '<div class="preview-matchup"><div class="fixture-meta">' + badge(match.sport) + '<span>' +
-      esc(seasonLabel(match)) + '</span></div>' + matchup(match, false) + '</div></article>';
-  }
-  return '<article class="fixture ' + match.sport + '"><div class="fixture-meta">' + badge(match.sport) +
-    '<span>' + esc(seasonLabel(match)) + '</span></div>' + matchup(match, scored) +
-    '<div class="fixture-foot"><span class="fixture-time">' + when + '</span><span>' + venue + '</span>' +
-    state + '</div>' + (scored && Array.isArray(match.scoreSets) && match.scoreSets.length ? '<details class="set-detail"><summary>แต้มรายเซต</summary><p>' + match.scoreSets.map((pair,i) => 'เซต ' + (i+1) + ': ' + pair.map(esc).join('–')).join(' · ') + '</p></details>' : '') + '</article>';
-}
+function fixture(match) { return matchReport([match],data.fields,{logos:data.schoolLogos}); }
 
 function position(a, b) {
   return Object.keys(LEVELS).indexOf(a.match.level) - Object.keys(LEVELS).indexOf(b.match.level) ||
@@ -179,7 +163,7 @@ function homepage(route) {
   const scores = matches.filter(hasScore);
   const program = route.feed === 'schedule';
   const preview = program ? matches.filter(m => String(m.day) === route.day).slice(0, 2) : scores.slice(-2).reverse();
-  return '<section class="welcome"><div><span class="eyebrow">สนามแห่งมิตรภาพ · ปีการศึกษา 2569</span><h1>เชียร์ทุกทีม<br>ติดตามทุกผล</h1><p>โปรแกรม ผลแข่ง และคะแนน ดูง่ายในที่เดียว</p></div></section>' +
+  return '<section class="welcome"><div><span class="eyebrow">ศูนย์เครือข่ายคุณภาพการศึกษานากลาง 3 · 2569</span><h1>ทุกสนาม ทุกความสนุก</h1><p>ติดตามโปรแกรม ผลการแข่งขัน และทีมที่คุณเชียร์</p><div class="welcome-actions"><a href="#schedule">ดูโปรแกรมแข่ง →</a><a href="#results">ดูผลการแข่งขัน</a></div></div></section>' +
     '<section class="sport-selector"><div class="section-title"><h2>เริ่มจากกีฬาที่อยากดู</h2><span>เลือกกีฬา แล้วเลือกรุ่น</span></div>' + sportNav() + '</section>' +
     '<div class="summary-strip"><span><b>' + matches.length + '</b> คู่แข่งขัน</span><span><b>' + scores.length + '</b> คู่ประกาศผล</span><span><b>4</b> วันแห่งความสนุก</span></div>' +
     '<div class="home-layout"><section class="panel"><nav class="feed-tabs" aria-label="ข้อมูลหน้าแรก">' +
@@ -217,14 +201,23 @@ function schedule(route) {
   if (!route.dedicated && !route.viewAll && !route.query) return eventPicker(route);
   const query = route.query.toLocaleLowerCase('th');
   const matches = ordered(filtered(route).filter(m => (route.day === '0' || String(m.day) === route.day) && (!query || [m.home,m.away,m.id].some(v => String(v).toLocaleLowerCase('th').includes(query)))));
-  return (route.page === 'sport' ? '' : heading(route.query ? 'ผลค้นหา “' + route.query + '”' : 'โปรแกรมรวมทุกกีฬา')) + dayNav(route,true) +
+  return (route.page === 'sport' ? '' : heading(route.query ? 'ผลค้นหา “' + route.query + '”' : 'โปรแกรมรวมทุกกีฬา')) + dayNav(route,true) + reportTools(matches.length) +
     (matches.length ? pageSlice(matches,route,rows => '<div class="match-list">' + rows.map(m => fixture(m)).join('') + '</div>') : empty('ไม่มีโปรแกรมตามวันที่เลือก'));
+}
+
+function reportTools(count) {
+  return count ? '<div class="viewer-report-tools"><span>แสดงชื่อทีม ผล และเวลาแข่งขัน</span><div><button type="button" data-viewer-print>พิมพ์รายการ</button><button type="button" data-viewer-export>ดาวน์โหลด CSV</button></div></div>' : '';
+}
+function reportMatches(route) {
+  const scores=route.page==='results'||route.tab==='results';
+  const query=route.query.toLocaleLowerCase('th');
+  return ordered(filtered(route).filter(m=>(route.day==='0'||String(m.day)===route.day)&&(!scores||hasScore(m))&&(!query||[m.home,m.away,m.id].some(v=>String(v).toLocaleLowerCase('th').includes(query)))));
 }
 
 function results(route) {
   if (!route.dedicated && !route.viewAll) return eventPicker(route);
   const scores = ordered(filtered(route).filter(m => hasScore(m) && (route.day === '0' || String(m.day) === route.day))).reverse();
-  return (route.page === 'sport' ? '' : heading('ผลรวมทุกกีฬา')) + dayNav(route,true) + (scores.length ? pageSlice(scores,route,rows => '<div class="match-list">' + rows.map(m => fixture(m)).join('') + '</div>') : empty('ยังไม่มีผลในวันที่เลือก'));
+  return (route.page === 'sport' ? '' : heading('ผลรวมทุกกีฬา')) + dayNav(route,true) + reportTools(scores.length) + (scores.length ? pageSlice(scores,route,rows => '<div class="match-list">' + rows.map(m => fixture(m)).join('') + '</div>') : empty('ยังไม่มีผลในวันที่เลือก'));
 }
 
 function teamPage(route) {
@@ -379,3 +372,10 @@ document.getElementById('reload').addEventListener('click', refresh);
 render();
 refresh();
 window.setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+
+content.addEventListener('click',event=>{
+  const print=event.target.closest('[data-viewer-print]'),download=event.target.closest('[data-viewer-export]');if(!print&&!download)return;
+  const matches=reportMatches(readRoute());
+  if(print){document.getElementById('viewer-print').innerHTML='<h1>กีฬานักเรียน นากลาง 3 · รายงานการแข่งขัน</h1><p>'+matches.length+' คู่ตามที่เลือก</p>'+matchReport(matches,data.fields);window.print();}
+  else {const url=URL.createObjectURL(new Blob([scheduleCsv(matches,data.fields)],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='naklang3-competition.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+});

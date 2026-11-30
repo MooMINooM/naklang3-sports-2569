@@ -1,3 +1,5 @@
+import {organizerOverview} from './admin-overview.js?v=20261130-workflow';
+import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261130-workflow';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261130-logos';
 import {sportTeamNumbers} from './supabase/functions/naklang3-sports/team-numbering.js?v=20261123-combined';
@@ -31,7 +33,9 @@ const managedFields = ['sport', 'level', 'type', 'stage', 'group'];
 const publishedFilter = byId('published-filter');
 const scoreStatusFilter = byId('score-status-filter');
 const matchSearch = byId('match-search');
-let workspaceView = 'results';
+let workspaceView = 'overview';
+let listPage = 1;
+let listLayout = 'cards';
 let draftAtOpen = '';
 let lastSavedId = '';
 let toastTimer;
@@ -69,8 +73,12 @@ function status(id, message, error = false) {
 function render() {
   loginPanel.hidden = Boolean(key);
   workspace.hidden = !key;
-  if (!key) return;
+  if (!key) {document.body.classList.remove('organizer-signed-in');return;}
   showSimulationNotice(data, document.querySelector('#workspace .workspace-header'));
+  document.body.classList.toggle('organizer-signed-in', Boolean(key));
+  byId('workspace-title').textContent = ({overview:'ภาพรวมการแข่งขัน',results:'บันทึกผลการแข่งขัน',schedule:'โปรแกรมและสนาม',knockout:'รอบรองฯ และรอบชิง',settings:'โรงเรียนและทีม'})[workspaceView];
+  byId('organizer-overview').hidden = workspaceView !== 'overview';
+  if (workspaceView === 'overview') byId('organizer-overview').innerHTML = organizerOverview(data);
   if (!numbersDirty) renderTeamNumbers();
   if (!middleDirty) renderMiddleSchools();
   const drawInfo = data.groupDraw;
@@ -81,8 +89,10 @@ function render() {
   const publishedCount = data.matches.filter(match => match.published).length;
   byId('summary').textContent = data.matches.length + ' คู่ · เผยแพร่แล้ว ' + publishedCount + ' คู่';
   byId('settings-view').hidden = workspaceView !== 'settings';
-  byId('results-view').hidden = workspaceView === 'settings';
-  byId('results-overview').hidden = workspaceView === 'settings';
+  byId('results-view').hidden = ['settings','overview'].includes(workspaceView);
+  byId('results-overview').hidden = ['settings','overview','schedule'].includes(workspaceView);
+  byId('results-title').textContent = workspaceView === 'schedule' ? 'โปรแกรมการแข่งขันและสนาม' : workspaceView === 'knockout' ? 'คู่รอบรองฯ และรอบชิง' : 'เลือกคู่แข่งขันเพื่อกรอกผล';
+  scoreStatusFilter.closest('label').hidden = workspaceView === 'schedule';
   document.querySelectorAll('[data-workspace]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.workspace === workspaceView)));
   document.querySelectorAll('[data-sport-filter]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.sportFilter === sportFilter.value)));
   const base = filterResultMatches(data, {...activeFilters(), status: ''});
@@ -91,29 +101,37 @@ function render() {
   document.querySelectorAll('[data-status-filter]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.statusFilter === scoreStatusFilter.value)));
   const matches = visibleMatches();
   byId('list-summary').textContent = 'แสดง '+matches.length+' คู่'+(scoreStatusFilter.value ? ' · '+({pending:'พร้อมบันทึกผล',completed:'บันทึกผลแล้ว',waiting:'รอระบุคู่แข่งขัน'})[scoreStatusFilter.value] : '');
-  list.innerHTML = resultCards(matches, data);
+  const page=pageWindow(matches,listPage);listPage=page.page;
+  const report=workspaceView==='schedule'||listLayout==='report';
+  list.innerHTML = report ? matchReport(page.items,data.fields,{logos:data.schoolLogos,admin:true}) : resultCards(page.items, data);
+  byId('list-pagination').innerHTML = page.pages > 1 ? '<button type="button" data-list-page="'+(page.page-1)+'"'+(page.page===1?' disabled':'')+'>← ก่อนหน้า</button><span>หน้า '+page.page+' / '+page.pages+' · '+page.total+' คู่</span><button type="button" data-list-page="'+(page.page+1)+'"'+(page.page===page.pages?' disabled':'')+'>ถัดไป →</button>' : '';
+  document.querySelector('.list-display').hidden=workspaceView==='schedule';
+  document.querySelectorAll('[data-list-layout]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.listLayout===listLayout)));
+  for(const id of ['print-schedule','export-schedule'])byId(id).disabled=!matches.length;
   if (lastSavedId) list.querySelector('[data-match-id="'+CSS.escape(lastSavedId)+'"]')?.classList.add('just-saved');
 }
 function activeFilters() {
   return {day:dayFilter.value,sport:sportFilter.value,level:levelFilter.value,type:typeFilter.value,round:roundFilter.value,published:publishedFilter.value,status:scoreStatusFilter.value,query:matchSearch.value};
 }
-function visibleMatches() { return filterResultMatches(data,activeFilters()); }
+function visibleMatches() { return filterResultMatches(data,{...activeFilters(),...(workspaceView==='schedule'?{status:''}:{})}); }
 function selectWorkspace(view) {
-  workspaceView=view;
+  if(!['overview','results','schedule','knockout','settings'].includes(view))return;
+  workspaceView=view;listPage=1;
+  if(view==='schedule'){scoreStatusFilter.value='';roundFilter.value='';}
   if(view==='knockout') {roundFilter.value='knockout';dayFilter.value='';scoreStatusFilter.value='';}
   else if(view==='results' && roundFilter.value==='knockout') roundFilter.value='';
   render();
 }
 function resetFilters() {
   for (const field of [dayFilter,sportFilter,levelFilter,typeFilter,roundFilter,publishedFilter,scoreStatusFilter]) field.value='';
-  matchSearch.value='';workspaceView='results';render();
+  matchSearch.value='';workspaceView=['schedule','knockout'].includes(workspaceView)?workspaceView:'results';if(workspaceView==='knockout')roundFilter.value='knockout';listPage=1;render();
 
 }
 
 function endSession(message = '') {
   key = '';
   numbersDirty = middleDirty = false;
-  workspaceView = 'results';
+  workspaceView = 'overview';
   data = blank;
   list.replaceChildren();
   login.reset();
@@ -220,7 +238,7 @@ login.addEventListener('submit', async event => {
     status('login-status', '');
     status('workspace-status', '');
     render();
-    matchSearch.focus();
+    byId('workspace-title').setAttribute('tabindex','-1');byId('workspace-title').focus();
   } catch (error) {
     status('login-status', error.message, true);
   } finally {
@@ -320,11 +338,11 @@ byId('logout').addEventListener('click', () => { if (!busy) endSession(); });
 byId('refresh').addEventListener('click', refresh);
 byId('open-knockout').addEventListener('click',()=>{if(!busy)selectWorkspace('knockout');});
 document.querySelectorAll('[data-workspace]:not(#open-knockout)').forEach(button=>button.addEventListener('click',()=>{if(!busy)selectWorkspace(button.dataset.workspace);}));
-document.querySelectorAll('[data-status-filter]').forEach(button=>button.addEventListener('click',()=>{scoreStatusFilter.value=button.dataset.statusFilter;workspaceView='results';render();}));
-document.querySelectorAll('[data-sport-filter]').forEach(button=>button.addEventListener('click',()=>{sportFilter.value=button.dataset.sportFilter;render();}));
-byId('reset-filters').addEventListener('click',resetFilters);matchSearch.addEventListener('input',render);
+document.querySelectorAll('[data-status-filter]').forEach(button=>button.addEventListener('click',()=>{scoreStatusFilter.value=button.dataset.statusFilter;workspaceView='results';listPage=1;render();}));
+document.querySelectorAll('[data-sport-filter]').forEach(button=>button.addEventListener('click',()=>{sportFilter.value=button.dataset.sportFilter;listPage=1;render();}));
+byId('reset-filters').addEventListener('click',resetFilters);matchSearch.addEventListener('input',()=>{listPage=1;render();});
 byId('new-match').addEventListener('click', () => edit());
-for (const filter of [dayFilter, sportFilter, publishedFilter, roundFilter, levelFilter, typeFilter, scoreStatusFilter]) filter.addEventListener('change', render);
+for (const filter of [dayFilter, sportFilter, publishedFilter, roundFilter, levelFilter, typeFilter, scoreStatusFilter]) filter.addEventListener('change', ()=>{listPage=1;render();});
 list.addEventListener('click', event => {
   if(event.target.closest('[data-reset-filters]')){resetFilters();return;}
   const resolver=event.target.closest('[data-resolve-tie], [data-assign-school]');
@@ -644,3 +662,23 @@ byId('middle-schools-form').addEventListener('submit', async event => {
 });
 
 document.addEventListener('error', handleSchoolLogoError, true);
+
+byId('organizer-overview').addEventListener('click',event=>{
+  const view=event.target.closest('[data-open-view]');
+  if(view&&!busy){for(const field of [dayFilter,sportFilter,levelFilter,typeFilter,roundFilter,publishedFilter,scoreStatusFilter])field.value='';matchSearch.value='';if(view.dataset.openView==='results')scoreStatusFilter.value='pending';selectWorkspace(view.dataset.openView);return;}
+  const score=event.target.closest('[data-overview-score]');
+  if(score&&!busy){const match=data.matches.find(m=>m.id===score.dataset.overviewScore);if(match)edit(match,true);}
+});
+byId('list-pagination').addEventListener('click',event=>{
+  const button=event.target.closest('[data-list-page]');if(!button)return;
+  listPage=Number(button.dataset.listPage);render();byId('results-title').scrollIntoView({block:'start'});
+});
+document.querySelectorAll('[data-list-layout]').forEach(button=>button.addEventListener('click',()=>{listLayout=button.dataset.listLayout;render();}));
+byId('export-schedule').addEventListener('click',()=>{
+  const url=URL.createObjectURL(new Blob([scheduleCsv(visibleMatches(),data.fields)],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download='naklang3-competition.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+byId('print-schedule').addEventListener('click',()=>{
+  const matches=visibleMatches();byId('print-report').innerHTML='<h1>กีฬานักเรียน นากลาง 3 · โปรแกรมการแข่งขัน</h1><p>รายการที่ตรงกับตัวกรอง '+matches.length+' คู่</p>'+matchReport(matches,data.fields);
+  window.print();
+});
