@@ -1,5 +1,5 @@
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
-import {schoolNameMarkup} from './school-label.js?v=20261123-wide-groups';
+import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261130-logos';
 import {sportTeamNumbers} from './supabase/functions/naklang3-sports/team-numbering.js?v=20261123-combined';
 import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261124-results-ui';
 import {readSports, saveMatch, saveDraw, saveTeamNumbers, saveMiddleSchools, randomizeGroups} from './sports-api.js?v=20261124-middle-schools';
@@ -501,8 +501,7 @@ function renderTeamNumbers() {
       '" maxlength="100" list="number-schools" value="' + esc(name) + '"></td><td><select name="number-' + index +
       '" aria-label="หมายเลขทีมของ ' + esc(name) + '">' + options(Object.fromEntries(teamNumbers.map(number =>
         [number, 'ทีม ' + number])), number, 'ยังไม่กำหนด') + '</select></td><td><div class="number-logo">' +
-      '<span id="number-logo-' + index + '">' + (logo ? '<img src="' + esc(logo) +
-        '" alt="" width="36" height="44">' : '') + '</span><input type="url" name="logo-' + index +
+      '<span id="number-logo-' + index + '">' + schoolLogoMarkup(name, data.schoolLogos) + '</span><input type="url" name="logo-' + index +
       '" aria-label="ลิงก์โลโก้ของ ' + esc(name) + '" maxlength="1500" placeholder="ลิงก์รูป HTTPS" value="' +
       esc(logo) + '"></div></td></tr>';
   });
@@ -538,7 +537,7 @@ numbersForm.addEventListener('change', event => {
   const index = Number(event.target.name.slice(7));
   const logo = data.schoolLogos?.[event.target.value.trim()] || '';
   numbersForm.elements['logo-' + index].value = logo;
-  byId('number-logo-' + index).innerHTML = logo ? '<img src="' + esc(logo) + '" alt="" width="36" height="44">' : '';
+  byId('number-logo-' + index).innerHTML = schoolLogoMarkup(event.target.value.trim(), data.schoolLogos);
 });
 
 function enteredTeamNumbers(values) {
@@ -643,3 +642,5 @@ byId('middle-schools-form').addEventListener('submit', async event => {
   } catch (error) { status('middle-schools-status', error.message, true); }
   finally { busy = false; button.disabled = false; byId('middle-school-fields').inert = false; }
 });
+
+document.addEventListener('error', handleSchoolLogoError, true);

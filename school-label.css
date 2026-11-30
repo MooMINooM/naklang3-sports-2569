@@ -3,3 +3,7 @@
 .school-marks { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 0 0 auto; }
 .school-mark { flex: 0 0 28px; width: 28px; height: 28px; object-fit: contain; }
 .school-name-combined .school-marks { padding: 3px; border: 1px solid #d4e3f1; border-radius: 8px; background: #fff; }
+
+.school-emblem { display: inline-flex; flex: 0 0 28px; width: 28px; height: 28px; align-items: center; justify-content: center; }
+.school-logo-fallback { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: #e9f2fb; font-size: 20px; line-height: 1; }
+.school-emblem [hidden] { display: none !important; }

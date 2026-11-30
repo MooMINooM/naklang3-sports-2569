@@ -1,5 +1,5 @@
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
-import {schoolNameMarkup} from './school-label.js?v=20261123-wide-groups';
+import {schoolNameMarkup, handleSchoolLogoError} from './school-label.js?v=20261130-logos';
 import {knockoutMarkup} from './knockout.js?v=20261124-friendly';
 import {readSports} from './sports-api.js?v=20261123-random-draw';
 import {
@@ -374,9 +374,7 @@ document.querySelector('.skip').addEventListener('click', event => {
   event.preventDefault();
   document.getElementById('content').focus();
 });
-content.addEventListener('error', event => {
-  if (event.target.matches('.school-mark')) event.target.hidden = true;
-}, true);
+content.addEventListener('error', handleSchoolLogoError, true);
 document.getElementById('reload').addEventListener('click', refresh);
 render();
 refresh();
