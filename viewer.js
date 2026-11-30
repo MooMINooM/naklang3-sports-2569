@@ -170,7 +170,7 @@ function homepage(route) {
     [['results','ผลการแข่งขัน'],['schedule','โปรแกรมแข่ง']].map(([feed,label]) => '<a href="' + esc(link('home',{...route,feed})) + '"' + (route.feed === feed ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>' +
     (program ? dayNav(route) : '<p class="list-count">ผลที่บันทึกแล้ว เรียงตามโปรแกรมล่าสุด</p>') +
     '<div class="preview-fixtures">' + (preview.length ? preview.map(m => fixture(m)).join('') : empty('ยังไม่มีรายการในส่วนนี้')) + '</div><a class="button view-more" href="' + esc(link(program ? 'schedule' : 'results',{viewAll:true,day:program ? route.day : '0'})) + '">ดู' + (program ? 'โปรแกรม' : 'ผลการแข่งขัน') + 'ทั้งหมด →</a></section>' +
-    '<aside class="follow-card"><span aria-hidden="true">🏫</span><h2>ส่งใจให้โรงเรียนของคุณ</h2><p>รวมผลทุกกีฬา พร้อมสรุปชนะ เสมอ แพ้</p><a class="button" href="#schools">เลือกโรงเรียน →</a><a class="related-link" href="#knockout">ดูรอบรองฯ และรอบชิง →</a></aside></div>';
+    '<aside class="follow-card"><span aria-hidden="true">🏫</span><h2>ส่งใจให้โรงเรียนของคุณ</h2><p>รวมผลทุกกีฬา พร้อมสรุปชนะ เสมอ แพ้</p><a class="button" href="#schools">เลือกโรงเรียน →</a><a class="related-link" href="registration.html">ลงทะเบียนนักกีฬา / เกียรติบัตร →</a><a class="related-link" href="#knockout">ดูรอบรองฯ และรอบชิง →</a></aside></div>';
 }
 
 function eventPicker(route) {

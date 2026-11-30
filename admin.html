@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ศูนย์จัดการแข่งขัน · นากลาง 3</title>
   <link rel="stylesheet" href="admin.css?v=20261130-workflow">
-  <script type="module" src="admin.js?v=20261130-workflow"></script>
+  <script type="module" src="admin.js?v=20261130-registration"></script>
   <link rel="stylesheet" href="school-label.css?v=20261130-logos">
   <link rel="stylesheet" href="competition-report.css?v=20261130-workflow">
+  <link rel="stylesheet" href="entries.css?v=20261130-registration">
 </head>
 <body>
   <a class="skip" href="#main-content">ข้ามไปยังเนื้อหา</a>
@@ -41,9 +42,12 @@
         <button type="button" data-workspace="schedule" aria-pressed="false"><span aria-hidden="true">▦</span> โปรแกรมและสนาม</button>
         <button type="button" id="open-knockout" data-workspace="knockout" aria-pressed="false"><span aria-hidden="true">🏆</span> รอบรองฯ / รอบชิง</button>
         <span class="nav-label">จัดการข้อมูล</span>
+        <button type="button" data-workspace="registrations" aria-pressed="false"><span aria-hidden="true">♙</span> ลงทะเบียนนักกีฬา</button>
+        <button type="button" data-workspace="certificates" aria-pressed="false"><span aria-hidden="true">◇</span> เกียรติบัตร</button>
         <button type="button" data-workspace="settings" aria-pressed="false"><span aria-hidden="true">🏫</span> โรงเรียนและทีม</button>
         <a class="nav-viewer" href="./" target="_blank" rel="noopener">เปิดหน้าผู้ชม ↗</a>
       </nav>
+      <section id="enrollment-view" hidden aria-label="ลงทะเบียนและเกียรติบัตร"></section>
       <section id="organizer-overview" aria-label="ภาพรวมงานจัดการแข่งขัน"></section>
       <div id="results-overview" hidden class="admin-metrics" aria-label="สรุปการบันทึกผล">
         <button type="button" class="admin-metric pending" data-status-filter="pending"><span class="metric-icon" aria-hidden="true">✎</span><span><span>พร้อมลงผล</span><strong id="metric-pending">0</strong><small>คู่แข่งขัน</small></span></button>

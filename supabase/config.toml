@@ -1,2 +1,5 @@
 [functions.naklang3-sports]
 verify_jwt = false
+
+[functions.naklang3-entries]
+verify_jwt = false
