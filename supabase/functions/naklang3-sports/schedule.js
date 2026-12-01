@@ -1,4 +1,5 @@
-import {clock, duration, eventKey_, FIELDS, numberedRoster_, competition_, check, TEAM_NUMBERS} from './rules.js';
+import {createGroupDraw} from './group-draw.js';
+import {clock, duration, minutes, groupDrawPlans, eventKey_, FIELDS, numberedRoster_, competition_, check, TEAM_NUMBERS} from './rules.js';
 import {sportTeamNumbers} from './team-numbering.js';
 
 export function scheduleParticipants(matches, draw, config) {
@@ -39,6 +40,7 @@ export function createSchedule(snapshot, roster) {
   const occupied = new Set(matches.map(eventKey_));
   const registered = {...config.scheduleTeams};
   const pending = [], problems = [];
+  const minimumBySchool = new Map();
   for (const event of events) {
     const key = eventKey_(event);
     if (occupied.has(key)) continue;
@@ -48,6 +50,10 @@ export function createSchedule(snapshot, roster) {
     if (entries.length < (middle ? 2 : 6)) {
       problems.push(eventLabel(event) + ' (' + entries.length + ' ทีม)');
       continue;
+    }
+    const minimumMatches=middle?entries.length-1:Math.floor(entries.length/3)-1;
+    for(const entry of entries)for(const number of entry.sourceNumbers){
+      minimumBySchool.set(number,(minimumBySchool.get(number)||0)+minimumMatches*duration(event));
     }
     registered[key] = entries.map(entry => entry.number);
     const prefix = 'AUTO' + key.replaceAll(':','').toUpperCase();
@@ -76,28 +82,61 @@ export function createSchedule(snapshot, roster) {
   }
   if (problems.length) throw Error('ทีมที่มีเลขจับสลากยังไม่พอตามรูปแบบการแข่งขัน: '+problems.join(', '));
   if (!pending.length) throw Error('ยังไม่มีรายการใหม่พร้อมสร้างโปรแกรม กรุณาตรวจทะเบียนเลขจับสลากและโรงเรียนรุ่นมัธยม');
+  const {settings}=config;
+  const latest=Math.max(minutes(settings.end),...Object.values(settings.endBySport||{}).map(minutes));
+  const capacity=latest-minutes(settings.minDay1)+2*(latest-minutes(settings.minOther))+
+    minutes(settings.endDay4||settings.end)-minutes(settings.minOther);
+  const overloaded=[...minimumBySchool].filter(([,total])=>total>capacity);
+  if(overloaded.length)throw Error('จัดครบไม่ได้ภายใต้กติกาห้ามโรงเรียนแข่งซ้อน: '+
+    overloaded.map(([number,total])=>config.teamNumbers[number]+' ต้องแข่งอย่างน้อย '+total+' นาที').join(' · ')+
+    ' แต่มีเวลารวมสูงสุด '+capacity+' นาทีต่อโรงเรียน (ยังไม่รวมพักและรอบตัดเชือก)');
+
   const all = [...matches,...pending];
-  const draw = numberedRoster_(all,roster,config.teamNumbers,config.middleSchoolNumbers,config.jointTeams,registered);
-  const participants = scheduleParticipants(all,draw,config);
-  const stageOrder = {group:0,league:0,semi:1,third:2,final:2};
-  pending.sort((a,b) => stageOrder[a.stage]-stageOrder[b.stage] || duration(b)-duration(a));
-  const scheduled = [...matches];
-  for (const row of pending) {
-    let placed=false;
-    for(let day=1;day<=4&&!placed;day++){
-      const opening=day===1?config.settings.minDay1:config.settings.minOther;
-      const [hour,minute]=opening.split(':').map(Number);
-      for(let time=hour*60+minute;time<18*60&&!placed;time+=5){
-        for(const field of FIELDS.filter(field => field.sport===row.sport && (!field.type||field.type===row.type))){
-          Object.assign(row,{day,start:clock(time),field:field.id});
-          if(check(row,scheduled,FIELDS,config.settings,participants))continue;
-          scheduled.push(row);
-          placed=true;
-          break;
+  const plans=groupDrawPlans(pending,config.teamNumbers,config.jointTeams,registered);
+  const stageOrder={group:0,league:0,semi:1,third:2,final:2};
+  const previous=config.groupDraw;
+  let failure;
+  for(let attempt=0;attempt<5;attempt++){
+    const groupDraw=plans.length?createGroupDraw(plans,crypto.randomUUID(),{},2500):null;
+    const trialRoster=new Map(roster);
+    for(const [key,numbers] of Object.entries(groupDraw?.assignments||{}))trialRoster.set(key,{numbers});
+    const draw=numberedRoster_(all,trialRoster,config.teamNumbers,config.middleSchoolNumbers,config.jointTeams,registered);
+    const participants=scheduleParticipants(all,draw,config);
+    const priorities=attempt%2?['volleyball','football','petanque','takraw']:['petanque','volleyball','football','takraw'];
+    const tieBreak=new Map(pending.map(match=>[match.id,Math.random()]));
+    const order=[...pending].sort((a,b)=>stageOrder[a.stage]-stageOrder[b.stage] ||
+      (attempt===2?Number(b.level==='middle')-Number(a.level==='middle'):0) ||
+      priorities.indexOf(a.sport)-priorities.indexOf(b.sport) || duration(b)-duration(a) ||
+      (attempt>0?tieBreak.get(a.id)-tieBreak.get(b.id):0));
+    const scheduled=[...matches];
+    failure=null;
+    for(const item of order){
+      const row={...item};
+      let placed=false;
+      const compatible=FIELDS.filter(field=>field.sport===row.sport&&(!field.type||field.type===row.type));
+      for(let day=1;day<=4&&!placed;day++){
+        const opening=day===1?settings.minDay1:settings.minOther;
+        const closing=day===4?(settings.endDay4||settings.end):(settings.endBySport?.[row.sport]||settings.end);
+        for(let time=minutes(opening);time+duration(row)<=minutes(closing)&&!placed;time+=5){
+          for(const field of compatible){
+            Object.assign(row,{day,start:clock(time),field:field.id});
+            if(check(row,scheduled,FIELDS,settings,participants))continue;
+            scheduled.push(row);
+            placed=true;
+            break;
+          }
         }
       }
+      if(!placed){failure=row;break;}
     }
-    if(!placed)throw Error('หาช่วงที่ตรงกติกาไม่ได้สำหรับ '+eventKey_(row)+' '+row.stage+' กรุณาตรวจช่วงเวลาและสนาม');
+    if(!failure){
+      if(groupDraw){
+        groupDraw.assignments={...previous?.assignments,...groupDraw.assignments};
+        groupDraw.events=Object.keys(groupDraw.assignments).length;
+        groupDraw.createdAt=new Date().toISOString();
+      }
+      return {matches:scheduled,scheduleTeams:registered,created:pending.length,groupDraw:groupDraw||previous};
+    }
   }
-  return {matches:scheduled,scheduleTeams:registered,created:pending.length};
+  throw Error('ลองจัดสายและคิวแล้ว 5 แบบ ยังจัด '+eventLabel(failure)+' ไม่ลงภายใต้กติกาปัจจุบัน');
 }
