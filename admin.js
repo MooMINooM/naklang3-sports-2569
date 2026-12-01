@@ -541,9 +541,10 @@ function renderJointTeam(){
   if (!data.teamNumbers) {jointForm.reset();byId('joint-team-members').replaceChildren();return;}
   const fields=jointForm.elements;
   const previous=fields.event.value;
-  const events=Object.fromEntries(data.draws.map(draw=>{
-    const [sport,level,type]=draw.key.split(':');
-    return [draw.key,[SPORTS[sport],LEVELS[level],TYPES[type]].filter(Boolean).join(' · ')];
+  const catalog=data.events?.map(event=>({key:[event.sport,event.level,event.type].join(':')}))||data.draws;
+  const events=Object.fromEntries(catalog.map(event=>{
+    const [sport,level,type]=event.key.split(':');
+    return [event.key,[SPORTS[sport],LEVELS[level],TYPES[type]].filter(Boolean).join(' · ')];
   }));
   fields.event.innerHTML=options(events,previous,'เลือกรายการแข่งขัน');
   const selected=fields.event.value;
