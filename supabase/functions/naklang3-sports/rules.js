@@ -19,7 +19,7 @@ function duration({sport,level,durationMinutes}){
 const minutes=s=>Number(s.split(':')[0])*60+Number(s.split(':')[1]);
 const clock=n=>[Math.floor(n/60),n%60].map(x=>String(x).padStart(2,'0')).join(':');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function check(m,all,fields,settings){
+function check(m,all,fields,settings,participants){
  const len=duration(m,settings),f=fields.find(x=>x.id===m.field);
  if(!DAYS.includes(m.day)||!Number.isInteger(len)||!TYPES[m.type]||!STAGES[m.stage]||!/^([01]\d|2[0-3]):[0-5]\d$/.test(m.start))return 'วัน เวลา หรือรายการแข่งขันไม่ถูกต้อง';
  const a=minutes(m.start), b=a+len;
@@ -37,13 +37,22 @@ function check(m,all,fields,settings){
  for(const n of all.filter(n=>n.id!==m.id)){
    const same=n.level===m.level&&n.type===m.type, sameSport=n.sport===m.sport;
    if(same&&sameSport&&m.stage===n.stage&&['group','league'].includes(m.stage)&&[n.home,n.away].includes(m.home)&&[n.home,n.away].includes(m.away))return 'มีคู่แข่งขันนี้ในรอบเดียวกันแล้ว';
+   const sameEvent=same&&sameSport;
+   const absA=m.day*1440+a, absB=m.day*1440+b;
+   const absC=n.day*1440+minutes(n.start), absD=absC+duration(n,settings);
+   const feeds=(early,late)=>early.stage==='group'&&late.stage==='semi'||
+     early.stage==='semi'&&['final','third'].includes(late.stage);
+   if(sameEvent&&((feeds(n,m)&&absA<absD+30)||(feeds(m,n)&&absC<absB+30)))
+     return 'ต้องพักอย่างน้อย 30 นาทีหลังรอบก่อนหน้าของรายการนี้';
    if(Number(n.day)!==m.day)continue;
-   const c=minutes(n.start),d=c+duration(n,settings);
-   const repeat=same&&sameSport&&[n.home,n.away].some(team=>team===m.home||team===m.away);
-   const anchored=same&&['football','volleyball'].includes(m.sport)&&
-     ['football','volleyball'].includes(n.sport)&&(!sameSport||repeat||m.stage!==n.stage);
-   if(n.field===m.field&&a<d&&c<b)return 'สนามมีคิวชนกับ '+n.home+' พบ '+n.away;
-   if((anchored&&a<d+15&&c<b+15)||(repeat&&a<d&&c<b))return 'คิวชนหรือเวลาพักไม่ครบกับ '+n.home+' พบ '+n.away;
+   const overlap=absA<absD&&absC<absB;
+   if(n.field===m.field&&overlap)return 'สนามมีคิวชนกับ '+n.home+' พบ '+n.away;
+   const shared=participants
+      ? participants(m,n).some(school=>participants(n,m).includes(school))
+      : sameEvent&&[n.home,n.away].some(team=>team===m.home||team===m.away);
+   if(shared&&(sameEvent?absA<absD+15&&absC<absB+15:overlap))
+     return 'โรงเรียนมีคิวชนหรือพักไม่ครบ 15 นาทีในรายการเดียวกัน';
+
  }
  return '';
 }
@@ -180,7 +189,7 @@ function slots_(event){
  return ROSTER_SLOTS.filter(slot=>used.has(slot));
 }
 
-function numberedRoster_(matches,roster,teamNumbers,middleSchoolNumbers=[],jointTeams={}){
+function numberedRoster_(matches,roster,teamNumbers,middleSchoolNumbers=[],jointTeams={},registered={}){
  if(!teamNumbers)return roster;
  const result=new Map();
  for(const [key,event] of events_(matches)){
@@ -189,7 +198,7 @@ function numberedRoster_(matches,roster,teamNumbers,middleSchoolNumbers=[],joint
    const isMiddle=event[0].level==='middle';
    const savedNumbers=isMiddle?null:roster.get(key)?.numbers;
    const selected=Array.isArray(middleSchoolNumbers)&&middleSchoolNumbers.length===4?middleSchoolNumbers:[];
-   const entries=sportTeamNumbers(teamNumbers,key,jointTeams,isMiddle?selected:TEAM_NUMBERS);
+   const entries=sportTeamNumbers(teamNumbers,key,jointTeams,isMiddle?selected:TEAM_NUMBERS).filter(entry=>!registered[key]||registered[key].includes(entry.number));
    const numbers=Object.fromEntries(slots.map((slot,i)=>[slot,savedNumbers?.[slot]||entries[i]?.number||'']));
    const schools=Object.fromEntries(entries.map(entry=>[entry.number,entry.school]));
    if(savedNumbers&&(new Set(Object.values(numbers)).size!==slots.length||Object.values(numbers).some(number=>!Object.hasOwn(schools,number))))throw new Error('เลขทีมในผลสุ่มสายไม่ครบหรือซ้ำกัน');
@@ -199,12 +208,12 @@ function numberedRoster_(matches,roster,teamNumbers,middleSchoolNumbers=[],joint
  return result;
 }
 
-function groupDrawPlans(matches,teamNumbers,jointTeams={}){
+function groupDrawPlans(matches,teamNumbers,jointTeams={},registered={}){
  return [...events_(matches)].filter(([,event])=>event.some(match=>match.stage==='group')).map(([key,event])=>{
    const games=event.filter(match=>match.stage==='group');
    return {key,sport:games[0].sport,slots:slots_(games),
      groups:['A','B','C'].map(group=>slots_(games.filter(match=>match.group===group))).filter(group=>group.length),
-     entries:sportTeamNumbers(teamNumbers,key,jointTeams)};
+     entries:sportTeamNumbers(teamNumbers,key,jointTeams).filter(entry=>!registered[key]||registered[key].includes(entry.number))};
  });
 }
 
@@ -261,5 +270,5 @@ function checkDependencies_(before,after,priorRoster,nextRoster){
  }
 }
 
-export { groupDrawPlans, check, scoreMatch_, scored_, managed_, resultSide_, eventKey_, slots_, competition_, numberedRoster_, validateTeamName_, checkDependencies_, TEAM_NUMBERS, COLUMNS, FIELDS, SCHOOLS };
+export { duration, minutes, clock, groupDrawPlans, check, scoreMatch_, scored_, managed_, resultSide_, eventKey_, slots_, competition_, numberedRoster_, validateTeamName_, checkDependencies_, TEAM_NUMBERS, COLUMNS, FIELDS, SCHOOLS };
 
