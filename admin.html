@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="school-label.css?v=20261130-logos">
   <link rel="stylesheet" href="competition-report.css?v=20261130-workflow">
   <link rel="stylesheet" href="entries.css?v=20261130-registration">
-  <link rel="stylesheet" href="sports-ux.css?v=20261202-ux">
+  <link rel="stylesheet" href="sports-ux.css?v=20261202-pastel">
 </head>
 <body class="sports-admin">
   <a class="skip" href="#main-content">ข้ามไปยังเนื้อหา</a>
@@ -101,7 +101,7 @@
           </section>
         </div>
 
-        <details class="school-settings-card school-draw-tools" open>
+        <details class="school-settings-card school-draw-tools">
           <summary>เครื่องมือจัดการแข่งขัน</summary>
           <p id="group-draw-summary" class="status"></p><div id="group-preview"></div>
           <div class="settings-tools"><button type="button" id="open-draw">ตัดสินอันดับเมื่อเสมอ</button><button type="button" id="new-match">เพิ่มคู่แข่งขัน</button><button type="button" id="randomize-groups">สุ่มสายแบบกระจายคู่แข่ง</button></div>
@@ -109,8 +109,7 @@
       </div>
       <section id="results-view" hidden aria-labelledby="results-title">
         <div class="results-title"><div><h2 id="results-title">เลือกคู่แข่งขันเพื่อกรอกผล</h2><p id="list-summary"></p></div><button type="button" id="reset-filters" class="text-button">ล้างตัวกรอง</button></div>
-        <div class="report-toolbar"><div class="list-display" role="group" aria-label="รูปแบบรายการ"><button type="button" data-list-layout="cards" aria-pressed="true">การ์ดกรอกผล</button><button type="button" data-list-layout="report" aria-pressed="false">รายงานกระชับ</button></div><div class="report-tools"><button type="button" id="print-schedule">พิมพ์รายการที่กรอง</button><button type="button" id="export-schedule">ดาวน์โหลด CSV</button></div></div>
-        <p class="report-help">พิมพ์และดาวน์โหลดรายการทั้งหมดที่ตรงกับตัวกรอง แม้รายการจะแบ่งหลายหน้า</p>
+        <details class="pastel-report"><summary>พิมพ์และส่งออก</summary><div class="report-toolbar"><div class="list-display" role="group" aria-label="รูปแบบรายการ"><button type="button" data-list-layout="cards" aria-pressed="true">การ์ดกรอกผล</button><button type="button" data-list-layout="report" aria-pressed="false">รายงานกระชับ</button></div><div class="report-tools"><button type="button" id="print-schedule">พิมพ์รายการที่กรอง</button><button type="button" id="export-schedule">ดาวน์โหลด CSV</button></div></div></details>
         <div class="sport-tabs" role="group" aria-label="เลือกชนิดกีฬา">
           <button type="button" data-sport-filter="" aria-pressed="true">ทุกกีฬา</button><button type="button" class="football" data-sport-filter="football" aria-pressed="false"><span aria-hidden="true">⚽</span> ฟุตบอล</button><button type="button" class="volleyball" data-sport-filter="volleyball" aria-pressed="false"><span aria-hidden="true">🏐</span> วอลเลย์บอล</button><button type="button" class="takraw" data-sport-filter="takraw" aria-pressed="false"><span class="sport-ball" aria-hidden="true"></span> ตะกร้อ</button><button type="button" class="petanque" data-sport-filter="petanque" aria-pressed="false"><span class="sport-ball" aria-hidden="true"></span> เปตอง</button>
         </div>
