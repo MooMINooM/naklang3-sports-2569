@@ -47,11 +47,12 @@ function check(m,all,fields,settings,participants){
    if(Number(n.day)!==m.day)continue;
    const overlap=absA<absD&&absC<absB;
    if(n.field===m.field&&overlap)return 'สนามมีคิวชนกับ '+n.home+' พบ '+n.away;
+   if(!same||!sameEvent&&[m.sport,n.sport].includes('takraw'))continue;
    const shared=participants
       ? participants(m,n).some(school=>participants(n,m).includes(school))
       : sameEvent&&[n.home,n.away].some(team=>team===m.home||team===m.away);
    if(shared&&(sameEvent?absA<absD+15&&absC<absB+15:overlap))
-     return 'โรงเรียนมีคิวชนหรือพักไม่ครบ 15 นาทีในรายการเดียวกัน';
+     return 'โรงเรียนมีคิวชนในรุ่นและเพศเดียวกัน หรือพักไม่ครบ 15 นาทีในรายการเดียวกัน';
 
  }
  return '';

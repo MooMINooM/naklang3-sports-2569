@@ -40,7 +40,7 @@ export function createSchedule(snapshot, roster) {
   const occupied = new Set(matches.map(eventKey_));
   const registered = {...config.scheduleTeams};
   const pending = [], problems = [];
-  const minimumBySchool = new Map();
+  const minimumByTeam = new Map();
   for (const event of events) {
     const key = eventKey_(event);
     if (occupied.has(key)) continue;
@@ -52,8 +52,9 @@ export function createSchedule(snapshot, roster) {
       continue;
     }
     const minimumMatches=middle?entries.length-1:Math.floor(entries.length/3)-1;
-    for(const entry of entries)for(const number of entry.sourceNumbers){
-      minimumBySchool.set(number,(minimumBySchool.get(number)||0)+minimumMatches*duration(event));
+    for(const entry of entries.filter(()=>event.sport!=='takraw'))for(const number of entry.sourceNumbers){
+      const key=[number,event.level,event.type].join(':');
+      minimumByTeam.set(key,(minimumByTeam.get(key)||0)+minimumMatches*duration(event));
     }
     registered[key] = entries.map(entry => entry.number);
     const prefix = 'AUTO' + key.replaceAll(':','').toUpperCase();
@@ -86,10 +87,10 @@ export function createSchedule(snapshot, roster) {
   const latest=Math.max(minutes(settings.end),...Object.values(settings.endBySport||{}).map(minutes));
   const capacity=latest-minutes(settings.minDay1)+2*(latest-minutes(settings.minOther))+
     minutes(settings.endDay4||settings.end)-minutes(settings.minOther);
-  const overloaded=[...minimumBySchool].filter(([,total])=>total>capacity);
-  if(overloaded.length)throw Error('จัดครบไม่ได้ภายใต้กติกาห้ามโรงเรียนแข่งซ้อน: '+
-    overloaded.map(([number,total])=>config.teamNumbers[number]+' ต้องแข่งอย่างน้อย '+total+' นาที').join(' · ')+
-    ' แต่มีเวลารวมสูงสุด '+capacity+' นาทีต่อโรงเรียน (ยังไม่รวมพักและรอบตัดเชือก)');
+  const overloaded=[...minimumByTeam].filter(([,total])=>total>capacity);
+  if(overloaded.length)throw Error('จัดครบไม่ได้ภายใต้กติกาห้ามทีมรุ่นและเพศเดียวกันแข่งซ้อน: '+
+    overloaded.map(([key,total])=>{const [number,level,type]=key.split(':');return config.teamNumbers[number]+' '+eventLabel({level,type})+' ต้องแข่งอย่างน้อย '+total+' นาที';}).join(' · ')+
+    ' แต่มีเวลารวมสูงสุด '+capacity+' นาทีต่อทีม (ยังไม่รวมพักและรอบตัดเชือก)');
 
   const all = [...matches,...pending];
   const plans=groupDrawPlans(pending,config.teamNumbers,config.jointTeams,registered);
