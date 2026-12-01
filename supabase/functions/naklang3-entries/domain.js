@@ -28,7 +28,7 @@ export function placement(snapshot,registration){
  if(snapshot.config.scoreSimulation?.active)throw Error('ผลจำลองยังเปิดอยู่ จึงยังออกเกียรติบัตรรางวัลไม่ได้');
  const keys=new Set([...Object.keys(snapshot.config.roster||{}),...Object.keys(snapshot.config.groupDraw?.assignments||{})]);
  const roster=new Map([...keys].map(k=>[k,{tieOrder:snapshot.config.roster?.[k]||'',numbers:snapshot.config.groupDraw?.assignments?.[k]}]));
- const draw=numberedRoster_(snapshot.matches,roster,snapshot.config.teamNumbers,snapshot.config.middleSchoolNumbers,snapshot.config.jointTeams);
+ const draw=numberedRoster_(snapshot.matches,roster,snapshot.config.teamNumbers,snapshot.config.middleSchoolNumbers,snapshot.config.jointTeams,snapshot.config.scheduleTeams);
  const result=competition_(snapshot.matches,draw,true);
  const games=result.matches.filter(m=>m.sport===registration.sport&&m.level===registration.level&&m.type===registration.type);
  if(!games.length||games.some(m=>m.ready===false||m.homeScore===''||m.awayScore===''))throw Error('ต้องบันทึกผลรายการนี้ครบก่อนออกเกียรติบัตรรางวัล');
