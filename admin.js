@@ -5,7 +5,7 @@ import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test
 import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261130-logos';
 import {jointTeamFor} from './supabase/functions/naklang3-sports/team-numbering.js?v=20261201-joint';
 import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261124-results-ui';
-import {readSports, saveMatch, saveDraw, saveTeamNumbers, saveMiddleSchools, saveJointTeam, randomizeGroups} from './sports-api.js?v=20261201-joint';
+import {readSports, saveMatch, saveDraw, saveTeamNumbers, saveMiddleSchools, saveJointTeam, generateSchedule, randomizeGroups} from './sports-api.js?v=20261201-schedule';
 import {
   SPORTS, LEVELS, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
   minutes, clock, ordered, fieldName, options, blank, usesSets, setResult,
@@ -650,6 +650,24 @@ numbersForm.addEventListener('submit', async event => {
     busy = save.disabled = false;
     byId('team-number-fields').inert = false;
   }
+});
+
+byId('generate-schedule').addEventListener('click', async () => {
+  if (busy || !key) return;
+  if (numbersDirty || middleDirty) {
+    status('workspace-status','บันทึกทะเบียนโรงเรียนและโรงเรียนรุ่นมัธยมก่อนสร้างโปรแกรม',true);
+    return;
+  }
+  const button=byId('generate-schedule');
+  busy=button.disabled=true;
+  status('workspace-status','กำลังจัดวัน เวลา และสนาม…');
+  try {
+    const result=await generateSchedule(key);
+    data=await readSports(key);
+    selectWorkspace('schedule');
+    status('workspace-status','สร้างร่าง '+result.created+' คู่แล้ว ตรวจโปรแกรมก่อนเผยแพร่');
+  } catch(error){status('workspace-status',error.message,true);}
+  finally{busy=button.disabled=false;}
 });
 
 byId('randomize-groups').addEventListener('click', async () => {
