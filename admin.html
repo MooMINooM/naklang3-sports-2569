@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ศูนย์จัดการแข่งขัน · นากลาง 3</title>
   <link rel="stylesheet" href="admin.css?v=20261130-workflow">
-  <script type="module" src="admin.js?v=20261201-joint"></script>
+  <script type="module" src="admin.js?v=20261201-schools"></script>
   <link rel="stylesheet" href="school-label.css?v=20261130-logos">
   <link rel="stylesheet" href="competition-report.css?v=20261130-workflow">
   <link rel="stylesheet" href="entries.css?v=20261130-registration">
@@ -63,11 +63,11 @@
       <section id="team-numbers-panel" class="panel number-panel" aria-labelledby="team-numbers-title">
         <form id="team-numbers-form">
           <div class="number-panel-heading">
-            <div><h2 id="team-numbers-title">กำหนดหมายเลขโรงเรียน</h2><p>เลือกหมายเลขตามผลจับสลาก แล้วกำหนดทีมร่วมแยกตามรายการด้านล่าง</p></div>
+            <div><h2 id="team-numbers-title">กำหนดหมายเลขโรงเรียน</h2><p>เพิ่มโรงเรียนและบันทึกเลขที่โรงเรียนจับได้ จากนั้นจึงออกโค้ดให้โรงเรียนเข้าระบบลงทะเบียน</p></div>
             <strong id="team-numbers-summary"></strong>
           </div>
           <div id="team-number-fields" class="scroll"></div>
-          <datalist id="number-schools"></datalist>
+          <button type="button" id="add-school-number">เพิ่มโรงเรียน</button>
 
           <div class="number-panel-footer">
             <p id="team-numbers-status" class="status" role="status"></p>
