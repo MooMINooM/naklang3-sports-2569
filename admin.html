@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ศูนย์จัดการแข่งขัน · นากลาง 3</title>
-  <link rel="stylesheet" href="admin.css?v=20261201-teams">
-  <script type="module" src="admin.js?v=20261201-all-teams"></script>
+  <link rel="stylesheet" href="admin.css?v=20261201-auto-draw">
+  <script type="module" src="admin.js?v=20261201-auto-draw"></script>
   <link rel="stylesheet" href="school-label.css?v=20261130-logos">
   <link rel="stylesheet" href="competition-report.css?v=20261130-workflow">
   <link rel="stylesheet" href="entries.css?v=20261130-registration">
@@ -60,13 +60,13 @@
         <section id="team-numbers-panel" class="school-settings-card school-registry" aria-labelledby="team-numbers-title">
           <form id="team-numbers-form">
             <header class="school-settings-header">
-              <div><h2 id="team-numbers-title">ทะเบียนโรงเรียน</h2><p>บันทึกชื่อโรงเรียนและเลขที่จับสลากได้</p></div>
+              <div><h2 id="team-numbers-title">ทะเบียนโรงเรียน</h2><p>เพิ่มชื่อโรงเรียนที่เข้าร่วมการแข่งขัน</p></div>
               <button type="button" id="add-school-number" class="primary">เพิ่มโรงเรียน</button>
             </header>
             <p id="team-numbers-summary" class="school-settings-count"></p>
             <div id="school-registry-empty" class="school-settings-empty" hidden>
               <strong>ยังไม่มีโรงเรียนในทะเบียน</strong>
-              <p>เพิ่มโรงเรียนแรกเพื่อเริ่มกำหนดเลขทีมและออกรหัสลงทะเบียนนักกีฬา</p>
+              <p>เพิ่มโรงเรียนแรกเพื่อเริ่มจัดการแข่งขันและออกรหัสลงทะเบียนนักกีฬา</p>
             </div>
             <div id="team-number-fields"></div>
             <footer class="school-settings-footer">
@@ -100,10 +100,11 @@
           </section>
         </div>
 
+        <section class="school-settings-card" aria-label="จัดโปรแกรมแข่ง"><button type="button" id="generate-schedule" class="primary">จัดสายและตารางอัตโนมัติ</button></section>
         <details class="school-settings-card school-draw-tools">
           <summary>เครื่องมือจัดการแข่งขัน</summary>
           <p id="group-draw-summary" class="status"></p>
-          <div class="settings-tools"><button type="button" id="generate-schedule" class="primary">สร้างโปรแกรมแข่งจากเลขจับสลาก</button><button type="button" id="open-draw">ตัดสินอันดับเมื่อเสมอ</button><button type="button" id="new-match">เพิ่มคู่แข่งขัน</button><button type="button" id="randomize-groups">สุ่มสายแบบกระจายคู่แข่ง</button></div>
+          <div class="settings-tools"><button type="button" id="open-draw">ตัดสินอันดับเมื่อเสมอ</button><button type="button" id="new-match">เพิ่มคู่แข่งขัน</button><button type="button" id="randomize-groups">สุ่มสายแบบกระจายคู่แข่ง</button></div>
         </details>
       </div>
       <section id="results-view" hidden aria-labelledby="results-title">
