@@ -93,9 +93,14 @@ export function mountEntries(root){
    '</fieldset><button type="submit">บันทึกใบสมัคร</button>'+(first?action('cancel-application','ยกเลิกแก้ไข',first.applicationId):'')+'</form></details>'+
    '<div class="entry-list">'+[...groups].filter(([,rows])=>current().some(r=>r.applicationId===rows[0].applicationId)).map(([id,rows])=>{
     const r=rows[0];
-    const buttons=['draft','rejected'].includes(r.status)?action('edit-application','แก้ไขใบสมัคร',id)+action('team-submit','ส่งตรวจทั้งทีม',id)+action('team-delete','ลบแบบร่าง',id):
-     r.status==='submitted'?(admin()?action('team-approve','อนุมัติทั้งทีม',id)+action('team-reject','ส่งกลับแก้ไข',id):action('team-withdraw','ถอนส่ง',id)):admin()?action('team-reject','ส่งกลับแก้ไข',id):'';
-    return '<article class="entry-row"><div><strong>'+esc(r.schoolName+' · '+title(r))+'</strong><p>'+rows.length+' คน · '+esc(labels[r.status])+'</p><details><summary>รายชื่อนักกีฬา</summary><ul>'+rows.map(a=>'<li>'+esc(a.prefix+a.first+' '+a.last)+'</li>').join('')+'</ul></details>'+(r.reviewNote?'<p>'+esc(r.reviewNote)+'</p>':'')+'</div><div>'+buttons+'</div></article>';
+    const setting=data.jointEvents?.[r.eventKey];
+    const joint=setting?.members.includes(r.schoolNumber)?setting:null;
+    const own=admin()||r.schoolNumber===data.schoolNumber;
+    const controls=admin()||!joint||joint.coordinator===data.schoolNumber;
+    const editable=own?action('edit-application','แก้ไขใบสมัคร',id)+action('team-delete','ลบแบบร่าง',id):'';
+    const buttons=['draft','rejected'].includes(r.status)?editable+(controls?action('team-submit',joint?'ส่งตรวจรวมทุกโรงเรียน':'ส่งตรวจทั้งทีม',id):''):
+     r.status==='submitted'?(admin()?action('team-approve',joint?'อนุมัติรวมทุกโรงเรียน':'อนุมัติทั้งทีม',id)+action('team-reject','ส่งกลับแก้ไข',id):controls?action('team-withdraw','ถอนส่ง',id):''):admin()?action('team-reject','ส่งกลับแก้ไข',id):'';
+    return '<article class="entry-row"><div><strong>'+esc(r.schoolName+' · '+title(r)+(joint?' · ทีมร่วม '+r.teamName:''))+'</strong><p>'+rows.length+' คน · '+esc(labels[r.status])+(joint?' · ผู้ประสานงาน '+esc(data.schools.find(s=>s.number===joint.coordinator)?.name||''):'')+'</p><details><summary>รายชื่อนักกีฬา</summary><ul>'+rows.map(a=>'<li>'+esc(a.prefix+a.first+' '+a.last)+'</li>').join('')+'</ul></details>'+(r.reviewNote?'<p>'+esc(r.reviewNote)+'</p>':'')+'</div><div>'+buttons+'</div></article>';
    }).join('')+'</div>';
  }
  function render(){if(!data)return;csvRows=[];root.innerHTML='<div class="entries-panel"><div class="entry-heading"><div><span class="eyebrow">'+(admin()?'สำหรับผู้จัดการแข่งขัน':esc(data.schoolName))+'</span><h2>'+(mode==='certificates'?'เกียรติบัตรและดาวน์โหลด PDF':'ลงทะเบียนนักกีฬา')+'</h2><p>'+(data.settings.registrationOpen?'เปิดรับสมัคร':'ปิดรับสมัคร')+' · รายชื่อได้รับอนุมัติ '+data.registrations.filter(r=>r.status==='approved').length+' คน</p></div><button type="button" data-action="refresh">โหลดข้อมูลใหม่</button></div><p class="entry-status" data-status role="status" data-error="'+failed+'">'+esc(message)+'</p>'+(mode==='certificates'?certificateMarkup():(admin()?accessMarkup():'')+filterMarkup()+applicationMarkup()+(data.registrations.some(r=>!r.applicationId)||!Array.isArray(data.athletes)?formMarkup()+registrationList():''))+'</div>';root.inert=busy;}
@@ -157,3 +162,4 @@ export function mountEntries(root){
  });
  return {async open(view,credential){const nextMode=view==='certificates'?'certificates':'registrations';if(mode!==nextMode){page=1;selected.clear();filter.status='';}mode=nextMode;if(key!==credential||!data){key=credential;root.innerHTML='<p role="status">กำลังโหลดระบบลงทะเบียน…</p>';try{const activeKey=key;const result=await entriesRequest('read',{key});if(key!==activeKey)return false;data=result;}catch(e){root.innerHTML='<p role="alert">'+esc(e.message)+'</p>';return false;}}render();return true;},reset(){data=null;athleteEdit='';applicationEdit='';key='';issuedCode='';root.replaceChildren();}};
 }
+

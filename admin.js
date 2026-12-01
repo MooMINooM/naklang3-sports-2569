@@ -1,11 +1,11 @@
-import {mountEntries} from './entries-ui.js?v=20261201-csv';
+import {mountEntries} from './entries-ui.js?v=20261201-joint';
 import {organizerOverview} from './admin-overview.js?v=20261130-registration';
 import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261130-workflow';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261130-logos';
-import {sportTeamNumbers} from './supabase/functions/naklang3-sports/team-numbering.js?v=20261123-combined';
+import {jointTeamFor} from './supabase/functions/naklang3-sports/team-numbering.js?v=20261201-joint';
 import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261124-results-ui';
-import {readSports, saveMatch, saveDraw, saveTeamNumbers, saveMiddleSchools, randomizeGroups} from './sports-api.js?v=20261124-middle-schools';
+import {readSports, saveMatch, saveDraw, saveTeamNumbers, saveMiddleSchools, saveJointTeam, randomizeGroups} from './sports-api.js?v=20261201-joint';
 import {
   SPORTS, LEVELS, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
   minutes, clock, ordered, fieldName, options, blank, usesSets, setResult,
@@ -85,6 +85,7 @@ function render() {
   if (workspaceView === 'overview') byId('organizer-overview').innerHTML = organizerOverview(data);
   if (!numbersDirty) renderTeamNumbers();
   if (!middleDirty) renderMiddleSchools();
+  renderJointTeam();
   const drawInfo = data.groupDraw;
   byId('group-draw-summary').textContent = drawInfo ? 'สุ่มสายแล้ว ' + drawInfo.events + ' รายการ · คู่โรงเรียนร่วมสายหลากหลาย ' + drawInfo.before.distinctPairs + ' → ' + drawInfo.after.distinctPairs + '/' + drawInfo.after.possiblePairs + ' คู่ · คู่เดิมร่วมสายสูงสุด ' + drawInfo.after.maxPairMeetings + ' รายการ · รหัส ' + drawInfo.seed : 'ยังไม่ได้สุ่มกระจายสาย';
 
@@ -531,22 +532,41 @@ function renderTeamNumbers() {
   byId('team-number-fields').innerHTML = '<table class="number-table"><thead><tr><th scope="col">โรงเรียน</th>' +
     '<th scope="col">หมายเลขทีม</th><th scope="col">โลโก้โรงเรียน</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>';
   byId('team-numbers-summary').textContent = 'กำหนดแล้ว ' + Object.values(numberPrevious).filter(Boolean).length + ' / 10 หมายเลข';
-  renderSportNumbers();
   status('team-numbers-status', '');
 }
 
-function renderSportNumbers() {
-  let teams = data.teamNumbers || {};
-  if (numbersDirty) {
-    try { teams = enteredTeamNumbers(new FormData(numbersForm)).teams; } catch { return; }
-  }
-  byId('sport-number-preview').innerHTML = ['football', 'takraw'].map(sport => {
-    const entries = sportTeamNumbers(teams, sport);
-    return '<section><h3>' + (sport === 'football' ? 'ฟุตบอล / วอลเลย์บอล' : 'ตะกร้อ / เปตอง') + '</h3><ol>' +
-      entries.map(entry => '<li><strong>ทีม ' + esc(entry.number) + '</strong> ' + schoolNameMarkup(entry.school || 'รอกำหนดโรงเรียน', data.schoolLogos || {}) +
-      (entry.sourceNumbers.join(',') !== entry.number ? ' <small>(เลขจับสลาก ' + esc(entry.sourceNumbers.join(', ')) + ')</small>' : '') + '</li>').join('') + '</ol></section>';
-  }).join('');
+const jointForm = byId('joint-team-form');
+function renderJointTeam(){
+  if (!data.teamNumbers) {jointForm.reset();byId('joint-team-members').replaceChildren();return;}
+  const fields=jointForm.elements;
+  const previous=fields.event.value;
+  const events=Object.fromEntries(data.draws.map(draw=>{
+    const [sport,level,type]=draw.key.split(':');
+    return [draw.key,[SPORTS[sport],LEVELS[level],TYPES[type]].filter(Boolean).join(' · ')];
+  }));
+  fields.event.innerHTML=options(events,previous,'เลือกรายการแข่งขัน');
+  const selected=fields.event.value;
+  const joint=selected ? jointTeamFor(data.teamNumbers,selected,data.jointTeams) : null;
+  const pool=selected.split(':')[1]==='middle' ? data.middleSchoolNumbers : Object.keys(data.teamNumbers);
+  const schools=Object.fromEntries(pool.filter(number=>data.teamNumbers[number]).map(number=>[number,data.teamNumbers[number]]));
+  byId('joint-team-members').innerHTML=selected ? '<fieldset><legend>โรงเรียนสมาชิก</legend>'+Object.entries(schools).map(([number,name])=>'<label><input type="checkbox" name="members" value="'+esc(number)+'"'+(joint?.members.includes(number)?' checked':'')+'> '+esc(name)+'</label> ').join('')+'</fieldset>' : '';
+  fields.coordinator.innerHTML=options(schools,joint?.coordinator,'เลือกผู้ประสานงาน');
+  fields.name.value=joint?.name||'';
 }
+jointForm.elements.event.addEventListener('change',renderJointTeam);
+jointForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(busy||!key)return;
+  const values=new FormData(jointForm);
+  busy=jointForm.inert=true;
+  try{
+    await saveJointTeam(key,{eventKey:values.get('event'),members:values.getAll('members'),coordinator:values.get('coordinator'),name:values.get('name')});
+    data=await readSports(key);
+    render();
+    status('joint-team-status','บันทึกทีมร่วมแล้ว');
+  }catch(error){status('joint-team-status',error.message,true);}
+  finally{busy=jointForm.inert=false;}
+});
 
 byId('open-team-numbers').addEventListener('click', () => {
   if (busy || !data.teamNumbers) return;
@@ -554,7 +574,7 @@ byId('open-team-numbers').addEventListener('click', () => {
   numbersPanel.scrollIntoView({behavior: 'smooth', block: 'start'});
   numbersForm.querySelector('select')?.focus({preventScroll: true});
 });
-numbersForm.addEventListener('input', () => { numbersDirty = true; renderSportNumbers(); });
+numbersForm.addEventListener('input', () => { numbersDirty = true; });
 numbersForm.addEventListener('change', event => {
   if (!event.target.name.startsWith('school-')) return;
   const index = Number(event.target.name.slice(7));
@@ -687,3 +707,4 @@ byId('print-schedule').addEventListener('click',()=>{
   const matches=visibleMatches();byId('print-report').innerHTML='<h1>กีฬานักเรียน นากลาง 3 · โปรแกรมการแข่งขัน</h1><p>รายการที่ตรงกับตัวกรอง '+matches.length+' คู่</p>'+matchReport(matches,data.fields);
   window.print();
 });
+

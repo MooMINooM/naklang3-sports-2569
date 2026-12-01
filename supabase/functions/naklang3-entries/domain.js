@@ -10,8 +10,7 @@ export function eligible(snapshot,school,event) {
   return event.level!=='middle'||(snapshot.config.middleSchoolNumbers||[]).includes(school);
 }
 export function teamName(snapshot,school,event) {
-  if(event.level==='middle')return snapshot.config.teamNumbers[school];
-  return sportTeamNumbers(snapshot.config.teamNumbers,event.sport).find(t=>t.sourceNumbers.includes(school))?.school||snapshot.config.teamNumbers[school];
+  return sportTeamNumbers(snapshot.config.teamNumbers,eventKey(event),snapshot.config.jointTeams,event.level==='middle'?snapshot.config.middleSchoolNumbers:undefined).find(t=>t.sourceNumbers.includes(school))?.school||snapshot.config.teamNumbers[school];
 }
 export function clean(value,max,required=false){const text=String(value??'').normalize('NFC').trim().replace(/\s+/g,' ');if(text.length>max||/[\u0000-\u001f<>]/.test(text)||required&&!text)throw Error('กรอกข้อมูลให้ครบและไม่เกินความยาวที่กำหนด');return text;}
 export function validateRegistration(input,snapshot,school){
@@ -29,7 +28,7 @@ export function placement(snapshot,registration){
  if(snapshot.config.scoreSimulation?.active)throw Error('ผลจำลองยังเปิดอยู่ จึงยังออกเกียรติบัตรรางวัลไม่ได้');
  const keys=new Set([...Object.keys(snapshot.config.roster||{}),...Object.keys(snapshot.config.groupDraw?.assignments||{})]);
  const roster=new Map([...keys].map(k=>[k,{tieOrder:snapshot.config.roster?.[k]||'',numbers:snapshot.config.groupDraw?.assignments?.[k]}]));
- const draw=numberedRoster_(snapshot.matches,roster,snapshot.config.teamNumbers,snapshot.config.middleSchoolNumbers);
+ const draw=numberedRoster_(snapshot.matches,roster,snapshot.config.teamNumbers,snapshot.config.middleSchoolNumbers,snapshot.config.jointTeams);
  const result=competition_(snapshot.matches,draw,true);
  const games=result.matches.filter(m=>m.sport===registration.sport&&m.level===registration.level&&m.type===registration.type);
  if(!games.length||games.some(m=>m.ready===false||m.homeScore===''||m.awayScore===''))throw Error('ต้องบันทึกผลรายการนี้ครบก่อนออกเกียรติบัตรรางวัล');
@@ -42,3 +41,4 @@ export function placement(snapshot,registration){
  const ranked=[...rows.values()].sort((a,b)=>b.points-a.points||b.diff-a.diff||b.for-a.for);
  const index=ranked.findIndex(r=>r.name===team);if(index<0||index>2)throw Error('โรงเรียนนี้ไม่ได้อันดับ 1–3');const row=ranked[index];if(ranked.some((r,i)=>i!==index&&r.points===row.points&&r.diff===row.diff&&r.for===row.for))throw Error('สถิติเท่ากัน ต้องตัดสินอันดับก่อนออกเกียรติบัตรรางวัล');return index+1;
 }
+

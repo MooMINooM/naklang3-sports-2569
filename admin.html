@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ศูนย์จัดการแข่งขัน · นากลาง 3</title>
   <link rel="stylesheet" href="admin.css?v=20261130-workflow">
-  <script type="module" src="admin.js?v=20261201-csv"></script>
+  <script type="module" src="admin.js?v=20261201-joint"></script>
   <link rel="stylesheet" href="school-label.css?v=20261130-logos">
   <link rel="stylesheet" href="competition-report.css?v=20261130-workflow">
   <link rel="stylesheet" href="entries.css?v=20261130-registration">
@@ -63,16 +63,27 @@
       <section id="team-numbers-panel" class="panel number-panel" aria-labelledby="team-numbers-title">
         <form id="team-numbers-form">
           <div class="number-panel-heading">
-            <div><h2 id="team-numbers-title">กำหนดหมายเลขโรงเรียน</h2><p>เลือกหมายเลขตามผลจับสลาก ฟุตบอลและวอลเลย์บอลรวมหนองด้วงกับซำขอนแก่นที่เลขน้อยกว่า แล้วยุบช่องเลขที่มากกว่า ส่วนตะกร้อและเปตองใช้เลขจับสลากเดิม</p></div>
+            <div><h2 id="team-numbers-title">กำหนดหมายเลขโรงเรียน</h2><p>เลือกหมายเลขตามผลจับสลาก แล้วกำหนดทีมร่วมแยกตามรายการด้านล่าง</p></div>
             <strong id="team-numbers-summary"></strong>
           </div>
           <div id="team-number-fields" class="scroll"></div>
           <datalist id="number-schools"></datalist>
-          <div id="sport-number-preview" class="sport-number-preview"></div>
+
           <div class="number-panel-footer">
             <p id="team-numbers-status" class="status" role="status"></p>
             <button type="submit" id="save-team-numbers" class="primary">บันทึกหมายเลขโรงเรียน</button>
           </div>
+        </form>
+      </section>
+      <section class="panel number-panel" aria-labelledby="joint-title">
+        <h2 id="joint-title">ทีมร่วมรายรายการ</h2>
+        <form id="joint-team-form">
+          <label>รายการแข่งขัน <select name="event" required></select></label>
+          <div id="joint-team-members"></div>
+          <label>โรงเรียนผู้ประสานงาน <select name="coordinator"></select></label>
+          <label>ชื่อทีมร่วม <input name="name" maxlength="100" placeholder="ใช้ชื่อโรงเรียนสมาชิก"></label>
+          <button type="submit" class="primary">บันทึกทีมร่วม</button>
+          <p id="joint-team-status" role="status"></p>
         </form>
       </section>
 
@@ -168,3 +179,4 @@
 <section id="print-report" aria-label="รายการแข่งขันสำหรับพิมพ์" hidden></section>
 </body>
 </html>
+

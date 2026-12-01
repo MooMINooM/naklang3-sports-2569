@@ -1,3 +1,4 @@
+import {jointTeamFor} from '../naklang3-sports/team-numbering.js';
 import {defaults,initialize,schools,eventKey,eligible,validateRegistration,clean,placement,nameKey} from './domain.js';
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'content-type,apikey,authorization','Access-Control-Allow-Methods':'POST,OPTIONS','Cache-Control':'no-store','Content-Type':'application/json'};
 export async function hash(value){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))].map(b=>b.toString(16).padStart(2,'0')).join('');}
@@ -21,7 +22,13 @@ export function createHandler(store){return async req=>{
   if(!admin&&(!access||snapshot.config.teamNumbers[access.number]!==access.name))return Response.json({error:'รหัสไม่ถูกต้องหรือถูกเปลี่ยนแล้ว'},{status:401,headers:cors});
   const owner=admin?'':access.name;
   const canSee=r=>admin||r.schoolName===owner;
-  const response=()=>({role:admin?'admin':'school',schoolNumber:admin?'':access.number,schoolName:owner,version:state.version,settings:doc.settings,schools:schools(snapshot.config),events:snapshot.events.map(e=>({...e,key:eventKey(e)})),middleSchoolNumbers:snapshot.config.middleSchoolNumbers||[],athletes:(doc.athletes||[]).filter(canSee),registrations:doc.registrations.filter(canSee),certificates:doc.certificates.filter(canSee).map(({code,...c})=>({...c,code})),...(admin?{access:schools(snapshot.config).map(s=>({...s,active:Boolean(doc.access[s.number]),updatedAt:doc.access[s.number]?.updatedAt})),simulationActive:Boolean(snapshot.config.scoreSimulation?.active)}:{})});
+  const jointFor=(event,number)=>{
+   const joint=jointTeamFor(snapshot.config.teamNumbers,event,snapshot.config.jointTeams);
+   return joint?.members.includes(number)?joint:null;
+  };
+  const jointEvents=Object.fromEntries(snapshot.events.map(event=>[eventKey(event),jointTeamFor(snapshot.config.teamNumbers,eventKey(event),snapshot.config.jointTeams)]).filter(([,joint])=>joint&&(admin||joint.members.includes(access.number))));
+  const canReadRegistration=r=>canSee(r)||Boolean(r.applicationId&&jointFor(r.eventKey,r.schoolNumber)?.coordinator===access?.number);
+  const response=()=>({role:admin?'admin':'school',schoolNumber:admin?'':access.number,schoolName:owner,version:state.version,settings:doc.settings,schools:schools(snapshot.config),events:snapshot.events.map(e=>({...e,key:eventKey(e)})),middleSchoolNumbers:snapshot.config.middleSchoolNumbers||[],athletes:(doc.athletes||[]).filter(canSee),jointEvents,registrations:doc.registrations.filter(canReadRegistration),certificates:doc.certificates.filter(canSee).map(({code,...c})=>({...c,code})),...(admin?{access:schools(snapshot.config).map(s=>({...s,active:Boolean(doc.access[s.number]),updatedAt:doc.access[s.number]?.updatedAt})),simulationActive:Boolean(snapshot.config.scoreSimulation?.active)}:{})});
   if(input.action==='read')return Response.json({value:response()},{headers:cors});
   if(input.action==='certificate'){
    const c=doc.certificates.find(c=>c.id===input.id&&canSee(c));if(!c||c.revokedAt)throw Error('ไม่พบเกียรติบัตรที่ใช้งานได้');return Response.json({value:c},{headers:cors});
@@ -57,6 +64,9 @@ export function createHandler(store){return async req=>{
    const schoolNumber=admin?String(input.schoolNumber):access.number;
    const schoolName=snapshot.config.teamNumbers[schoolNumber],eventId=input.eventId;
    if(!schoolName)throw Error('กรุณาเลือกโรงเรียน');
+   const event=snapshot.events.find(e=>e.id===eventId);
+   const joint=event&&jointFor(eventKey(event),schoolNumber);
+   if(joint&&doc.registrations.some(r=>r.eventId===eventId&&r.schoolName===schoolName&&(!input.id||r.applicationId!==input.id)))throw Error('โรงเรียนมีรายชื่อในทีมร่วมแล้ว กรุณาแก้ไขใบสมัครเดิม');
    if(input.csvRows!==undefined){
     if(input.id||!Array.isArray(input.csvRows)||!input.csvRows.length||input.csvRows.length>60)throw Error('นำเข้าใบสมัครใหม่ได้ครั้งละ 1–60 คน');
     doc.athletes??=[];
@@ -95,6 +105,7 @@ export function createHandler(store){return async req=>{
    for(const raw of rows){const previous=raw.id&&doc.registrations.find(r=>r.id===raw.id);if(raw.id&&!previous)throw Error('ไม่พบรายชื่อ');if(previous&&(previous.applicationId||!canSee(previous)||!['draft','rejected'].includes(previous.status)))throw Error('แก้ไขได้เฉพาะแบบร่างหรือรายการส่งกลับแก้ไข');
     const school=admin?String(raw.schoolNumber):access.number;
     const row=validateRegistration(raw,snapshot,school);
+    if(!previous&&jointFor(row.eventKey,school))throw Error('กรุณาสร้างใบสมัครระดับทีมสำหรับรายการทีมร่วม');
     if(previous&&previous.schoolName!==row.schoolName)throw Error('ไม่สามารถย้ายรายชื่อข้ามโรงเรียน');
     if(doc.registrations.some(r=>r.id!==raw.id&&r.schoolName===row.schoolName&&r.eventId===row.eventId&&r.nameKey===row.nameKey))throw Error('มีชื่อ '+row.first+' '+row.last+' ในรายการนี้แล้ว');
     const next={...row,id:previous?.id||crypto.randomUUID(),status:'draft',reviewNote:'',createdAt:previous?.createdAt||now,updatedAt:now};
@@ -104,10 +115,22 @@ export function createHandler(store){return async req=>{
    const ids=input.ids;if(!Array.isArray(ids)||!ids.length||ids.length>200)throw Error('เลือก 1–200 รายชื่อ');
    const selectedIds=new Set(ids);
    const selectedRows=doc.registrations.filter(r=>selectedIds.has(r.id));
+   if(selectedRows.length!==selectedIds.size||selectedRows.some(r=>!canReadRegistration(r)))throw Error('ไม่พบใบสมัครที่เลือก');
+   const isTeamTransition=input.action!=='delete';
+   const jointRows=selectedRows.filter(r=>r.applicationId&&jointFor(r.eventKey,r.schoolNumber));
+   if(isTeamTransition&&jointRows.length){
+    const first=jointRows[0],joint=jointFor(first.eventKey,first.schoolNumber);
+    if(jointRows.length!==selectedRows.length||jointRows.some(r=>r.eventId!==first.eventId))throw Error('เลือกทีมร่วมทีละรายการ');
+    if(!admin&&joint.coordinator!==access.number)throw Error('ให้โรงเรียนผู้ประสานงานส่งหรือถอนใบสมัครทีมร่วม');
+    const roster=doc.registrations.filter(r=>r.eventId===first.eventId&&r.applicationId&&joint.members.includes(r.schoolNumber));
+    if(input.action==='submit'&&joint.members.some(number=>!roster.some(r=>r.schoolNumber===number)))throw Error('รอรายชื่อนักกีฬาจากทุกโรงเรียนสมาชิกก่อนส่งตรวจ');
+    selectedIds.clear();
+    for(const r of roster)selectedIds.add(r.id);
+   }
    const applications=new Set(selectedRows.map(r=>r.applicationId).filter(Boolean));
    if(doc.registrations.some(r=>applications.has(r.applicationId)&&!selectedIds.has(r.id)))throw Error('กรุณาดำเนินการพร้อมกันทั้งใบสมัคร');
    for(const id of selectedIds){
-    const r=doc.registrations.find(r=>r.id===id);if(!r||!canSee(r))throw Error('ไม่พบรายชื่อในโรงเรียนของคุณ');
+    const r=doc.registrations.find(r=>r.id===id);if(!r||!(isTeamTransition?canReadRegistration(r):canSee(r)))throw Error('ไม่พบรายชื่อในโรงเรียนของคุณ');
     const issued=doc.certificates.some(c=>c.registrationId===id&&!c.revokedAt);
     if(input.action==='submit'){if(!doc.settings.registrationOpen&&!admin)throw Error('ปิดรับสมัครแล้ว');if(!['draft','rejected'].includes(r.status))throw Error('สถานะนี้ส่งตรวจไม่ได้');if(!eligible(snapshot,r.schoolNumber,snapshot.events.find(e=>e.id===r.eventId)))throw Error('สิทธิ์รายการแข่งขันเปลี่ยน กรุณาตรวจสอบ');r.status='submitted';r.reviewNote='';}
     if(input.action==='withdraw'){if(r.status!=='submitted')throw Error('ถอนส่งได้เฉพาะรายการรอตรวจ');r.status='draft';}
@@ -131,3 +154,4 @@ export function createHandler(store){return async req=>{
   return Response.json({value:{...response(),...extra}},{headers:cors});
  }catch(error){return Response.json({error:error instanceof SyntaxError?'ข้อมูล JSON ไม่ถูกต้อง':error.message||'ดำเนินการไม่สำเร็จ'},{status:400,headers:cors});}
 };}
+
