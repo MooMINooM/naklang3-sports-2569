@@ -513,22 +513,23 @@ drawForm.addEventListener('submit', async event => {
   }
 });
 
+function schoolNumberRow(name, index) {
+  const number = teamNumbers.find(number => numberPrevious[number] === name) || '';
+  const logo = data.schoolLogos?.[name] || '';
+  const numberOptions = Object.fromEntries(teamNumbers.map(number => [number, 'ทีม ' + number]));
+  return '<tr><td><input name="school-' + index + '" aria-label="โรงเรียนแถวที่ ' + (index + 1) +
+    '" maxlength="100" value="' + esc(name) + '"></td><td><select name="number-' + index +
+    '" aria-label="เลขจับสลากแถวที่ ' + (index + 1) + '">' + options(numberOptions, number, 'เลือกเลขจับสลาก') +
+    '</select></td><td><div class="number-logo"><span id="number-logo-' + index + '">' +
+    schoolLogoMarkup(name, data.schoolLogos) + '</span><input type="url" name="logo-' + index +
+    '" aria-label="ลิงก์โลโก้แถวที่ ' + (index + 1) + '" maxlength="1500" placeholder="ลิงก์รูป HTTPS" value="' +
+    esc(logo) + '"></div></td></tr>';
+}
+
 function renderTeamNumbers() {
   numberPrevious = Object.fromEntries(teamNumbers.map(number => [number, data.teamNumbers?.[number] || '']));
-  numberRows = [...new Set([...data.schools, ...Object.values(numberPrevious).filter(Boolean)])];
-  byId('number-schools').innerHTML = [...new Set(data.schools.concat('บ้านหนองด้วง–ซำขอนแก่น'))]
-    .map(name => '<option value="' + esc(name) + '"></option>').join('');
-  const rows = numberRows.map((name, index) => {
-    const number = teamNumbers.find(number => numberPrevious[number] === name) || '';
-    const logo = data.schoolLogos?.[name] || '';
-    return '<tr><td><input name="school-' + index + '" aria-label="โรงเรียนแถวที่ ' + (index + 1) +
-      '" maxlength="100" list="number-schools" value="' + esc(name) + '"></td><td><select name="number-' + index +
-      '" aria-label="หมายเลขทีมของ ' + esc(name) + '">' + options(Object.fromEntries(teamNumbers.map(number =>
-        [number, 'ทีม ' + number])), number, 'ยังไม่กำหนด') + '</select></td><td><div class="number-logo">' +
-      '<span id="number-logo-' + index + '">' + schoolLogoMarkup(name, data.schoolLogos) + '</span><input type="url" name="logo-' + index +
-      '" aria-label="ลิงก์โลโก้ของ ' + esc(name) + '" maxlength="1500" placeholder="ลิงก์รูป HTTPS" value="' +
-      esc(logo) + '"></div></td></tr>';
-  });
+  numberRows = teamNumbers.map(number => numberPrevious[number]).filter(Boolean);
+  const rows = numberRows.map(schoolNumberRow);
   byId('team-number-fields').innerHTML = '<table class="number-table"><thead><tr><th scope="col">โรงเรียน</th>' +
     '<th scope="col">หมายเลขทีม</th><th scope="col">โลโก้โรงเรียน</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>';
   byId('team-numbers-summary').textContent = 'กำหนดแล้ว ' + Object.values(numberPrevious).filter(Boolean).length + ' / 10 หมายเลข';
@@ -568,6 +569,18 @@ jointForm.addEventListener('submit',async event=>{
   finally{busy=jointForm.inert=false;}
 });
 
+byId('add-school-number').addEventListener('click', () => {
+  if (busy || !key) return;
+  if (numberRows.length >= teamNumbers.length) {
+    status('team-numbers-status', 'ทะเบียนนี้รองรับเลขจับสลาก 1–10', true);
+    return;
+  }
+  const index = numberRows.length;
+  numberRows.push('');
+  numbersDirty = true;
+  byId('team-number-fields').querySelector('tbody').insertAdjacentHTML('beforeend', schoolNumberRow('', index));
+  numbersForm.elements['school-' + index].focus();
+});
 byId('open-team-numbers').addEventListener('click', () => {
   if (busy || !data.teamNumbers) return;
   selectWorkspace('settings');
@@ -591,10 +604,8 @@ function enteredTeamNumbers(values) {
     const name = String(values.get('school-' + index) || '').trim();
     const number = String(values.get('number-' + index) || '');
     const logo = String(values.get('logo-' + index) || '').trim();
-    if (!number) {
-      if (logo !== (data.schoolLogos?.[name] || '')) throw new Error('เลือกหมายเลขของ ' + name + ' ก่อนบันทึกโลโก้');
-      continue;
-    }
+    if (!name && !number && !logo) continue;
+    if (!number) throw new Error('เลือกเลขจับสลากของ ' + (name || 'โรงเรียนแถวที่ ' + (index + 1)));
     if (!teamNumbers.includes(number)) throw new Error('เลือกหมายเลขทีม 1–10');
     if (!name) throw new Error('กรอกชื่อโรงเรียนสำหรับทีม ' + number);
     if (teams[number]) throw new Error('หมายเลขทีม ' + number + ' ถูกเลือกซ้ำ กรุณาเลือกหมายเลขให้ต่างกัน');
