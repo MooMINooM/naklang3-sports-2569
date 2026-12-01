@@ -42,11 +42,9 @@ export function createSchedule(snapshot, roster) {
   for (const event of events) {
     const key = eventKey_(event);
     if (occupied.has(key)) continue;
-    const confirmed = config.confirmedTeams?.[key];
-    if (!confirmed?.length) continue;
+    const entries = entriesForEvent(config,event);
+    if (!entries.length) continue;
     const middle = event.level === 'middle';
-    const entries = entriesForEvent(config,event).filter(entry => confirmed.includes(entry.number));
-    if (entries.length !== confirmed.length) throw Error('ทะเบียนทีมเปลี่ยน กรุณายืนยันทีมของรายการนี้ใหม่: '+eventLabel(event));
     if (entries.length < (middle ? 2 : 6)) {
       problems.push(eventLabel(event) + ' (' + entries.length + ' ทีม)');
       continue;
@@ -76,8 +74,8 @@ export function createSchedule(snapshot, roster) {
     add('แพ้ '+first,'แพ้ '+second,'third');
     add('ชนะ '+first,'ชนะ '+second,'final');
   }
-  if (problems.length) throw Error('ทีมที่แอดมินยืนยันยังไม่พอตามรูปแบบการแข่งขัน: '+problems.join(', '));
-  if (!pending.length) throw Error('ยังไม่มีรายการใหม่ที่ยืนยันทีมแล้ว กรุณาบันทึกทีมลงแข่งรายรายการก่อน');
+  if (problems.length) throw Error('ทีมที่มีเลขจับสลากยังไม่พอตามรูปแบบการแข่งขัน: '+problems.join(', '));
+  if (!pending.length) throw Error('ยังไม่มีรายการใหม่พร้อมสร้างโปรแกรม กรุณาตรวจทะเบียนเลขจับสลากและโรงเรียนรุ่นมัธยม');
   const all = [...matches,...pending];
   const draw = numberedRoster_(all,roster,config.teamNumbers,config.middleSchoolNumbers,config.jointTeams,registered);
   const participants = scheduleParticipants(all,draw,config);

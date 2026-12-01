@@ -3,9 +3,9 @@ import {organizerOverview} from './admin-overview.js?v=20261130-registration';
 import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261130-workflow';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261130-logos';
-import {jointTeamFor, sportTeamNumbers} from './supabase/functions/naklang3-sports/team-numbering.js?v=20261201-joint';
+import {jointTeamFor} from './supabase/functions/naklang3-sports/team-numbering.js?v=20261201-joint';
 import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261124-results-ui';
-import {readSports, saveMatch, saveDraw, saveTeamNumbers, saveMiddleSchools, saveJointTeam, saveConfirmedTeams, generateSchedule, randomizeGroups} from './sports-api.js?v=20261201-teams';
+import {readSports, saveMatch, saveDraw, saveTeamNumbers, saveMiddleSchools, saveJointTeam, generateSchedule, randomizeGroups} from './sports-api.js?v=20261201-all-teams';
 import {
   SPORTS, LEVELS, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
   minutes, clock, ordered, fieldName, options, blank, usesSets, setResult,
@@ -86,7 +86,6 @@ function render() {
   if (!numbersDirty) renderTeamNumbers();
   if (!middleDirty) renderMiddleSchools();
   renderJointTeam();
-  renderConfirmedTeams();
   const drawInfo = data.groupDraw;
   byId('group-draw-summary').textContent = drawInfo ? 'สุ่มสายแล้ว ' + drawInfo.events + ' รายการ · คู่โรงเรียนร่วมสายหลากหลาย ' + drawInfo.before.distinctPairs + ' → ' + drawInfo.after.distinctPairs + '/' + drawInfo.after.possiblePairs + ' คู่ · คู่เดิมร่วมสายสูงสุด ' + drawInfo.after.maxPairMeetings + ' รายการ · รหัส ' + drawInfo.seed : 'ยังไม่ได้สุ่มกระจายสาย';
 
@@ -535,45 +534,6 @@ function renderTeamNumbers() {
   byId('team-numbers-summary').textContent = rows.length + ' โรงเรียนในทะเบียน';
   status('team-numbers-status', '');
 }
-
-const confirmedForm = byId('confirmed-teams-form');
-const eventKey = event => [event.sport,event.level,event.type].join(':');
-function renderConfirmedTeams() {
-  const select=confirmedForm.elements.event;
-  const previous=select.value;
-  const catalog=data.events||[];
-  const labels=Object.fromEntries(catalog.map(event=>[eventKey(event),[SPORTS[event.sport],LEVELS[event.level],TYPES[event.type]].filter(Boolean).join(' · ')]));
-  select.innerHTML=options(labels,previous,'เลือกรายการแข่งขัน');
-  const event=catalog.find(event=>eventKey(event)===select.value);
-  const panel=byId('confirmed-teams-fields');
-  const save=confirmedForm.querySelector('button[type="submit"]');
-  if (!event) {panel.replaceChildren();save.disabled=true;return;}
-  const id=eventKey(event);
-  const pool=event.level==='middle'?data.middleSchoolNumbers||[]:teamNumbers;
-  const entries=sportTeamNumbers(data.teamNumbers||{},id,data.jointTeams,pool).filter(entry=>entry.school);
-  const scheduled=data.matches.some(match=>eventKey(match)===id);
-  const selected=data.scheduleTeams?.[id]||data.confirmedTeams?.[id]||[];
-  save.disabled=scheduled||!entries.length;
-  panel.innerHTML='<p class="school-settings-note">'+(scheduled?'รายการนี้มีโปรแกรมแข่งแล้ว':entries.length?
-    'เลือกทีมที่ลงแข่งอย่างน้อย '+(event.level==='middle'?2:6)+' ทีม':'บันทึกเลขจับสลากและรายชื่อโรงเรียนของรุ่นนี้ก่อน')+'</p>'+
-    (entries.length?'<fieldset class="confirmed-team-options"><legend>ทีมตามทะเบียนเลขจับสลาก</legend>'+entries.map(entry=>
-      '<label><input type="checkbox" name="numbers" value="'+esc(entry.number)+'"'+(selected.includes(entry.number)?' checked':'')+(scheduled?' disabled':'')+'> '+esc(entry.sourceNumbers.join(' + ')+' · '+entry.school)+'</label>').join('')+'</fieldset>':'');
-}
-confirmedForm.elements.event.addEventListener('change',renderConfirmedTeams);
-confirmedForm.addEventListener('submit',async event=>{
-  event.preventDefault();
-  if(busy||!key)return;
-  if(numbersDirty||middleDirty){status('confirmed-teams-status','บันทึกการตั้งค่าโรงเรียนก่อนเลือกทีมลงแข่ง',true);return;}
-  const values=new FormData(confirmedForm);
-  busy=confirmedForm.inert=true;
-  try{
-    await saveConfirmedTeams(key,{eventKey:values.get('event'),numbers:values.getAll('numbers')});
-    data=await readSports(key);
-    render();
-    status('confirmed-teams-status',values.getAll('numbers').length?'บันทึกทีมลงแข่งแล้ว':'ล้างการเลือกทีมของรายการนี้แล้ว');
-  }catch(error){status('confirmed-teams-status',error.message,true);}
-  finally{busy=confirmedForm.inert=false;}
-});
 
 const jointForm = byId('joint-team-form');
 function renderJointTeam(){

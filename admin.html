@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ศูนย์จัดการแข่งขัน · นากลาง 3</title>
   <link rel="stylesheet" href="admin.css?v=20261201-teams">
-  <script type="module" src="admin.js?v=20261201-teams"></script>
+  <script type="module" src="admin.js?v=20261201-all-teams"></script>
   <link rel="stylesheet" href="school-label.css?v=20261130-logos">
   <link rel="stylesheet" href="competition-report.css?v=20261130-workflow">
   <link rel="stylesheet" href="entries.css?v=20261130-registration">
@@ -100,22 +100,10 @@
           </section>
         </div>
 
-        <section class="school-settings-card" aria-labelledby="confirmed-teams-title">
-          <header class="school-settings-header"><div><h2 id="confirmed-teams-title">ทีมลงแข่งรายรายการ</h2><p>เลือกทีมจากเลขจับสลากเพื่อใช้สร้างโปรแกรมแข่ง</p></div></header>
-          <form id="confirmed-teams-form">
-            <label>รายการแข่งขัน<select name="event" required></select></label>
-            <div id="confirmed-teams-fields"></div>
-            <footer class="school-settings-footer">
-              <p id="confirmed-teams-status" class="status" role="status"></p>
-              <button type="submit">บันทึกทีมลงแข่ง</button>
-            </footer>
-          </form>
-        </section>
-
         <details class="school-settings-card school-draw-tools">
           <summary>เครื่องมือจัดการแข่งขัน</summary>
           <p id="group-draw-summary" class="status"></p>
-          <div class="settings-tools"><button type="button" id="generate-schedule" class="primary">สร้างโปรแกรมแข่งจากทีมที่ยืนยัน</button><button type="button" id="open-draw">ตัดสินอันดับเมื่อเสมอ</button><button type="button" id="new-match">เพิ่มคู่แข่งขัน</button><button type="button" id="randomize-groups">สุ่มสายแบบกระจายคู่แข่ง</button></div>
+          <div class="settings-tools"><button type="button" id="generate-schedule" class="primary">สร้างโปรแกรมแข่งจากเลขจับสลาก</button><button type="button" id="open-draw">ตัดสินอันดับเมื่อเสมอ</button><button type="button" id="new-match">เพิ่มคู่แข่งขัน</button><button type="button" id="randomize-groups">สุ่มสายแบบกระจายคู่แข่ง</button></div>
         </details>
       </div>
       <section id="results-view" hidden aria-labelledby="results-title">
