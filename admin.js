@@ -513,13 +513,10 @@ drawForm.addEventListener('submit', async event => {
 });
 
 function schoolNumberRow(name, index) {
-  const number = teamNumbers.find(number => numberPrevious[number] === name) || '';
   const logo = data.schoolLogos?.[name] || '';
-  const numberOptions = Object.fromEntries(teamNumbers.map(number => [number, 'ทีม ' + number]));
   return '<div class="school-registry-row"><label>ชื่อโรงเรียน<input name="school-' + index +
     '" maxlength="100" placeholder="ชื่อโรงเรียน" value="' + esc(name) + '"></label>' +
-    '<label>เลขจับสลาก<select name="number-' + index + '">' + options(numberOptions, number, 'เลือกเลข') +
-    '</select></label><label>ลิงก์โลโก้ (ถ้ามี)<span class="school-logo-entry"><span id="number-logo-' + index + '">' +
+    '<label>ลิงก์โลโก้ (ถ้ามี)<span class="school-logo-entry"><span id="number-logo-' + index + '">' +
     schoolLogoMarkup(name, data.schoolLogos) + '</span><input type="url" name="logo-' + index +
     '" maxlength="1500" placeholder="https://…" value="' + esc(logo) + '"></span></label></div>';
 }
@@ -577,7 +574,7 @@ jointForm.addEventListener('submit',async event=>{
 byId('add-school-number').addEventListener('click', () => {
   if (busy || !key) return;
   if (numberRows.length >= teamNumbers.length) {
-    status('team-numbers-status', 'ทะเบียนนี้รองรับเลขจับสลาก 1–10', true);
+    status('team-numbers-status', 'ทะเบียนนี้รองรับสูงสุด 10 โรงเรียน', true);
     return;
   }
   const index = numberRows.length;
@@ -609,14 +606,14 @@ function enteredTeamNumbers(values) {
   const names = new Set();
   for (let index = 0; index < numberRows.length; index++) {
     const name = String(values.get('school-' + index) || '').trim();
-    const number = String(values.get('number-' + index) || '');
     const logo = String(values.get('logo-' + index) || '').trim();
-    if (!name && !number && !logo) continue;
-    if (!number) throw new Error('เลือกเลขจับสลากของ ' + (name || 'โรงเรียนแถวที่ ' + (index + 1)));
-    if (!teamNumbers.includes(number)) throw new Error('เลือกหมายเลขทีม 1–10');
-    if (!name) throw new Error('กรอกชื่อโรงเรียนสำหรับทีม ' + number);
-    if (teams[number]) throw new Error('หมายเลขทีม ' + number + ' ถูกเลือกซ้ำ กรุณาเลือกหมายเลขให้ต่างกัน');
-    if (names.has(name)) throw new Error('โรงเรียน ' + name + ' ถูกกำหนดมากกว่าหนึ่งหมายเลข');
+    if (!name && !logo) continue;
+    if (!name) throw new Error('กรอกชื่อโรงเรียนแถวที่ '+(index+1));
+    if (names.has(name)) throw new Error('โรงเรียน '+name+' มีชื่อซ้ำ');
+    const original=numberRows[index];
+    const number=teamNumbers.find(key=>original&&numberPrevious[key]===original) ||
+      teamNumbers.find(key=>!numberPrevious[key]&&!teams[key]);
+    if (!number) throw new Error('ทะเบียนรองรับสูงสุด 10 โรงเรียน');
     teams[number] = name;
     logos[number] = logo;
     names.add(name);
@@ -637,13 +634,13 @@ numbersForm.addEventListener('submit', async event => {
   const save = byId('save-team-numbers');
   busy = save.disabled = true;
   byId('team-number-fields').inert = true;
-  status('team-numbers-status', 'กำลังบันทึกหมายเลขโรงเรียน…');
+  status('team-numbers-status', 'กำลังบันทึกโรงเรียน…');
   try {
     await saveTeamNumbers(key, input);
     data = await readSports(key);
     numbersDirty = false;
     render();
-    status('team-numbers-status', 'บันทึกหมายเลขแล้ว ชื่อและโลโก้อัปเดตในทุกรายการ');
+    status('team-numbers-status', 'บันทึกทะเบียนโรงเรียนแล้ว');
   } catch (error) {
     status('team-numbers-status', error.message, true);
   } finally {
@@ -660,7 +657,7 @@ byId('generate-schedule').addEventListener('click', async () => {
   }
   const button=byId('generate-schedule');
   busy=button.disabled=true;
-  status('workspace-status','กำลังจัดวัน เวลา และสนาม…');
+  status('workspace-status','กำลังจัดสาย วัน เวลา และสนาม…');
   try {
     const result=await generateSchedule(key);
     data=await readSports(key);
