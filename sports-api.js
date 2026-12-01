@@ -39,4 +39,3 @@ export const saveJointTeam = (key, jointTeam) => send({action:'saveJointTeam', k
 
 export const generateSchedule = key => send({action:'generateSchedule',key});
 
-export const saveConfirmedTeams = (key, selection) => send({action:'saveConfirmedTeams', key, selection});
