@@ -51,8 +51,8 @@ function check(m,all,fields,settings,participants){
    const shared=participants
       ? participants(m,n).some(school=>participants(n,m).includes(school))
       : sameEvent&&[n.home,n.away].some(team=>team===m.home||team===m.away);
-   if(shared&&(sameEvent?absA<absD+15&&absC<absB+15:overlap))
-     return 'โรงเรียนมีคิวชนในรุ่นและเพศเดียวกัน หรือพักไม่ครบ 15 นาทีในรายการเดียวกัน';
+   if(shared&&absA<absD+30&&absC<absB+30)
+     return 'โรงเรียนรุ่นและเพศเดียวกันมีคิวชนหรือพักไม่ครบ 30 นาที';
 
  }
  return '';

@@ -5,7 +5,7 @@ import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test
 import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261130-logos';
 import {jointTeamFor} from './supabase/functions/naklang3-sports/team-numbering.js?v=20261201-joint';
 import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261124-results-ui';
-import {readSports, saveMatch, saveDraw, saveTeamNumbers, saveMiddleSchools, saveJointTeam, generateSchedule, randomizeGroups} from './sports-api.js?v=20261201-all-teams';
+import {readSports, saveMatch, saveDraw, saveTeamNumbers, saveMiddleSchools, saveJointTeam, randomizeGroups} from './sports-api.js?v=20261202-manual';
 import {
   SPORTS, LEVELS, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
   minutes, clock, ordered, fieldName, options, blank, usesSets, setResult,
@@ -86,6 +86,7 @@ function render() {
   if (!numbersDirty) renderTeamNumbers();
   if (!middleDirty) renderMiddleSchools();
   renderJointTeam();
+  renderGroupPreview();
   const drawInfo = data.groupDraw;
   byId('group-draw-summary').textContent = drawInfo ? 'สุ่มสายแล้ว ' + drawInfo.events + ' รายการ · คู่โรงเรียนร่วมสายหลากหลาย ' + drawInfo.before.distinctPairs + ' → ' + drawInfo.after.distinctPairs + '/' + drawInfo.after.possiblePairs + ' คู่ · คู่เดิมร่วมสายสูงสุด ' + drawInfo.after.maxPairMeetings + ' รายการ · รหัส ' + drawInfo.seed : 'ยังไม่ได้สุ่มกระจายสาย';
 
@@ -209,12 +210,31 @@ function edit(match, resultsOnly = false) {
   if (!focus?.disabled) focus?.focus({preventScroll:true});
 }
 
+function renderGroupPreview(){
+  byId('group-preview').innerHTML=(data.groupPreview||[]).map(event=>{
+    const [sport,level,type]=event.key.split(':');
+    const label=[SPORTS[sport],LEVELS[level],TYPES[type]].join(' · ');
+    return '<details><summary>'+esc(label)+'</summary><ul>'+event.groups.map(group=>
+      '<li><strong>สาย '+esc(group[0].slot[0])+'</strong> · '+group.map(team=>esc(team.school)).join(' / ')+'</li>').join('')+'</ul></details>';
+  }).join('');
+}
+
 function syncMatchChoices(stage = fields.stage.value, field = fields.field.value) {
   const [sport, level, type, day, start] = ['sport', 'level', 'type', 'day', 'start'].map(name => fields[name].value);
   const stages = level === 'middle' ? {league: STAGES.league} : Object.fromEntries(
     Object.entries(STAGES).filter(([id]) => id !== 'league'));
   fields.stage.innerHTML = options(stages, stage);
   byId('group-field').hidden = fields.stage.value !== 'group';
+  const key=[sport,level,type].join(':');
+  const preview=data.groupPreview?.find(event=>event.key===key);
+  const group=preview?.groups.find(schools=>schools[0].slot[0]===fields.group.value);
+  const eventMatches=(data.matches||[]).filter(row=>row.sport===sport&&row.level===level&&row.type===type);
+  let choices=(data.schools||[]).map(school=>[school,'']);
+  if(fields.stage.value==='group'&&group) choices=group.map(team=>['สาย '+team.slot[0]+' · ทีม '+team.slot.slice(1),team.school]);
+  if(fields.stage.value==='league') choices=(data.middleSchoolNumbers||[]).map((number,index)=>['ทีม '+(index+1),data.teamNumbers[number]]);
+  if(fields.stage.value==='semi') choices=['แชมป์สายตามประกบ¹','รองแชมป์สายผลงานดีที่สุด','แชมป์สายที่เหลือ 1','แชมป์สายที่เหลือ 2'].map(label=>[label,'']);
+  if(['third','final'].includes(fields.stage.value)) choices=eventMatches.filter(row=>row.stage==='semi').map(row=>[(fields.stage.value==='third'?'แพ้ ':'ชนะ ')+row.id,'']);
+  byId('schools').innerHTML=choices.map(([value,label])=>'<option value="'+esc(value)+'" label="'+esc(label||value)+'"></option>').join('');
 
   const available = data.fields.filter(venue => {
     const rule = data.settings.fieldConversions?.[venue.id] || {day: data.settings.convertDay, time: data.settings.convertTime};
@@ -226,6 +246,8 @@ function syncMatchChoices(stage = fields.stage.value, field = fields.field.value
   });
   fields.field.innerHTML = options(Object.fromEntries(available.map(venue => [venue.id, venue.name])), field, 'เลือกสนาม');
 }
+
+fields.group.addEventListener('change',()=>syncMatchChoices());
 
 login.addEventListener('submit', async event => {
   event.preventDefault();
@@ -647,24 +669,6 @@ numbersForm.addEventListener('submit', async event => {
     busy = save.disabled = false;
     byId('team-number-fields').inert = false;
   }
-});
-
-byId('generate-schedule').addEventListener('click', async () => {
-  if (busy || !key) return;
-  if (numbersDirty || middleDirty) {
-    status('workspace-status','บันทึกทะเบียนโรงเรียนและโรงเรียนรุ่นมัธยมก่อนสร้างโปรแกรม',true);
-    return;
-  }
-  const button=byId('generate-schedule');
-  busy=button.disabled=true;
-  status('workspace-status','กำลังจัดสาย วัน เวลา และสนาม…');
-  try {
-    const result=await generateSchedule(key);
-    data=await readSports(key);
-    selectWorkspace('schedule');
-    status('workspace-status','สร้างร่าง '+result.created+' คู่แล้ว ตรวจโปรแกรมก่อนเผยแพร่');
-  } catch(error){status('workspace-status',error.message,true);}
-  finally{busy=button.disabled=false;}
 });
 
 byId('randomize-groups').addEventListener('click', async () => {
