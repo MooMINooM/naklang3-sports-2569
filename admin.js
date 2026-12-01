@@ -89,7 +89,6 @@ function render() {
   const drawInfo = data.groupDraw;
   byId('group-draw-summary').textContent = drawInfo ? 'สุ่มสายแล้ว ' + drawInfo.events + ' รายการ · คู่โรงเรียนร่วมสายหลากหลาย ' + drawInfo.before.distinctPairs + ' → ' + drawInfo.after.distinctPairs + '/' + drawInfo.after.possiblePairs + ' คู่ · คู่เดิมร่วมสายสูงสุด ' + drawInfo.after.maxPairMeetings + ' รายการ · รหัส ' + drawInfo.seed : 'ยังไม่ได้สุ่มกระจายสาย';
 
-  byId('open-team-numbers').disabled = data.formatVersion < 4 || !data.teamNumbers;
   byId('open-draw').disabled = !data.draws?.some(draw => draw.level !== 'middle');
   const publishedCount = data.matches.filter(match => match.published).length;
   byId('summary').textContent = data.matches.length + ' คู่ · เผยแพร่แล้ว ' + publishedCount + ' คู่';
@@ -366,7 +365,7 @@ list.addEventListener('click', event => {
 });
 byId('assign-from-score').addEventListener('click', () => {
   dialog.close();
-  byId('open-team-numbers').click();
+  focusSchoolRegistry();
 });
 
 function enteredSets() {
@@ -517,22 +516,22 @@ function schoolNumberRow(name, index) {
   const number = teamNumbers.find(number => numberPrevious[number] === name) || '';
   const logo = data.schoolLogos?.[name] || '';
   const numberOptions = Object.fromEntries(teamNumbers.map(number => [number, 'ทีม ' + number]));
-  return '<tr><td><input name="school-' + index + '" aria-label="โรงเรียนแถวที่ ' + (index + 1) +
-    '" maxlength="100" value="' + esc(name) + '"></td><td><select name="number-' + index +
-    '" aria-label="เลขจับสลากแถวที่ ' + (index + 1) + '">' + options(numberOptions, number, 'เลือกเลขจับสลาก') +
-    '</select></td><td><div class="number-logo"><span id="number-logo-' + index + '">' +
+  return '<div class="school-registry-row"><label>ชื่อโรงเรียน<input name="school-' + index +
+    '" maxlength="100" placeholder="ชื่อโรงเรียน" value="' + esc(name) + '"></label>' +
+    '<label>เลขจับสลาก<select name="number-' + index + '">' + options(numberOptions, number, 'เลือกเลข') +
+    '</select></label><label>ลิงก์โลโก้ (ถ้ามี)<span class="school-logo-entry"><span id="number-logo-' + index + '">' +
     schoolLogoMarkup(name, data.schoolLogos) + '</span><input type="url" name="logo-' + index +
-    '" aria-label="ลิงก์โลโก้แถวที่ ' + (index + 1) + '" maxlength="1500" placeholder="ลิงก์รูป HTTPS" value="' +
-    esc(logo) + '"></div></td></tr>';
+    '" maxlength="1500" placeholder="https://…" value="' + esc(logo) + '"></span></label></div>';
 }
 
 function renderTeamNumbers() {
   numberPrevious = Object.fromEntries(teamNumbers.map(number => [number, data.teamNumbers?.[number] || '']));
   numberRows = teamNumbers.map(number => numberPrevious[number]).filter(Boolean);
   const rows = numberRows.map(schoolNumberRow);
-  byId('team-number-fields').innerHTML = '<table class="number-table"><thead><tr><th scope="col">โรงเรียน</th>' +
-    '<th scope="col">หมายเลขทีม</th><th scope="col">โลโก้โรงเรียน</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>';
-  byId('team-numbers-summary').textContent = 'กำหนดแล้ว ' + Object.values(numberPrevious).filter(Boolean).length + ' / 10 หมายเลข';
+  byId('team-number-fields').innerHTML = rows.join('');
+  byId('school-registry-empty').hidden = rows.length > 0;
+  byId('save-team-numbers').hidden = rows.length === 0;
+  byId('team-numbers-summary').textContent = rows.length + ' โรงเรียนในทะเบียน';
   status('team-numbers-status', '');
 }
 
@@ -551,7 +550,12 @@ function renderJointTeam(){
   const joint=selected ? jointTeamFor(data.teamNumbers,selected,data.jointTeams) : null;
   const pool=selected.split(':')[1]==='middle' ? data.middleSchoolNumbers : Object.keys(data.teamNumbers);
   const schools=Object.fromEntries(pool.filter(number=>data.teamNumbers[number]).map(number=>[number,data.teamNumbers[number]]));
-  byId('joint-team-members').innerHTML=selected ? '<fieldset><legend>โรงเรียนสมาชิก</legend>'+Object.entries(schools).map(([number,name])=>'<label><input type="checkbox" name="members" value="'+esc(number)+'"'+(joint?.members.includes(number)?' checked':'')+'> '+esc(name)+'</label> ').join('')+'</fieldset>' : '';
+  const eligibleCount=Object.keys(schools).length;
+  const ready=Boolean(selected)&&eligibleCount>=2;
+  fields.event.disabled=Object.values(data.teamNumbers).filter(Boolean).length<2;
+  fields.coordinator.disabled=fields.name.disabled=!ready;
+  jointForm.querySelector('button[type="submit"]').disabled=!ready;
+  byId('joint-team-members').innerHTML=ready ? '<fieldset><legend>โรงเรียนสมาชิก</legend>'+Object.entries(schools).map(([number,name])=>'<label><input type="checkbox" name="members" value="'+esc(number)+'"'+(joint?.members.includes(number)?' checked':'')+'> '+esc(name)+'</label> ').join('')+'</fieldset>' : fields.event.disabled ? '<p class="school-settings-note">เพิ่มโรงเรียนในทะเบียนอย่างน้อย 2 แห่งก่อน</p>' : selected ? '<p class="school-settings-note">รายการนี้ยังมีโรงเรียนที่เลือกได้ไม่ถึง 2 แห่ง</p>' : '';
   fields.coordinator.innerHTML=options(schools,joint?.coordinator,'เลือกผู้ประสานงาน');
   fields.name.value=joint?.name||'';
 }
@@ -579,15 +583,17 @@ byId('add-school-number').addEventListener('click', () => {
   const index = numberRows.length;
   numberRows.push('');
   numbersDirty = true;
-  byId('team-number-fields').querySelector('tbody').insertAdjacentHTML('beforeend', schoolNumberRow('', index));
+  byId('team-number-fields').insertAdjacentHTML('beforeend', schoolNumberRow('', index));
+  byId('school-registry-empty').hidden = true;
+  byId('save-team-numbers').hidden = false;
   numbersForm.elements['school-' + index].focus();
 });
-byId('open-team-numbers').addEventListener('click', () => {
+function focusSchoolRegistry() {
   if (busy || !data.teamNumbers) return;
   selectWorkspace('settings');
   numbersPanel.scrollIntoView({behavior: 'smooth', block: 'start'});
-  numbersForm.querySelector('select')?.focus({preventScroll: true});
-});
+  byId('add-school-number').focus({preventScroll: true});
+}
 numbersForm.addEventListener('input', () => { numbersDirty = true; });
 numbersForm.addEventListener('change', event => {
   if (!event.target.name.startsWith('school-')) return;
@@ -675,7 +681,10 @@ function renderMiddleSchools() {
     '<label>ช่องแข่งขันมัธยม ' + (i + 1) + '<select name="middle-' + i + '" required>' +
       options(choices, selected[i] || '', 'เลือกโรงเรียนขยายโอกาส') + '</select></label>').join('');
   byId('middle-schools-summary').textContent = selected.length === 4 ? 'กำหนดครบ 4 โรงเรียนแล้ว' : 'ยังไม่ได้กำหนดโรงเรียนขยายโอกาส';
-  byId('save-middle-schools').disabled = data.formatVersion < 7;
+  const enoughSchools = Object.keys(choices).length >= 4;
+  for (const field of byId('middle-school-fields').querySelectorAll('select')) field.disabled = !enoughSchools;
+  byId('save-middle-schools').disabled = data.formatVersion < 7 || !enoughSchools;
+  if (!enoughSchools) byId('middle-schools-summary').textContent = 'เพิ่มโรงเรียนในทะเบียนอย่างน้อย 4 แห่งก่อน';
 }
 byId('middle-schools-form').addEventListener('change', () => { middleDirty = true; });
 byId('middle-schools-form').addEventListener('submit', async event => {
