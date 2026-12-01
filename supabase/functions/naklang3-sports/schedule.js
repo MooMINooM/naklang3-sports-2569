@@ -23,7 +23,18 @@ export function scheduleParticipants(matches, draw, config) {
   };
 }
 
-export function createSchedule(snapshot, registrations, roster) {
+function eventLabel({sport,level,type}) {
+  return [{football:'ฟุตบอล',volleyball:'วอลเลย์บอล',takraw:'ตะกร้อ',petanque:'เปตอง'}[sport],
+    {kg:'อนุบาล',lower:'ประถมต้น',upper:'ประถมปลาย',middle:'มัธยมต้น'}[level],
+    {boys:'ชาย',girls:'หญิง'}[type]].filter(Boolean).join(' ');
+}
+
+export function entriesForEvent(config,event) {
+  return sportTeamNumbers(config.teamNumbers,eventKey_(event),config.jointTeams,
+    event.level === 'middle' ? config.middleSchoolNumbers || [] : TEAM_NUMBERS).filter(entry=>entry.school);
+}
+
+export function createSchedule(snapshot, roster) {
   const {config, matches, events} = snapshot;
   const occupied = new Set(matches.map(eventKey_));
   const registered = {...config.scheduleTeams};
@@ -31,15 +42,13 @@ export function createSchedule(snapshot, registrations, roster) {
   for (const event of events) {
     const key = eventKey_(event);
     if (occupied.has(key)) continue;
-    const approved = new Set(registrations.filter(row => row.eventId === event.id && row.status === 'approved' &&
-      config.teamNumbers[row.schoolNumber] === row.schoolName).map(row => row.schoolNumber));
-    if (!approved.size) continue;
+    const confirmed = config.confirmedTeams?.[key];
+    if (!confirmed?.length) continue;
     const middle = event.level === 'middle';
-    const pool = middle ? config.middleSchoolNumbers : TEAM_NUMBERS;
-    const entries = sportTeamNumbers(config.teamNumbers, key, config.jointTeams, pool).filter(entry =>
-      entry.school && entry.sourceNumbers.every(number => approved.has(number)));
+    const entries = entriesForEvent(config,event).filter(entry => confirmed.includes(entry.number));
+    if (entries.length !== confirmed.length) throw Error('ทะเบียนทีมเปลี่ยน กรุณายืนยันทีมของรายการนี้ใหม่: '+eventLabel(event));
     if (entries.length < (middle ? 2 : 6)) {
-      problems.push(key + ' (' + entries.length + ' ทีม)');
+      problems.push(eventLabel(event) + ' (' + entries.length + ' ทีม)');
       continue;
     }
     registered[key] = entries.map(entry => entry.number);
@@ -67,8 +76,8 @@ export function createSchedule(snapshot, registrations, roster) {
     add('แพ้ '+first,'แพ้ '+second,'third');
     add('ชนะ '+first,'ชนะ '+second,'final');
   }
-  if (problems.length) throw Error('ทีมที่อนุมัติยังไม่พอตามรูปแบบการแข่งขัน: '+problems.join(', '));
-  if (!pending.length) throw Error('ยังไม่มีรายการใหม่ที่มีทีมอนุมัติพร้อมสร้างโปรแกรม');
+  if (problems.length) throw Error('ทีมที่แอดมินยืนยันยังไม่พอตามรูปแบบการแข่งขัน: '+problems.join(', '));
+  if (!pending.length) throw Error('ยังไม่มีรายการใหม่ที่ยืนยันทีมแล้ว กรุณาบันทึกทีมลงแข่งรายรายการก่อน');
   const all = [...matches,...pending];
   const draw = numberedRoster_(all,roster,config.teamNumbers,config.middleSchoolNumbers,config.jointTeams,registered);
   const participants = scheduleParticipants(all,draw,config);
