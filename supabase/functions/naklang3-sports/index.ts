@@ -258,6 +258,7 @@ Deno.serve(async request => {
       const draft=createSchedule(snapshot,roster(snapshot.config));
       snapshot.matches=draft.matches;
       snapshot.config.scheduleTeams=draft.scheduleTeams;
+      if(draft.groupDraw) snapshot.config.groupDraw=draft.groupDraw;
       value={created:draft.created};
     }
     if (message.action === 'randomizeGroups') value = randomizeGroups(snapshot);
