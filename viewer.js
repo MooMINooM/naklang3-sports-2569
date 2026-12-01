@@ -164,7 +164,7 @@ function homepage(route) {
   const scores=matches.filter(hasScore);
   const preview=(results?scores.slice().reverse():matches.filter(m=>String(m.day)===route.day)).slice(0,2);
   const destination=link(results?'results':'schedule',{viewAll:true,day:results?'0':route.day});
-  const shortcuts=[['#schools','ผลรายโรงเรียน'],['#standings','ตารางคะแนน'],['#knockout','รอบรองฯ และรอบชิง'],['#venues','สนามแข่งขัน']];
+  const shortcuts=[['#schools','ผลรายโรงเรียน','🏫','schools'],['#standings','ตารางคะแนน','📊','standings'],['#knockout','รอบรองฯ และรอบชิง','🏆','knockout'],['#venues','สนามแข่งขัน','📍','venues']];
   return '<section class="welcome"><div><h1>กีฬานักเรียน<br>นากลาง 3</h1><p>ปีการศึกษา 2569</p><div class="welcome-actions"><a href="#schedule">โปรแกรมแข่ง</a><a href="#results">ผลการแข่งขัน</a></div></div></section>'+
     '<div class="pastel-dashboard"><section class="panel pastel-feed" aria-label="โปรแกรมและผลการแข่งขัน">'+
     '<nav class="feed-tabs" aria-label="เลือกข้อมูลหน้าแรก">'+[['schedule','โปรแกรมแข่ง'],['results','ผลล่าสุด']].map(([feed,label])=>
@@ -173,8 +173,8 @@ function homepage(route) {
       empty(results?'ยังไม่มีผลการแข่งขัน':'ยังไม่มีคู่แข่งขันในวันที่เลือก'))+'</div>'+
     '<a class="button view-more" href="'+esc(destination)+'">'+(results?'ดูผลทั้งหมด':'ดูโปรแกรมทั้งหมด')+'</a></section>'+
     '<aside class="pastel-side"><section class="panel pastel-sports"><h2>เลือกกีฬา</h2>'+sportNav()+'</section>'+
-    '<section class="panel pastel-links"><h2>ข้อมูลการแข่งขัน</h2><div>'+shortcuts.map(([href,label])=>
-      '<a href="'+href+'">'+esc(label)+' <span aria-hidden="true">›</span></a>').join('')+'</div></section></aside></div>';
+    '<section class="panel pastel-links"><h2>ข้อมูลการแข่งขัน</h2><div>'+shortcuts.map(([href,label,icon,tone])=>
+      '<a class="pastel-shortcut '+tone+'" href="'+href+'"><span class="pastel-shortcut-icon" aria-hidden="true">'+icon+'</span><span>'+esc(label)+'</span><span class="pastel-shortcut-arrow" aria-hidden="true">›</span></a>').join('')+'</div></section></aside></div>';
 }
 
 function eventPicker(route) {
