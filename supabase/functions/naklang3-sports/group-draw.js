@@ -71,7 +71,7 @@ function metrics(plans, orders) {
   };
 }
 
-export function createGroupDraw(inputPlans, seed, previous = {}) {
+export function createGroupDraw(inputPlans, seed, previous = {}, iterations = 30000) {
   if (!inputPlans.length) throw new Error('ไม่มีรายการแบ่งสายให้สุ่ม');
   const plans = inputPlans.map(plan => {
     const numbers = plan.entries.map(entry => entry.number);
@@ -92,7 +92,7 @@ export function createGroupDraw(inputPlans, seed, previous = {}) {
   for (let restart = 0; restart < 3; restart++) {
     const orders = plans.map(plan => shuffle(plan.numbers, random));
     const state = stateFor(plans, orders);
-    for (let iteration = 0; iteration < 30000; iteration++) {
+    for (let iteration = 0; iteration < iterations; iteration++) {
       const index = Math.floor(random() * plans.length);
       const plan = plans[index];
       const order = orders[index];
@@ -112,7 +112,7 @@ export function createGroupDraw(inputPlans, seed, previous = {}) {
       if (oldSignature !== newSignature) {
         delta += 10 * ((state.signatures.get(newSignature) || 0) - (state.signatures.get(oldSignature) - 1));
       }
-      const temperature = 2 * (1 - iteration / 30000) + 0.02;
+      const temperature = 2 * (1 - iteration / iterations) + 0.02;
       if (delta <= 0 || random() < Math.exp(-delta / temperature)) {
         state.score += delta;
         if (oldSignature !== newSignature) {
