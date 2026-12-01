@@ -37,5 +37,4 @@ export const saveMiddleSchools = (key, middleSchools) => send({action: 'saveMidd
 
 export const saveJointTeam = (key, jointTeam) => send({action:'saveJointTeam', key, jointTeam});
 
-export const generateSchedule = key => send({action:'generateSchedule',key});
 
