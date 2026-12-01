@@ -159,18 +159,22 @@ function qualifiers(route) {
 }
 
 function homepage(route) {
-  const matches = ordered(data.matches);
-  const scores = matches.filter(hasScore);
-  const program = route.feed === 'schedule';
-  const preview = program ? matches.filter(m => String(m.day) === route.day).slice(0, 3) : scores.slice(-3).reverse();
-  return '<section class="welcome"><div><span class="eyebrow">ศูนย์เครือข่ายคุณภาพการศึกษานากลาง 3 · 2569</span><h1>โปรแกรมและผลการแข่งขัน</h1><p>กีฬานักเรียนเครือข่ายนากลาง 3 ประจำปี 2569</p><div class="welcome-actions"><a href="#schedule">ดูโปรแกรมแข่ง →</a><a href="#results">ดูผลการแข่งขัน</a></div></div></section>' +
-    '<section class="sport-selector"><div class="section-title"><h2>เลือกกีฬา</h2></div>' + sportNav() + '</section>' +
-    '<div class="summary-strip"><span><b>' + matches.length + '</b> คู่แข่งขัน</span><span><b>' + scores.length + '</b> คู่ประกาศผล</span><span><b>4</b> วันแข่งขัน</span></div>' +
-    '<div class="home-layout"><section class="panel"><nav class="feed-tabs" aria-label="ข้อมูลหน้าแรก">' +
-    [['results','ผลการแข่งขัน'],['schedule','โปรแกรมแข่ง']].map(([feed,label]) => '<a href="' + esc(link('home',{...route,feed})) + '"' + (route.feed === feed ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>' +
-    (program ? dayNav(route) : '<p class="list-count">ผลที่บันทึกแล้ว เรียงตามโปรแกรมล่าสุด</p>') +
-    '<div class="preview-fixtures">' + (preview.length ? preview.map(m => fixture(m)).join('') : empty('ยังไม่มีรายการในส่วนนี้')) + '</div><a class="button view-more" href="' + esc(link(program ? 'schedule' : 'results',{viewAll:true,day:program ? route.day : '0'})) + '">ดู' + (program ? 'โปรแกรม' : 'ผลการแข่งขัน') + 'ทั้งหมด →</a></section>' +
-    '<aside class="follow-card"><span aria-hidden="true">🏫</span><h2>ค้นหาผลรายโรงเรียน</h2><p>รวมผลทุกกีฬา พร้อมสรุปชนะ เสมอ แพ้</p><a class="button" href="#schools">เลือกโรงเรียน →</a><a class="related-link" href="registration.html">ลงทะเบียนนักกีฬา / เกียรติบัตร →</a><a class="related-link" href="#knockout">ดูรอบรองฯ และรอบชิง →</a></aside></div>';
+  const matches=ordered(data.matches);
+  const results=route.feed==='results';
+  const scores=matches.filter(hasScore);
+  const preview=(results?scores.slice().reverse():matches.filter(m=>String(m.day)===route.day)).slice(0,2);
+  const destination=link(results?'results':'schedule',{viewAll:true,day:results?'0':route.day});
+  const shortcuts=[['#schools','ผลรายโรงเรียน'],['#standings','ตารางคะแนน'],['#knockout','รอบรองฯ และรอบชิง'],['#venues','สนามแข่งขัน']];
+  return '<section class="welcome"><div><h1>กีฬานักเรียน<br>นากลาง 3</h1><p>ปีการศึกษา 2569</p><div class="welcome-actions"><a href="#schedule">โปรแกรมแข่ง</a><a href="#results">ผลการแข่งขัน</a></div></div></section>'+
+    '<div class="pastel-dashboard"><section class="panel pastel-feed" aria-label="โปรแกรมและผลการแข่งขัน">'+
+    '<nav class="feed-tabs" aria-label="เลือกข้อมูลหน้าแรก">'+[['schedule','โปรแกรมแข่ง'],['results','ผลล่าสุด']].map(([feed,label])=>
+      '<a href="'+esc(link('home',{...route,feed}))+'"'+(route.feed===feed?' aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>'+
+    (results?'':dayNav(route))+'<div class="preview-fixtures">'+(preview.length?preview.map(m=>fixture(m)).join(''):
+      empty(results?'ยังไม่มีผลการแข่งขัน':'ยังไม่มีคู่แข่งขันในวันที่เลือก'))+'</div>'+
+    '<a class="button view-more" href="'+esc(destination)+'">'+(results?'ดูผลทั้งหมด':'ดูโปรแกรมทั้งหมด')+'</a></section>'+
+    '<aside class="pastel-side"><section class="panel pastel-sports"><h2>เลือกกีฬา</h2>'+sportNav()+'</section>'+
+    '<section class="panel pastel-links"><h2>ข้อมูลการแข่งขัน</h2><div>'+shortcuts.map(([href,label])=>
+      '<a href="'+href+'">'+esc(label)+' <span aria-hidden="true">›</span></a>').join('')+'</div></section></aside></div>';
 }
 
 function eventPicker(route) {
@@ -184,7 +188,7 @@ function eventPicker(route) {
 }
 
 function pageSlice(items, route, renderer) {
-  const size = 10, pages = Math.max(1, Math.ceil(items.length / size));
+  const size = 6, pages = Math.max(1, Math.ceil(items.length / size));
   const current = Math.max(1, Math.min(pages, Math.floor(route.pageNumber || 1)));
   const body = renderer(items.slice((current - 1) * size, current * size));
   return '<p class="list-count">' + items.length + ' รายการ · หน้า ' + current + ' / ' + pages + '</p>' + body + (pages > 1 ? '<nav class="pagination" aria-label="หน้ารายการ">' +
