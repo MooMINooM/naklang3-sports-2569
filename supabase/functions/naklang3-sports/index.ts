@@ -1,3 +1,4 @@
+import {createSchedule, scheduleParticipants} from './schedule.js';
 import {jointTeamFor, sportTeamNumbers} from './team-numbering.js';
 import {createGroupDraw} from './group-draw.js';
 import {
@@ -44,7 +45,7 @@ function roster(config) {
 
 function output(snapshot, canEdit) {
   const {config, matches, version} = snapshot;
-  const draw = numberedRoster_(matches, roster(config), config.teamNumbers, config.middleSchoolNumbers, config.jointTeams);
+  const draw = numberedRoster_(matches, roster(config), config.teamNumbers, config.middleSchoolNumbers, config.jointTeams, config.scheduleTeams);
   const competition = competition_(matches.filter(match => canEdit || match.published), draw, canEdit);
   return {...competition, fields: FIELDS, schools: config.schools, settings: config.settings,
     simulationInfo: config.scoreSimulation?.active ? {active: true, startedAt: config.scoreSimulation.startedAt, stage: config.scoreSimulation.stage} : null,
@@ -76,18 +77,18 @@ function saveMatch(snapshot, input) {
   if (tied && !['home','away'].includes(match.tieWinner)) throw new Error('เลือกผู้ชนะจากการตัดสิน');
   if (!tied) match.tieWinner = '';
   const scheduleChanged = !prior || ['day','start','sport','level','type','field','stage','group','home','away'].some(name => match[name] !== prior[name]);
-  if (scheduleChanged) {
-    const error = check(match, before, FIELDS, snapshot.config.settings);
-    if (error) throw new Error(error);
-  }
   match.id ||= crypto.randomUUID();
   const event = snapshot.events.find(event => event.sport === match.sport && event.level === match.level && event.type === match.type);
   if (!event) throw new Error('ไม่มีรายการกีฬารุ่นนี้ในตาราง');
   match.eventId = event.id;
   const after = prior ? before.map(row => row.id === match.id ? match : row) : [...before, match];
   const draw = roster(snapshot.config);
-  const oldDraw = numberedRoster_(before, draw, snapshot.config.teamNumbers, snapshot.config.middleSchoolNumbers, snapshot.config.jointTeams);
-  const nextDraw = numberedRoster_(after, draw, snapshot.config.teamNumbers, snapshot.config.middleSchoolNumbers, snapshot.config.jointTeams);
+  const oldDraw = numberedRoster_(before, draw, snapshot.config.teamNumbers, snapshot.config.middleSchoolNumbers, snapshot.config.jointTeams, snapshot.config.scheduleTeams);
+  const nextDraw = numberedRoster_(after, draw, snapshot.config.teamNumbers, snapshot.config.middleSchoolNumbers, snapshot.config.jointTeams, snapshot.config.scheduleTeams);
+  if (scheduleChanged) {
+    const error = check(match, after, FIELDS, snapshot.config.settings, scheduleParticipants(after,nextDraw,snapshot.config));
+    if (error) throw new Error(error);
+  }
   const derived = competition_(after, nextDraw, true).matches.find(row => row.id === match.id);
   if (scored_(match) && !derived.ready) throw new Error('กรอกชื่อทีมและรอผลรอบก่อนหน้าให้ครบก่อนบันทึกผล');
   checkDependencies_(before, after, oldDraw, nextDraw);
@@ -103,6 +104,9 @@ function saveNumbers(snapshot, input) {
   const next = Object.fromEntries(TEAM_NUMBERS.map(number => [number, validateTeamName_(input.teams?.[number])]));
   const names = Object.values(next).filter(Boolean);
   if (new Set(names).size !== names.length) throw new Error('ชื่อโรงเรียนต้องไม่ซ้ำกัน');
+  if (Object.keys(config.scheduleTeams || {}).length && TEAM_NUMBERS.some(number => config.teamNumbers[number] && next[number] !== config.teamNumbers[number])) {
+    throw new Error('มีโปรแกรมที่สร้างจากใบสมัครแล้ว จึงเปลี่ยนเลขจับสลากของโรงเรียนเดิมไม่ได้');
+  }
   const draw = roster(config);
   const selected = (config.middleSchoolNumbers || []).map(number => TEAM_NUMBERS.find(nextNumber => next[nextNumber] === config.teamNumbers[number])).filter(Boolean);
   const nextMiddle = selected.length === 4 ? selected : [];
@@ -114,7 +118,7 @@ function saveNumbers(snapshot, input) {
     return [event, {...joint, members, coordinator: remap(joint.coordinator)}];
   }));
   checkDependencies_(snapshot.matches, snapshot.matches,
-    numberedRoster_(snapshot.matches, draw, config.teamNumbers, config.middleSchoolNumbers, config.jointTeams), numberedRoster_(snapshot.matches, draw, next, nextMiddle, nextJoint));
+    numberedRoster_(snapshot.matches, draw, config.teamNumbers, config.middleSchoolNumbers, config.jointTeams, config.scheduleTeams), numberedRoster_(snapshot.matches, draw, next, nextMiddle, nextJoint, config.scheduleTeams));
   const logos = {...config.schoolLogos};
   for (const number of TEAM_NUMBERS) {
     const name = next[number];
@@ -145,8 +149,8 @@ function saveDraw(snapshot, input) {
   }
   snapshot.config.roster[draw.key] = order.join(',');
   checkDependencies_(snapshot.matches, snapshot.matches,
-    numberedRoster_(snapshot.matches, oldRoster, snapshot.config.teamNumbers, snapshot.config.middleSchoolNumbers, snapshot.config.jointTeams),
-    numberedRoster_(snapshot.matches, roster(snapshot.config), snapshot.config.teamNumbers, snapshot.config.middleSchoolNumbers, snapshot.config.jointTeams));
+    numberedRoster_(snapshot.matches, oldRoster, snapshot.config.teamNumbers, snapshot.config.middleSchoolNumbers, snapshot.config.jointTeams, snapshot.config.scheduleTeams),
+    numberedRoster_(snapshot.matches, roster(snapshot.config), snapshot.config.teamNumbers, snapshot.config.middleSchoolNumbers, snapshot.config.jointTeams, snapshot.config.scheduleTeams));
   return true;
 }
 
@@ -156,14 +160,15 @@ function saveMiddleSchools(snapshot, input) {
       numbers.some(number => !TEAM_NUMBERS.includes(number) || !snapshot.config.teamNumbers[number])) {
     throw new Error('เลือกโรงเรียนขยายโอกาสให้ครบ 4 โรงเรียนและไม่ซ้ำกัน');
   }
+  if (Object.keys(snapshot.config.scheduleTeams || {}).some(key => key.split(':')[1]==='middle') && numbers.join(',') !== snapshot.config.middleSchoolNumbers.join(',')) throw new Error('มีโปรแกรมแข่งขันมัธยมแล้ว จึงเปลี่ยนลำดับโรงเรียนมัธยมไม่ได้');
   const configured = snapshot.config.jointTeams || {};
   if (Object.entries(configured).some(([key, joint]) => key.split(':')[1] === 'middle' && joint?.members.some(number => !numbers.includes(number)))) {
     throw new Error('โรงเรียนยังอยู่ในทีมร่วมระดับมัธยม');
   }
   const draw = roster(snapshot.config);
   checkDependencies_(snapshot.matches, snapshot.matches,
-    numberedRoster_(snapshot.matches, draw, snapshot.config.teamNumbers, snapshot.config.middleSchoolNumbers, snapshot.config.jointTeams),
-    numberedRoster_(snapshot.matches, draw, snapshot.config.teamNumbers, numbers, snapshot.config.jointTeams));
+    numberedRoster_(snapshot.matches, draw, snapshot.config.teamNumbers, snapshot.config.middleSchoolNumbers, snapshot.config.jointTeams, snapshot.config.scheduleTeams),
+    numberedRoster_(snapshot.matches, draw, snapshot.config.teamNumbers, numbers, snapshot.config.jointTeams, snapshot.config.scheduleTeams));
   snapshot.config.middleSchoolNumbers = [...numbers];
   return true;
 }
@@ -208,13 +213,20 @@ async function saveJointTeam(snapshot, input) {
 }
 
 function randomizeGroups(snapshot) {
-  const plans = groupDrawPlans(snapshot.matches, snapshot.config.teamNumbers, snapshot.config.jointTeams);
+  const plans = groupDrawPlans(snapshot.matches, snapshot.config.teamNumbers, snapshot.config.jointTeams, snapshot.config.scheduleTeams);
   const keys = new Set(plans.map(plan => plan.key));
   if (snapshot.matches.some(match => keys.has(eventKey_(match)) && scored_(match))) {
     throw new Error('มีผลการแข่งขันในรายการแบ่งสายแล้ว กรุณาล้างผลก่อนสุ่มสายใหม่');
   }
   const result = createGroupDraw(plans, crypto.randomUUID(), snapshot.config.groupDraw?.assignments || {});
   result.createdAt = new Date().toISOString();
+  const nextConfig={...snapshot.config,groupDraw:result};
+  const nextDraw=numberedRoster_(snapshot.matches,roster(nextConfig),nextConfig.teamNumbers,nextConfig.middleSchoolNumbers,nextConfig.jointTeams,nextConfig.scheduleTeams);
+  const participants=scheduleParticipants(snapshot.matches,nextDraw,nextConfig);
+  for (const match of snapshot.matches) {
+    const error=check(match,snapshot.matches,FIELDS,nextConfig.settings,participants);
+    if(error)throw new Error('ผลสุ่มสายรอบนี้ทำให้คิวชนหรือพักไม่ครบ: '+error);
+  }
   snapshot.config.groupDraw = result;
   for (const key of keys) delete snapshot.config.roster[key];
   return {seed: result.seed, before: result.before, after: result.after};
@@ -227,7 +239,7 @@ Deno.serve(async request => {
     const body = await request.text();
     if (body.length > 32768) throw new Error('ข้อมูลคำขอมีขนาดใหญ่เกินไป');
     const message = JSON.parse(body);
-    if (!['read','save','saveDraw','saveTeamNumbers','saveMiddleSchools','saveJointTeam','randomizeGroups'].includes(message.action)) throw new Error('คำสั่งไม่ถูกต้อง');
+    if (!['read','save','saveDraw','saveTeamNumbers','saveMiddleSchools','saveJointTeam','randomizeGroups','generateSchedule'].includes(message.action)) throw new Error('คำสั่งไม่ถูกต้อง');
     const snapshot = await rpc('sports_naklang3_snapshot', {p_import_id: importId});
     const canEdit = await authorized(message.key, snapshot.admin_key_hash);
     if (message.action === 'read') {
@@ -242,6 +254,13 @@ Deno.serve(async request => {
     if (message.action === 'saveTeamNumbers') value = saveNumbers(snapshot, message.teams);
     if (message.action === 'saveMiddleSchools') value = saveMiddleSchools(snapshot, message.middleSchools);
     if (message.action === 'saveJointTeam') value = await saveJointTeam(snapshot, message.jointTeam);
+    if (message.action === 'generateSchedule') {
+      const enrollment=await rpc('sports_naklang3_entries_read',{p_import_id:importId});
+      const draft=createSchedule(snapshot,enrollment.document?.registrations||[],roster(snapshot.config));
+      snapshot.matches=draft.matches;
+      snapshot.config.scheduleTeams=draft.scheduleTeams;
+      value={created:draft.created};
+    }
     if (message.action === 'randomizeGroups') value = randomizeGroups(snapshot);
     const resolved = output(snapshot, true);
     const teams = (snapshot.teams || []).map(team => {
