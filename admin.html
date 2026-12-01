@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ศูนย์จัดการแข่งขัน · นากลาง 3</title>
-  <link rel="stylesheet" href="admin.css?v=20261130-workflow">
-  <script type="module" src="admin.js?v=20261201-empty"></script>
+  <link rel="stylesheet" href="admin.css?v=20261201-school-layout">
+  <script type="module" src="admin.js?v=20261201-school-layout"></script>
   <link rel="stylesheet" href="school-label.css?v=20261130-logos">
   <link rel="stylesheet" href="competition-report.css?v=20261130-workflow">
   <link rel="stylesheet" href="entries.css?v=20261130-registration">
@@ -57,44 +57,54 @@
       </div>
       <p id="workspace-status" class="status toast" role="status" tabindex="-1"></p>
       <div id="settings-view" hidden>
-        <div class="settings-heading"><h2>จัดการทีมและการแข่งขัน</h2><p>กำหนดโรงเรียน หมายเลขทีม และเงื่อนไขการแข่งขัน</p></div>
-        <div class="settings-tools"><button type="button" id="open-team-numbers">กำหนดหมายเลขโรงเรียน</button><button type="button" id="open-draw">ตัดสินอันดับเมื่อเสมอ</button><button type="button" id="new-match">เพิ่มคู่แข่งขัน</button><button type="button" id="randomize-groups">สุ่มสายแบบกระจายคู่แข่ง</button></div>
-        <details class="draw-details"><summary>ข้อมูลการจัดสาย</summary><p id="group-draw-summary" class="status"></p></details>
-      <section id="team-numbers-panel" class="panel number-panel" aria-labelledby="team-numbers-title">
-        <form id="team-numbers-form">
-          <div class="number-panel-heading">
-            <div><h2 id="team-numbers-title">กำหนดหมายเลขโรงเรียน</h2><p>เพิ่มโรงเรียนและบันทึกเลขที่โรงเรียนจับได้ จากนั้นจึงออกโค้ดให้โรงเรียนเข้าระบบลงทะเบียน</p></div>
-            <strong id="team-numbers-summary"></strong>
-          </div>
-          <div id="team-number-fields" class="scroll"></div>
-          <button type="button" id="add-school-number">เพิ่มโรงเรียน</button>
+        <section id="team-numbers-panel" class="school-settings-card school-registry" aria-labelledby="team-numbers-title">
+          <form id="team-numbers-form">
+            <header class="school-settings-header">
+              <div><h2 id="team-numbers-title">ทะเบียนโรงเรียน</h2><p>บันทึกชื่อโรงเรียนและเลขที่จับสลากได้</p></div>
+              <button type="button" id="add-school-number" class="primary">เพิ่มโรงเรียน</button>
+            </header>
+            <p id="team-numbers-summary" class="school-settings-count"></p>
+            <div id="school-registry-empty" class="school-settings-empty" hidden>
+              <strong>ยังไม่มีโรงเรียนในทะเบียน</strong>
+              <p>เพิ่มโรงเรียนแรกเพื่อเริ่มกำหนดเลขทีมและออกรหัสลงทะเบียนนักกีฬา</p>
+            </div>
+            <div id="team-number-fields"></div>
+            <footer class="school-settings-footer">
+              <p id="team-numbers-status" class="status" role="status"></p>
+              <button type="submit" id="save-team-numbers">บันทึกทะเบียน</button>
+            </footer>
+          </form>
+        </section>
 
-          <div class="number-panel-footer">
-            <p id="team-numbers-status" class="status" role="status"></p>
-            <button type="submit" id="save-team-numbers" class="primary">บันทึกหมายเลขโรงเรียน</button>
-          </div>
-        </form>
-      </section>
-      <section class="panel number-panel" aria-labelledby="joint-title">
-        <h2 id="joint-title">ทีมร่วมรายรายการ</h2>
-        <form id="joint-team-form">
-          <label>รายการแข่งขัน <select name="event" required></select></label>
-          <div id="joint-team-members"></div>
-          <label>โรงเรียนผู้ประสานงาน <select name="coordinator"></select></label>
-          <label>ชื่อทีมร่วม <input name="name" maxlength="100" placeholder="ใช้ชื่อโรงเรียนสมาชิก"></label>
-          <button type="submit" class="primary">บันทึกทีมร่วม</button>
-          <p id="joint-team-status" role="status"></p>
-        </form>
-      </section>
+        <div class="school-settings-grid">
+          <section class="school-settings-card" aria-labelledby="joint-title">
+            <header class="school-settings-header"><div><h2 id="joint-title">ทีมร่วม</h2><p>เลือกโรงเรียนที่ส่งทีมเดียวกันในแต่ละรายการ</p></div></header>
+            <form id="joint-team-form">
+              <label>รายการแข่งขัน<select name="event" required></select></label>
+              <div id="joint-team-members"></div>
+              <div class="joint-team-fields">
+                <label>โรงเรียนผู้ประสานงาน<select name="coordinator"></select></label>
+                <label>ชื่อทีมร่วม<input name="name" maxlength="100" placeholder="ใช้ชื่อโรงเรียนสมาชิก"></label>
+              </div>
+              <footer class="school-settings-footer"><p id="joint-team-status" class="status" role="status"></p><button type="submit">บันทึกทีมร่วม</button></footer>
+            </form>
+          </section>
 
-      <section class="panel number-panel" aria-labelledby="middle-schools-title">
-        <form id="middle-schools-form">
-          <div class="number-panel-heading"><div><h2 id="middle-schools-title">โรงเรียนขยายโอกาสที่แข่งขันรุ่นมัธยม</h2><p>เลือก 4 โรงเรียนจากทะเบียนหมายเลขเดิม รายชื่อชุดนี้ใช้ร่วมกันทุกกีฬามัธยม ทั้งชายและหญิง ไม่รวมทีมโรงเรียนในรุ่นมัธยม</p></div><strong id="middle-schools-summary"></strong></div>
-          <div id="middle-school-fields" class="sport-number-preview"></div>
-          <div class="number-panel-footer"><p id="middle-schools-status" class="status" role="status"></p><button type="submit" id="save-middle-schools" class="primary">บันทึก 4 โรงเรียนขยายโอกาส</button></div>
-        </form>
-      </section>
+          <section class="school-settings-card" aria-labelledby="middle-schools-title">
+            <header class="school-settings-header"><div><h2 id="middle-schools-title">โรงเรียนรุ่นมัธยม</h2><p>กำหนดโรงเรียนขยายโอกาส 4 แห่งที่ใช้ร่วมกันทุกกีฬามัธยม</p></div></header>
+            <form id="middle-schools-form">
+              <p id="middle-schools-summary" class="school-settings-count"></p>
+              <div id="middle-school-fields"></div>
+              <footer class="school-settings-footer"><p id="middle-schools-status" class="status" role="status"></p><button type="submit" id="save-middle-schools">บันทึกโรงเรียนรุ่นมัธยม</button></footer>
+            </form>
+          </section>
+        </div>
 
+        <details class="school-settings-card school-draw-tools">
+          <summary>เครื่องมือจัดการแข่งขัน</summary>
+          <p id="group-draw-summary" class="status"></p>
+          <div class="settings-tools"><button type="button" id="open-draw">ตัดสินอันดับเมื่อเสมอ</button><button type="button" id="new-match">เพิ่มคู่แข่งขัน</button><button type="button" id="randomize-groups">สุ่มสายแบบกระจายคู่แข่ง</button></div>
+        </details>
       </div>
       <section id="results-view" hidden aria-labelledby="results-title">
         <div class="results-title"><div><h2 id="results-title">เลือกคู่แข่งขันเพื่อกรอกผล</h2><p id="list-summary"></p></div><button type="button" id="reset-filters" class="text-button">ล้างตัวกรอง</button></div>
