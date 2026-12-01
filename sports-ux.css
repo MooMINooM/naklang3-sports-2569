@@ -101,3 +101,19 @@ body.sports-public,body.sports-admin,body.sports-portal{background:var(--ux-bg);
  .pastel-side{grid-template-columns:1fr}
  .pastel-sports .sport-nav .sport-link{min-height:48px}
 }
+
+/* Match competition shortcuts to the sport selector. */
+.pastel-dashboard{align-items:stretch}
+.pastel-side{grid-template-rows:repeat(2,minmax(min-content,1fr))}
+.pastel-side>.panel{display:flex;flex-direction:column}
+.pastel-sports .sport-nav,.pastel-links>div{flex:1;grid-auto-rows:1fr;gap:8px}
+.pastel-links a.pastel-shortcut{display:grid;grid-template-columns:auto minmax(0,1fr) auto;justify-content:initial;gap:9px;min-height:57px;min-width:0;padding:9px;color:#284c66;background:#fff;border:1px solid var(--ux-line);border-radius:12px;font-size:14px;text-decoration:none}
+.pastel-links a.pastel-shortcut:hover{background:#f7fbfc;border-color:#a8c6d8}
+.pastel-shortcut-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:#e5f1fb;font-size:20px;line-height:1}
+.pastel-shortcut.standings .pastel-shortcut-icon{background:#e3f4ec}
+.pastel-shortcut.knockout .pastel-shortcut-icon{background:#fbefde}
+.pastel-shortcut.venues .pastel-shortcut-icon{background:#f0edfd}
+.pastel-shortcut-arrow{font-size:20px;line-height:1}
+@media(min-width:781px){.pastel-feed{display:flex;flex-direction:column}.pastel-feed .view-more{align-self:flex-start;margin-top: auto}.pastel-feed .preview-fixtures{margin-bottom:12px}}
+@media(max-width:780px){.pastel-side{grid-template-rows:auto}}
+@media(max-width:550px){.pastel-links a.pastel-shortcut{min-height:48px;gap:6px;padding:7px;font-size:13px}.pastel-shortcut-icon{width:32px;height:32px;font-size:17px}}
