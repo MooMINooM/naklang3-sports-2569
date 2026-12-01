@@ -180,7 +180,7 @@ function slots_(event){
  return ROSTER_SLOTS.filter(slot=>used.has(slot));
 }
 
-function numberedRoster_(matches,roster,teamNumbers,middleSchoolNumbers=[]){
+function numberedRoster_(matches,roster,teamNumbers,middleSchoolNumbers=[],jointTeams={}){
  if(!teamNumbers)return roster;
  const result=new Map();
  for(const [key,event] of events_(matches)){
@@ -189,8 +189,8 @@ function numberedRoster_(matches,roster,teamNumbers,middleSchoolNumbers=[]){
    const isMiddle=event[0].level==='middle';
    const savedNumbers=isMiddle?null:roster.get(key)?.numbers;
    const selected=Array.isArray(middleSchoolNumbers)&&middleSchoolNumbers.length===4?middleSchoolNumbers:[];
-   const numbers=Object.fromEntries(slots.map((slot,i)=>[slot,isMiddle?(selected[i]||''):(savedNumbers?.[slot]||TEAM_NUMBERS[i])]));
-   const entries=event[0].level!=='middle'?sportTeamNumbers(teamNumbers,event[0].sport):TEAM_NUMBERS.map(number=>({number,school:teamNumbers[number]||''}));
+   const entries=sportTeamNumbers(teamNumbers,key,jointTeams,isMiddle?selected:TEAM_NUMBERS);
+   const numbers=Object.fromEntries(slots.map((slot,i)=>[slot,savedNumbers?.[slot]||entries[i]?.number||'']));
    const schools=Object.fromEntries(entries.map(entry=>[entry.number,entry.school]));
    if(savedNumbers&&(new Set(Object.values(numbers)).size!==slots.length||Object.values(numbers).some(number=>!Object.hasOwn(schools,number))))throw new Error('เลขทีมในผลสุ่มสายไม่ครบหรือซ้ำกัน');
    const names=Object.fromEntries(slots.map(slot=>[slot,schools[numbers[slot]]||'']));
@@ -199,12 +199,12 @@ function numberedRoster_(matches,roster,teamNumbers,middleSchoolNumbers=[]){
  return result;
 }
 
-function groupDrawPlans(matches,teamNumbers){
+function groupDrawPlans(matches,teamNumbers,jointTeams={}){
  return [...events_(matches)].filter(([,event])=>event.some(match=>match.stage==='group')).map(([key,event])=>{
    const games=event.filter(match=>match.stage==='group');
    return {key,sport:games[0].sport,slots:slots_(games),
      groups:['A','B','C'].map(group=>slots_(games.filter(match=>match.group===group))).filter(group=>group.length),
-     entries:sportTeamNumbers(teamNumbers,games[0].sport)};
+     entries:sportTeamNumbers(teamNumbers,key,jointTeams)};
  });
 }
 
@@ -262,3 +262,4 @@ function checkDependencies_(before,after,priorRoster,nextRoster){
 }
 
 export { groupDrawPlans, check, scoreMatch_, scored_, managed_, resultSide_, eventKey_, slots_, competition_, numberedRoster_, validateTeamName_, checkDependencies_, TEAM_NUMBERS, COLUMNS, FIELDS, SCHOOLS };
+
