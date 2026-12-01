@@ -121,11 +121,17 @@ function activeFilters() {
 function visibleMatches() { return filterResultMatches(data,{...activeFilters(),...(workspaceView==='schedule'?{status:''}:{})}); }
 function selectWorkspace(view) {
   if(!['overview','results','schedule','knockout','settings','registrations','certificates'].includes(view))return;
+  const previousView=workspaceView;
   workspaceView=view;listPage=1;
+  if(view==='results' && previousView!=='results') scoreStatusFilter.value='pending';
   if(view==='schedule'){scoreStatusFilter.value='';roundFilter.value='';}
   if(view==='knockout') {roundFilter.value='knockout';dayFilter.value='';scoreStatusFilter.value='';}
   else if(view==='results' && roundFilter.value==='knockout') roundFilter.value='';
   render();
+  const heading=byId('workspace-title');
+  heading.tabIndex=-1;
+  heading.focus({preventScroll:true});
+  if(previousView!==view)window.scrollTo(0,0);
 }
 function resetFilters() {
   for (const field of [dayFilter,sportFilter,levelFilter,typeFilter,roundFilter,publishedFilter,scoreStatusFilter]) field.value='';

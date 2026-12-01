@@ -31,9 +31,9 @@ function readRoute() {
     tab: Object.hasOwn(sportTabs, tab) ? tab : 'schedule',
     pageNumber: Math.max(1, Math.min(9999, Number(params.get('p')) || 1)),
     group: params.get('group') || '', round: params.get('round') || 'semi',
-    viewAll: params.get('view') === 'all', feed: params.get('feed') === 'schedule' ? 'schedule' : 'results',
+    viewAll: params.get('view') === 'all' || (!sport && ['schedule','results'].includes(page)), feed: params.get('feed') === 'results' ? 'results' : 'schedule',
     day: params.get('day') === '0' ? '0' :
-      Object.hasOwn(DAYS, params.get('day')) ? params.get('day') : (tab === 'results' || page === 'results' ? '0' : '1'),
+      Object.hasOwn(DAYS, params.get('day')) ? params.get('day') : (page === 'results' || (page === 'schedule' && params.get('q')) || tab === 'results' ? '0' : '1'),
     dedicated,
     level: dedicated ? subsection : Object.hasOwn(LEVELS, params.get('level')) ? params.get('level') : '',
     type: dedicated ? division : Object.hasOwn(TYPES, params.get('type')) ? params.get('type') : '',
@@ -162,15 +162,15 @@ function homepage(route) {
   const matches = ordered(data.matches);
   const scores = matches.filter(hasScore);
   const program = route.feed === 'schedule';
-  const preview = program ? matches.filter(m => String(m.day) === route.day).slice(0, 2) : scores.slice(-2).reverse();
-  return '<section class="welcome"><div><span class="eyebrow">ศูนย์เครือข่ายคุณภาพการศึกษานากลาง 3 · 2569</span><h1>ทุกสนาม ทุกความสนุก</h1><p>ติดตามโปรแกรม ผลการแข่งขัน และทีมที่คุณเชียร์</p><div class="welcome-actions"><a href="#schedule">ดูโปรแกรมแข่ง →</a><a href="#results">ดูผลการแข่งขัน</a></div></div></section>' +
-    '<section class="sport-selector"><div class="section-title"><h2>เริ่มจากกีฬาที่อยากดู</h2><span>เลือกกีฬา แล้วเลือกรุ่น</span></div>' + sportNav() + '</section>' +
-    '<div class="summary-strip"><span><b>' + matches.length + '</b> คู่แข่งขัน</span><span><b>' + scores.length + '</b> คู่ประกาศผล</span><span><b>4</b> วันแห่งความสนุก</span></div>' +
+  const preview = program ? matches.filter(m => String(m.day) === route.day).slice(0, 3) : scores.slice(-3).reverse();
+  return '<section class="welcome"><div><span class="eyebrow">ศูนย์เครือข่ายคุณภาพการศึกษานากลาง 3 · 2569</span><h1>โปรแกรมและผลการแข่งขัน</h1><p>กีฬานักเรียนเครือข่ายนากลาง 3 ประจำปี 2569</p><div class="welcome-actions"><a href="#schedule">ดูโปรแกรมแข่ง →</a><a href="#results">ดูผลการแข่งขัน</a></div></div></section>' +
+    '<section class="sport-selector"><div class="section-title"><h2>เลือกกีฬา</h2></div>' + sportNav() + '</section>' +
+    '<div class="summary-strip"><span><b>' + matches.length + '</b> คู่แข่งขัน</span><span><b>' + scores.length + '</b> คู่ประกาศผล</span><span><b>4</b> วันแข่งขัน</span></div>' +
     '<div class="home-layout"><section class="panel"><nav class="feed-tabs" aria-label="ข้อมูลหน้าแรก">' +
     [['results','ผลการแข่งขัน'],['schedule','โปรแกรมแข่ง']].map(([feed,label]) => '<a href="' + esc(link('home',{...route,feed})) + '"' + (route.feed === feed ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>' +
     (program ? dayNav(route) : '<p class="list-count">ผลที่บันทึกแล้ว เรียงตามโปรแกรมล่าสุด</p>') +
     '<div class="preview-fixtures">' + (preview.length ? preview.map(m => fixture(m)).join('') : empty('ยังไม่มีรายการในส่วนนี้')) + '</div><a class="button view-more" href="' + esc(link(program ? 'schedule' : 'results',{viewAll:true,day:program ? route.day : '0'})) + '">ดู' + (program ? 'โปรแกรม' : 'ผลการแข่งขัน') + 'ทั้งหมด →</a></section>' +
-    '<aside class="follow-card"><span aria-hidden="true">🏫</span><h2>ส่งใจให้โรงเรียนของคุณ</h2><p>รวมผลทุกกีฬา พร้อมสรุปชนะ เสมอ แพ้</p><a class="button" href="#schools">เลือกโรงเรียน →</a><a class="related-link" href="registration.html">ลงทะเบียนนักกีฬา / เกียรติบัตร →</a><a class="related-link" href="#knockout">ดูรอบรองฯ และรอบชิง →</a></aside></div>';
+    '<aside class="follow-card"><span aria-hidden="true">🏫</span><h2>ค้นหาผลรายโรงเรียน</h2><p>รวมผลทุกกีฬา พร้อมสรุปชนะ เสมอ แพ้</p><a class="button" href="#schools">เลือกโรงเรียน →</a><a class="related-link" href="registration.html">ลงทะเบียนนักกีฬา / เกียรติบัตร →</a><a class="related-link" href="#knockout">ดูรอบรองฯ และรอบชิง →</a></aside></div>';
 }
 
 function eventPicker(route) {
@@ -184,7 +184,7 @@ function eventPicker(route) {
 }
 
 function pageSlice(items, route, renderer) {
-  const size = 6, pages = Math.max(1, Math.ceil(items.length / size));
+  const size = 10, pages = Math.max(1, Math.ceil(items.length / size));
   const current = Math.max(1, Math.min(pages, Math.floor(route.pageNumber || 1)));
   const body = renderer(items.slice((current - 1) * size, current * size));
   return '<p class="list-count">' + items.length + ' รายการ · หน้า ' + current + ' / ' + pages + '</p>' + body + (pages > 1 ? '<nav class="pagination" aria-label="หน้ารายการ">' +
@@ -197,11 +197,20 @@ function filtered(route) {
     (!route.level || match.level === route.level) && (!route.type || match.type === route.type));
 }
 
+function matchFilters(route) {
+  if(route.dedicated)return '';
+  const select=(name,label,choices)=>'<label>'+label+'<select id="'+name+'" name="'+name+'"><option value="">ทั้งหมด</option>'+
+    Object.entries(choices).map(([key,value])=>'<option value="'+esc(key)+'"'+(route[name]===key?' selected':'')+'>'+esc(value)+'</option>').join('')+'</select></label>';
+  const active=route.sport||route.level||route.type||route.query;
+  return '<div class="match-filter-bar" aria-label="กรองคู่แข่งขัน">'+select('sport','กีฬา',SPORTS)+select('level','รุ่น',LEVELS)+select('type','ประเภท',TYPES)+
+    (active?'<a href="'+esc(link(route.page,{day:route.day,viewAll:true}))+'">ล้างตัวกรอง</a>':'')+'</div>';
+}
+
 function schedule(route) {
   if (!route.dedicated && !route.viewAll && !route.query) return eventPicker(route);
   const query = route.query.toLocaleLowerCase('th');
   const matches = ordered(filtered(route).filter(m => (route.day === '0' || String(m.day) === route.day) && (!query || [m.home,m.away,m.id].some(v => String(v).toLocaleLowerCase('th').includes(query)))));
-  return (route.page === 'sport' ? '' : heading(route.query ? 'ผลค้นหา “' + route.query + '”' : 'โปรแกรมรวมทุกกีฬา')) + dayNav(route,true) + reportTools(matches.length) +
+  return (route.page === 'sport' ? '' : heading(route.query ? 'ผลค้นหา “' + route.query + '”' : 'โปรแกรมรวมทุกกีฬา')) + dayNav(route,true) + matchFilters(route) + reportTools(matches.length) +
     (matches.length ? pageSlice(matches,route,rows => '<div class="match-list">' + rows.map(m => fixture(m)).join('') + '</div>') : empty('ไม่มีโปรแกรมตามวันที่เลือก'));
 }
 
@@ -216,8 +225,8 @@ function reportMatches(route) {
 
 function results(route) {
   if (!route.dedicated && !route.viewAll) return eventPicker(route);
-  const scores = ordered(filtered(route).filter(m => hasScore(m) && (route.day === '0' || String(m.day) === route.day))).reverse();
-  return (route.page === 'sport' ? '' : heading('ผลรวมทุกกีฬา')) + dayNav(route,true) + reportTools(scores.length) + (scores.length ? pageSlice(scores,route,rows => '<div class="match-list">' + rows.map(m => fixture(m)).join('') + '</div>') : empty('ยังไม่มีผลในวันที่เลือก'));
+  const scores = reportMatches(route).reverse();
+  return (route.page === 'sport' ? '' : heading('ผลรวมทุกกีฬา')) + dayNav(route,true) + matchFilters(route) + reportTools(scores.length) + (scores.length ? pageSlice(scores,route,rows => '<div class="match-list">' + rows.map(m => fixture(m)).join('') + '</div>') : empty('ยังไม่มีผลในวันที่เลือก'));
 }
 
 function teamPage(route) {
@@ -330,7 +339,7 @@ function updateFilters(next, focusSelector) {
 content.addEventListener('change', event => {
   const {name, value} = event.target;
   if (!['sport', 'level', 'type', 'school'].includes(name)) return;
-  updateFilters({...readRoute(), [name]: value}, '#' + name);
+  updateFilters({...readRoute(), [name]: value, pageNumber:1}, '#' + name);
 });
 content.addEventListener('click', event => {
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
