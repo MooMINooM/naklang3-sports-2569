@@ -33,3 +33,6 @@ export const saveTeamNumbers = (key, teams) => send({action: 'saveTeamNumbers', 
 export const randomizeGroups = key => send({action: 'randomizeGroups', key});
 
 export const saveMiddleSchools = (key, middleSchools) => send({action: 'saveMiddleSchools', key, middleSchools});
+
+
+export const saveJointTeam = (key, jointTeam) => send({action:'saveJointTeam', key, jointTeam});
