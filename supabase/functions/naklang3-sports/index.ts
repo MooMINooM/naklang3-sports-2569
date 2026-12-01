@@ -1,4 +1,4 @@
-import {createSchedule, scheduleParticipants} from './schedule.js';
+import {catalogGroupPlans, groupPreview, scheduleParticipants} from './schedule.js';
 import {jointTeamFor, sportTeamNumbers} from './team-numbering.js';
 import {createGroupDraw} from './group-draw.js';
 import {
@@ -51,7 +51,7 @@ function output(snapshot, canEdit) {
     simulationInfo: config.scoreSimulation?.active ? {active: true, startedAt: config.scoreSimulation.startedAt, stage: config.scoreSimulation.stage} : null,
     schoolLogos: config.schoolLogos, canEdit, formatVersion: 7, version, middleSchoolsConfigured: config.middleSchoolNumbers?.length === 4,
     groupDrawInfo: config.groupDraw ? {seed: config.groupDraw.seed, createdAt: config.groupDraw.createdAt, events: config.groupDraw.events, after: config.groupDraw.after} : null,
-    ...(canEdit ? {teamNumbers: config.teamNumbers, middleSchoolNumbers: config.middleSchoolNumbers || [], groupDraw: config.groupDraw || null, jointTeams: config.jointTeams || {}, events: snapshot.events, scheduleTeams: config.scheduleTeams || {}} : {})};
+    ...(canEdit ? {teamNumbers: config.teamNumbers, middleSchoolNumbers: config.middleSchoolNumbers || [], groupDraw: config.groupDraw || null, jointTeams: config.jointTeams || {}, events: snapshot.events, groupPreview: groupPreview(snapshot.events,config), scheduleTeams: config.scheduleTeams || {}} : {})};
 }
 
 function saveMatch(snapshot, input) {
@@ -77,7 +77,7 @@ function saveMatch(snapshot, input) {
   if (tied && !['home','away'].includes(match.tieWinner)) throw new Error('เลือกผู้ชนะจากการตัดสิน');
   if (!tied) match.tieWinner = '';
   const scheduleChanged = !prior || ['day','start','sport','level','type','field','stage','group','home','away'].some(name => match[name] !== prior[name]);
-  match.id ||= crypto.randomUUID();
+  match.id ||= 'M'+crypto.randomUUID().replaceAll('-','').toUpperCase()+'-1';
   const event = snapshot.events.find(event => event.sport === match.sport && event.level === match.level && event.type === match.type);
   if (!event) throw new Error('ไม่มีรายการกีฬารุ่นนี้ในตาราง');
   match.eventId = event.id;
@@ -213,12 +213,20 @@ async function saveJointTeam(snapshot, input) {
 }
 
 function randomizeGroups(snapshot) {
-  const plans = groupDrawPlans(snapshot.matches, snapshot.config.teamNumbers, snapshot.config.jointTeams, snapshot.config.scheduleTeams);
+  const existing=groupDrawPlans(snapshot.matches,snapshot.config.teamNumbers,snapshot.config.jointTeams,snapshot.config.scheduleTeams);
+  const plans=catalogGroupPlans(snapshot.events,snapshot.config).map(plan=>existing.find(other=>
+    other.key===plan.key&&other.slots.length===other.entries.length)||plan);
   const keys = new Set(plans.map(plan => plan.key));
   if (snapshot.matches.some(match => keys.has(eventKey_(match)) && scored_(match))) {
     throw new Error('มีผลการแข่งขันในรายการแบ่งสายแล้ว กรุณาล้างผลก่อนสุ่มสายใหม่');
   }
-  const result = createGroupDraw(plans, crypto.randomUUID(), snapshot.config.groupDraw?.assignments || {});
+  const previous=Object.fromEntries(plans.flatMap(plan=>{
+    const saved=snapshot.config.groupDraw?.assignments?.[plan.key];
+    const numbers=plan.slots.map(slot=>saved?.[slot]);
+    return new Set(numbers).size===plan.entries.length&&numbers.every(number=>plan.entries.some(entry=>entry.number===number))?[[plan.key,saved]]:[];
+  }));
+  const result = createGroupDraw(plans, crypto.randomUUID(), previous);
+  snapshot.config.scheduleTeams={...snapshot.config.scheduleTeams,...Object.fromEntries(plans.map(plan=>[plan.key,plan.entries.map(entry=>entry.number)]))};
   result.createdAt = new Date().toISOString();
   const nextConfig={...snapshot.config,groupDraw:result};
   const nextDraw=numberedRoster_(snapshot.matches,roster(nextConfig),nextConfig.teamNumbers,nextConfig.middleSchoolNumbers,nextConfig.jointTeams,nextConfig.scheduleTeams);
@@ -239,7 +247,7 @@ Deno.serve(async request => {
     const body = await request.text();
     if (body.length > 32768) throw new Error('ข้อมูลคำขอมีขนาดใหญ่เกินไป');
     const message = JSON.parse(body);
-    if (!['read','save','saveDraw','saveTeamNumbers','saveMiddleSchools','saveJointTeam','randomizeGroups','generateSchedule'].includes(message.action)) throw new Error('คำสั่งไม่ถูกต้อง');
+    if (!['read','save','saveDraw','saveTeamNumbers','saveMiddleSchools','saveJointTeam','randomizeGroups'].includes(message.action)) throw new Error('คำสั่งไม่ถูกต้อง');
     const snapshot = await rpc('sports_naklang3_snapshot', {p_import_id: importId});
     const canEdit = await authorized(message.key, snapshot.admin_key_hash);
     if (message.action === 'read') {
@@ -254,13 +262,6 @@ Deno.serve(async request => {
     if (message.action === 'saveTeamNumbers') value = saveNumbers(snapshot, message.teams);
     if (message.action === 'saveMiddleSchools') value = saveMiddleSchools(snapshot, message.middleSchools);
     if (message.action === 'saveJointTeam') value = await saveJointTeam(snapshot, message.jointTeam);
-    if (message.action === 'generateSchedule') {
-      const draft=createSchedule(snapshot,roster(snapshot.config));
-      snapshot.matches=draft.matches;
-      snapshot.config.scheduleTeams=draft.scheduleTeams;
-      if(draft.groupDraw) snapshot.config.groupDraw=draft.groupDraw;
-      value={created:draft.created};
-    }
     if (message.action === 'randomizeGroups') value = randomizeGroups(snapshot);
     const resolved = output(snapshot, true);
     const teams = (snapshot.teams || []).map(team => {
