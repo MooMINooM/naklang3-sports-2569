@@ -1,4 +1,4 @@
-import {mountEntries} from './entries-ui.js?v=20261130-registration';
+import {mountEntries} from './entries-ui.js?v=20261201-csv';
 import {organizerOverview} from './admin-overview.js?v=20261130-registration';
 import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261130-workflow';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';

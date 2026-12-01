@@ -53,10 +53,29 @@ export function createHandler(store){return async req=>{
    else doc.athletes.push(record);
   }else if(input.action==='saveApplication'){
    if(!admin&&!doc.settings.registrationOpen)throw Error('ปิดรับสมัครแล้ว');
-   const ids=input.athleteIds,schoolNumber=admin?String(input.schoolNumber):access.number;
-   if(!Array.isArray(ids)||!ids.length||ids.length>60||new Set(ids).size!==ids.length)throw Error('เลือกนักกีฬา 1–60 คนโดยไม่ซ้ำ');
+   let ids=input.athleteIds;
+   const schoolNumber=admin?String(input.schoolNumber):access.number;
    const schoolName=snapshot.config.teamNumbers[schoolNumber],eventId=input.eventId;
    if(!schoolName)throw Error('กรุณาเลือกโรงเรียน');
+   if(input.csvRows!==undefined){
+    if(input.id||!Array.isArray(input.csvRows)||!input.csvRows.length||input.csvRows.length>60)throw Error('นำเข้าใบสมัครใหม่ได้ครั้งละ 1–60 คน');
+    doc.athletes??=[];
+    ids=input.csvRows.map((raw,index)=>{
+     try{
+      const row=validateRegistration({...raw,eventId},snapshot,schoolNumber);
+      const existing=doc.athletes.find(a=>a.schoolName===schoolName&&a.nameKey===row.nameKey);
+      if(existing){
+       if(['prefix','grade','shirt'].some(field=>existing[field]!==row[field]))throw Error('ข้อมูลต่างจากทะเบียน กรุณาตรวจคำนำหน้า ชั้น และเลขเสื้อ');
+       return existing.id;
+      }
+      const {prefix,first,last,grade,shirt,nameKey}=row;
+      const athlete={id:crypto.randomUUID(),schoolNumber,schoolName,prefix,first,last,grade,shirt,nameKey};
+      doc.athletes.push(athlete);
+      return athlete.id;
+     }catch(error){throw Error('แถวข้อมูล '+(index+2)+': '+error.message);}
+    });
+   }
+   if(!Array.isArray(ids)||!ids.length||ids.length>60||new Set(ids).size!==ids.length)throw Error('เลือกนักกีฬา 1–60 คนโดยไม่ซ้ำ');
    const old=input.id?doc.registrations.filter(r=>r.applicationId===input.id):[];
    if(input.id&&(!old.length||old.some(r=>!canSee(r)||r.schoolName!==schoolName||r.eventId!==eventId||!['draft','rejected'].includes(r.status))))throw Error('แก้ไขได้เฉพาะใบสมัครเดิมที่เป็นแบบร่างหรือส่งกลับแล้ว');
    if(old.some(r=>doc.certificates.some(c=>c.registrationId===r.id&&!c.revokedAt)))throw Error('ใบสมัครนี้มีเกียรติบัตรที่ยังใช้งานอยู่');
