@@ -165,7 +165,7 @@ function homepage(route) {
   const preview=(results?scores.slice().reverse():matches.filter(m=>String(m.day)===route.day)).slice(0,2);
   const destination=link(results?'results':'schedule',{viewAll:true,day:results?'0':route.day});
   const shortcuts=[['#schools','ผลรายโรงเรียน','🏫','schools'],['#standings','ตารางคะแนน','📊','standings'],['#knockout','รอบรองฯ และรอบชิง','🏆','knockout'],['#venues','สนามแข่งขัน','📍','venues']];
-  return '<section class="welcome"><div><h1>กีฬานักเรียน<br>นากลาง 3</h1><p>ปีการศึกษา 2569</p><div class="welcome-actions"><a href="#schedule">โปรแกรมแข่ง</a><a href="#results">ผลการแข่งขัน</a></div></div></section>'+
+  return '<section class="welcome"><div><h1>กีฬานักเรียน<br>นากลาง 3</h1><p>ปีการศึกษา 2569</p><div class="welcome-actions"><a class="button" href="#schedule">โปรแกรมแข่ง</a><a class="button" href="#results">ผลการแข่งขัน</a></div></div></section>'+
     '<div class="pastel-dashboard"><section class="panel pastel-feed" aria-label="โปรแกรมและผลการแข่งขัน">'+
     '<nav class="feed-tabs" aria-label="เลือกข้อมูลหน้าแรก">'+[['schedule','โปรแกรมแข่ง'],['results','ผลล่าสุด']].map(([feed,label])=>
       '<a href="'+esc(link('home',{...route,feed}))+'"'+(route.feed===feed?' aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>'+
@@ -180,11 +180,11 @@ function homepage(route) {
 function eventPicker(route) {
   const tab = route.page === 'sport' ? route.tab : ({standings:'teams'}[route.page] || route.page);
   if (!route.sport) return heading({schedule:'ดูโปรแกรมแข่ง',results:'ดูผลการแข่งขัน',standings:'ดูตารางคะแนน',knockout:'รอบรองฯ และรอบชิง'}[route.page] || 'เลือกกีฬา', 'เลือกกีฬาที่ต้องการดู') + sportNav('',tab) +
-    (['schedule','results'].includes(route.page) ? '<a class="related-link" href="' + esc(link(route.page,{...route,viewAll:true})) + '">ดู' + (route.page === 'schedule' ? 'โปรแกรมรวมทุกกีฬา' : 'ผลรวมทุกกีฬา') + ' →</a>' : '');
+    (['schedule','results'].includes(route.page) ? '<a class="button related-link" href="' + esc(link(route.page,{...route,viewAll:true})) + '">ดู' + (route.page === 'schedule' ? 'โปรแกรมรวมทุกกีฬา' : 'ผลรวมทุกกีฬา') + ' →</a>' : '');
   return heading(SPORTS[route.sport], 'เลือกรุ่นและประเภทที่ต้องการติดตาม') + '<div class="event-grid">' + Object.entries(LEVELS).map(([level,label]) => {
     const types = Object.keys(TYPES).filter(type => data.matches.some(m => m.sport === route.sport && m.level === level && m.type === type));
     return types.length ? '<section class="event-choice"><h2>' + label + '</h2><div>' + types.map(type => '<a class="button" href="' + esc(link('sport',{sport:route.sport,level,type,tab,dedicated:true})) + '">' + TYPES[type] + ' →</a>').join('') + '</div></section>' : '';
-  }).join('') + '</div><a class="related-link" href="' + esc(link(route.page === 'sport' ? 'schedule' : route.page)) + '">← เปลี่ยนกีฬา</a>';
+  }).join('') + '</div><a class="button related-link" href="' + esc(link(route.page === 'sport' ? 'schedule' : route.page)) + '">← เปลี่ยนกีฬา</a>';
 }
 
 function pageSlice(items, route, renderer) {
@@ -207,7 +207,7 @@ function matchFilters(route) {
     Object.entries(choices).map(([key,value])=>'<option value="'+esc(key)+'"'+(route[name]===key?' selected':'')+'>'+esc(value)+'</option>').join('')+'</select></label>';
   const active=route.sport||route.level||route.type||route.query;
   return '<div class="match-filter-bar" aria-label="กรองคู่แข่งขัน">'+select('sport','กีฬา',SPORTS)+select('level','รุ่น',LEVELS)+select('type','ประเภท',TYPES)+
-    (active?'<a href="'+esc(link(route.page,{day:route.day,viewAll:true}))+'">ล้างตัวกรอง</a>':'')+'</div>';
+    (active?'<a class="button" href="'+esc(link(route.page,{day:route.day,viewAll:true}))+'">ล้างตัวกรอง</a>':'')+'</div>';
 }
 
 function schedule(route) {
@@ -219,7 +219,7 @@ function schedule(route) {
 }
 
 function reportTools(count) {
-  return count ? '<div class="viewer-report-tools"><span>แสดงชื่อทีม ผล และเวลาแข่งขัน</span><div><button type="button" data-viewer-print>พิมพ์รายการ</button><button type="button" data-viewer-export>ดาวน์โหลด CSV</button></div></div>' : '';
+  return count ? '<div class="viewer-report-tools"><span>แสดงชื่อทีม ผล และเวลาแข่งขัน</span><div><button class="button" type="button" data-viewer-print>พิมพ์รายการ</button><button class="button" type="button" data-viewer-export>ดาวน์โหลด CSV</button></div></div>' : '';
 }
 function reportMatches(route) {
   const scores=route.page==='results'||route.tab==='results';
@@ -252,7 +252,7 @@ function knockoutPage(route) {
 
 function sportPage(route) {
   if (!route.dedicated) return eventPicker(route);
-  return '<a class="back-link" href="' + esc(link('sport',{sport:route.sport,tab:route.tab})) + '">← เปลี่ยนรุ่น / ประเภท</a><div class="sport-heading ' + route.sport + '">' + sportIcon(route.sport) + '<div><p>' + SPORTS[route.sport] + '</p><h1>' + LEVELS[route.level] + ' · ' + TYPES[route.type] + '</h1></div></div>' +
+  return '<a class="button back-link" href="' + esc(link('sport',{sport:route.sport,tab:route.tab})) + '">← เปลี่ยนรุ่น / ประเภท</a><div class="sport-heading ' + route.sport + '">' + sportIcon(route.sport) + '<div><p>' + SPORTS[route.sport] + '</p><h1>' + LEVELS[route.level] + ' · ' + TYPES[route.type] + '</h1></div></div>' +
     '<nav class="sport-tabs" aria-label="ข้อมูลรายการ">' + Object.entries({...sportTabs,teams:'ตารางคะแนน',knockout:'รอบรองฯ / ชิง'}).map(([tab,label]) => '<a href="' + esc(link('sport',{...route,tab,day:tab === 'results' ? '0' : '1',pageNumber:1})) + '"' + (tab === route.tab ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>' + {schedule,results,teams:teamPage,knockout:knockoutPage}[route.tab](route);
 }
 
@@ -283,8 +283,8 @@ function schoolsPage(route) {
   const games = all.filter(hasScore).reverse().map(m => schoolMatch(m,active));
   const stats = schoolStats(games);
   const visible = games.filter(g => !route.sport || g.match.sport === route.sport);
-  return '<a class="back-link" href="#schools">← เปลี่ยนโรงเรียน</a><h1 class="selected-school">' + schoolName(active) + '</h1><div class="school-summary"><span>แข่ง <b>' + games.length + '</b></span><span>ชนะ <b>' + stats.win + '</b></span><span>เสมอ <b>' + stats.draw + '</b></span><span>แพ้ <b>' + stats.loss + '</b></span></div>' +
-    '<a class="related-link" href="' + esc(link('schedule',{query:active,day:'0',viewAll:true})) + '">ดูโปรแกรมโรงเรียน →</a><nav class="group-tabs" aria-label="ผลแยกกีฬา">' + [['','ทุกกีฬา'],...Object.entries(SPORTS)].map(([sport,label]) => '<a class="pill" href="' + esc(link('schools',{school:active,sport})) + '"' + (route.sport === sport ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>' +
+  return '<a class="button back-link" href="#schools">← เปลี่ยนโรงเรียน</a><h1 class="selected-school">' + schoolName(active) + '</h1><div class="school-summary"><span>แข่ง <b>' + games.length + '</b></span><span>ชนะ <b>' + stats.win + '</b></span><span>เสมอ <b>' + stats.draw + '</b></span><span>แพ้ <b>' + stats.loss + '</b></span></div>' +
+    '<a class="button related-link" href="' + esc(link('schedule',{query:active,day:'0',viewAll:true})) + '">ดูโปรแกรมโรงเรียน →</a><nav class="group-tabs" aria-label="ผลแยกกีฬา">' + [['','ทุกกีฬา'],...Object.entries(SPORTS)].map(([sport,label]) => '<a class="pill" href="' + esc(link('schools',{school:active,sport})) + '"' + (route.sport === sport ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>' +
     (visible.length ? pageSlice(visible,route,rows => '<div class="match-list">' + rows.map(g => fixture(g.match)).join('') + '</div>') : empty('ยังไม่มีผลการแข่งขันในส่วนนี้'));
 }
 
