@@ -61,8 +61,6 @@ body.sports-public,body.sports-admin,body.sports-portal{background:var(--ux-bg);
 .sports-public .welcome h1{font-size:clamp(27px,4.5vw,58px);color:#203f59;margin:0 0 8px;line-height:1.17}
 .sports-public .welcome p{color:#4c6577}
 .sports-public .welcome-actions{display:flex;flex-wrap:wrap;gap:7px}
-.sports-public .welcome-actions a{color:#234961;background:#fff;border:1px solid #d4e5ee;border-radius:12px;box-shadow:none}
-.sports-public .welcome-actions a:first-child{background:#256782;color:#fff;border-color:transparent}
 .pastel-dashboard{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(260px,1fr);gap:16px;margin-top:16px;align-items:start}
 .pastel-side{display:grid;gap:16px}
 .sports-public .pastel-dashboard .panel{background:#fff;border:1px solid var(--ux-line);box-shadow:none;border-radius:18px;padding:clamp(14px,2.4vw,24px);margin:0;min-width:0}
@@ -96,7 +94,6 @@ body.sports-public,body.sports-admin,body.sports-portal{background:var(--ux-bg);
  .sports-public .welcome{min-height:180px;background-position:right center;padding:17px}
  .sports-public .welcome h1{font-size:25px}
  .sports-public .welcome::before{background:linear-gradient(90deg,#eaf6fc 5%,#eaf6fce0 40%,#eaf6fc22 80%)}
- .sports-public .welcome-actions a{font-size:12px;padding-inline:9px}
  .pastel-dashboard,.pastel-side{gap:10px}
  .pastel-side{grid-template-columns:1fr}
  .pastel-sports .sport-nav .sport-link{min-height:48px}
@@ -117,3 +114,14 @@ body.sports-public,body.sports-admin,body.sports-portal{background:var(--ux-bg);
 @media(min-width:781px){.pastel-feed{display:flex;flex-direction:column}.pastel-feed .view-more{align-self:flex-start;margin-top: auto}.pastel-feed .preview-fixtures{margin-bottom:12px}}
 @media(max-width:780px){.pastel-side{grid-template-rows:auto}}
 @media(max-width:550px){.pastel-links a.pastel-shortcut{min-height:48px;gap:6px;padding:7px;font-size:13px}.pastel-shortcut-icon{width:32px;height:32px;font-size:17px}}
+
+/* Viewer actions use the same button shape and treatment. */
+.sports-public .competition .button {
+  display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box;
+  min-height:44px; padding:9px 15px; border:1px solid #c9dfe9; border-radius:12px;
+  background:#eef7fb; color:#21506c; box-shadow:none;
+  font-family:inherit; font-size:14px; font-weight:700;
+  line-height:1.4; text-align:center; text-decoration:none; cursor:pointer;
+}
+.sports-public .competition .button:hover {background:#dceff6;border-color:#9bbfcc;color:#163e55}
+.sports-public .competition .button:focus-visible {outline:3px solid #1675c5;outline-offset:3px}
