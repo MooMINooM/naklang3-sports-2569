@@ -23,8 +23,9 @@ function check(m,all,fields,settings,participants){
  const len=duration(m,settings),f=fields.find(x=>x.id===m.field);
  if(!DAYS.includes(m.day)||!Number.isInteger(len)||!TYPES[m.type]||!STAGES[m.stage]||!/^([01]\d|2[0-3]):[0-5]\d$/.test(m.start))return 'วัน เวลา หรือรายการแข่งขันไม่ถูกต้อง';
  const a=minutes(m.start), b=a+len;
- const end=m.day===4?(settings.endDay4||settings.end):(settings.endBySport?.[m.sport]||settings.end);
- if(a<minutes(m.day===1?settings.minDay1:settings.minOther)||b>minutes(end)||(m.day===4&&settings.strictDay4&&b===minutes(end)))return 'เวลาคู่นี้อยู่นอกช่วงแข่งขัน';
+ const window=settings.eventDayWindows?.[eventKey_(m)]?.[m.day];
+ const end=window?.end||(m.day===4?(settings.endDay4||settings.end):(settings.endBySport?.[m.sport]||settings.end));
+ if(a<minutes(window?.start||(m.day===1?settings.minDay1:settings.minOther))||b>minutes(end)||(m.day===4&&!window&&settings.strictDay4&&b===minutes(end)))return 'เวลาคู่นี้อยู่นอกช่วงแข่งขัน';
  const rule=settings.fieldConversions?.[m.field]||{day:settings.convertDay,time:settings.convertTime};
  const conversion=(f?.id==='F2'||f?.id==='F3')&&Number(rule.day)>0;
  const at=conversion?Number(rule.day)*1440+minutes(rule.time):Infinity;
