@@ -1,49 +1,13 @@
+import {mountCertificateDesigner} from './certificate-designer.js?v=20261203-roster-certs';
 import {entriesRequest} from './entries-api.js?v=20261130-registration';
-import {downloadCertificate,certificateCanvas} from './certificate-pdf.js?v=20261203-primary-petanque';
+import {downloadCertificate,certificateCanvas} from './certificate-pdf.js?v=20261203-roster-certs';
 import {SPORTS,LEVELS, levelName,TYPES,escapeHtml as esc,options} from './sports-data.js?v=20261203-primary-petanque';
 const labels={draft:'แบบร่าง',submitted:'รอตรวจ',approved:'อนุมัติแล้ว',rejected:'ส่งกลับแก้ไข'};
 const grades={kg:['อ.1','อ.2','อ.3'],lower:['ป.1','ป.2','ป.3'],upper:['ป.4','ป.5','ป.6'],middle:['ม.1','ม.2','ม.3']};
 export function parseAthleteLines(text){return text.split(/\r?\n/).filter(s=>s.trim()).map(line=>{const [first,last,grade,shirt,...extra]=line.split(line.includes('\t')?'\t':',').map(s=>s.trim());if(!first||!last||extra.length)throw Error('แต่ละบรรทัดใช้ ชื่อ,นามสกุล,ชั้น,เลขเสื้อ (ไม่ใส่คำนำหน้า)');return {first,last,grade,shirt};});}
 
-const csvHeaders=['คำนำหน้า','ชื่อ','นามสกุล','ชั้น','เลขเสื้อ'];
-export function parseRosterCsv(input){
- const source=input.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
- const rows=[];let row=[],field='',quoted=false,closed=false;
- for(let i=0;i<source.length;i++){
-  const char=source[i];
-  if(quoted){
-   if(char!=='"'){field+=char;continue;}
-   if(source[i+1]==='"'){field+='"';i++;continue;}
-   quoted=false;closed=true;continue;
-  }
-  if(char===','||char==='\n'){
-   row.push(field.trim());field='';closed=false;
-   if(char==='\n'){rows.push(row);row=[];}
-   continue;
-  }
-  if(closed||char==='"'&&field)throw Error('รูปแบบอัญประกาศใน CSV ไม่ถูกต้อง');
-  if(char==='"')quoted=true;else field+=char;
- }
- if(quoted)throw Error('พบอัญประกาศที่ปิดไม่ครบใน CSV');
- row.push(field.trim());
- rows.push(row);
- const header=rows.shift();
- if(header.length!==csvHeaders.length||!csvHeaders.every((name,i)=>header[i]===name))throw Error('หัวคอลัมน์ไม่ตรงกับแม่แบบ CSV');
- const fields=['prefix','first','last','grade','shirt'];
- const names=new Set(),records=[];
- rows.forEach((values,i)=>{
-  if(values.every(value=>!value))return;
-  const line=i+2;
-  if(values.length!==fields.length||values.slice(0,4).some(value=>!value))throw Error('แถวข้อมูล '+line+' มีคอลัมน์ไม่ครบ');
-  const name=(values[1]+values[2]).normalize('NFC').replace(/\s/g,'').toLocaleLowerCase('th');
-  if(names.has(name))throw Error('แถวข้อมูล '+line+' มีชื่อซ้ำในไฟล์');
-  names.add(name);
-  records.push(Object.fromEntries(fields.map((key,index)=>[key,values[index]])));
- });
- if(!records.length||records.length>60)throw Error('ไฟล์ต้องมีรายชื่อนักกีฬา 1–60 คน');
- return records;
-}
-
+export {parseRosterCsv} from './roster-csv.js?v=20261203-roster-certs';
+import {parseRosterCsv,csvHeaders} from './roster-csv.js?v=20261203-roster-certs';
 export function mountEntries(root){
  let athleteEdit='',applicationEdit='',csvRows=[];
  let data,key='',mode='registrations',busy=false,page=1,selected=new Set(),editing=null,filter={school:'',event:'',status:'',query:''},message='',failed=false,issuedCode='';
@@ -64,46 +28,19 @@ export function mountEntries(root){
  function settingsMarkup(){return '<details class="entry-add"><summary>ตั้งค่ารับสมัครและข้อมูลบนเกียรติบัตร</summary><form data-settings-form><div class="entry-form-grid"><label>สถานะรับสมัคร<select name="registrationOpen"><option value="true"'+(data.settings.registrationOpen?' selected':'')+'>เปิดรับสมัคร</option><option value="false"'+(!data.settings.registrationOpen?' selected':'')+'>ปิดรับสมัคร</option></select></label>'+[['tournament','ชื่อการแข่งขัน',180],['issuer','หน่วยงานผู้ออก',150],['signer','ชื่อผู้ลงนาม',100],['position','ตำแหน่งผู้ลงนาม',120]].map(([name,label,max])=>'<label>'+label+'<input name="'+name+'" maxlength="'+max+'" value="'+esc(data.settings[name])+'"></label>').join('')+'<label>วันที่ออกเกียรติบัตร<input type="date" name="issueDate" value="'+esc(data.settings.issueDate)+'"></label></div><p class="entry-help">ระบบไม่สร้างลายเซ็นแทนผู้ลงนาม เว้นพื้นที่สำหรับลงนามในเอกสาร</p><button type="submit" class="primary">บันทึกการตั้งค่า</button></form></details>';}
  function certificateMarkup(){const allCertificates=data.certificates.filter(c=>(!filter.school||c.schoolNumber===filter.school)&&(!filter.event||data.events.find(e=>e.id===filter.event)?.key===[c.event.sport,c.event.level,c.event.type].join(':'))&&(!filter.query||c.name.includes(filter.query)));
  const pages=Math.max(1,Math.ceil(allCertificates.length/12));page=Math.min(page,pages);const certificates=allCertificates.slice((page-1)*12,page*12);
- return (admin()?settingsMarkup()+'<section class="entry-issue"><h3>ออกเกียรติบัตรจากรายชื่อที่อนุมัติแล้ว</h3><p>เลือกกรองโรงเรียนหรือรายการด้านล่างก่อนออกเป็นชุด</p><label>ประเภท<select data-cert-kind><option value="participation">ผู้เข้าร่วมการแข่งขัน</option><option value="award">รางวัลอันดับ 1–3 จากผลจริง</option></select></label><button type="button" class="primary" data-action="issue">ออกให้รายชื่อที่อนุมัติตามตัวกรอง</button>'+(data.simulationActive?'<p class="entry-review-note">ระบบยังมีผลจำลอง เกียรติบัตรรางวัลจะออกได้เมื่อเปลี่ยนเป็นผลจริงแล้ว</p>':'')+'</section>':'<p class="entry-help">เกียรติบัตรจะปรากฏเมื่อผู้จัดออกให้แล้ว ดาวน์โหลดเป็น PDF ได้จากปุ่มด้านล่าง</p>')+filterMarkup()+'<div class="entry-list">'+(certificates.length?certificates.map(c=>'<article class="entry-row certificate-row"><div><strong>'+esc(c.name)+'</strong><p>'+esc(c.schoolName)+' · '+esc(title(c.event))+'</p><small>'+esc(c.serial)+' · '+(c.kind==='award'?'รางวัลอันดับ '+c.place:'ผู้เข้าร่วม')+(c.revokedAt?' · เพิกถอนแล้ว':'')+'</small></div><div class="entry-row-actions">'+(!c.revokedAt?'<a class="entry-check-link" href="certificates.html?code='+encodeURIComponent(c.code)+'" target="_blank" rel="noopener">ตรวจสอบ</a><button type="button" data-action="preview" data-id="'+c.id+'">ดูตัวอย่าง</button><button type="button" class="primary" data-action="download" data-id="'+c.id+'">ดาวน์โหลด PDF</button>'+(admin()?'<button type="button" data-action="revoke" data-id="'+c.id+'">เพิกถอน</button>':''):'')+'</div></article>').join(''):'<p class="empty">ยังไม่มีเกียรติบัตรที่ออกให้ในส่วนที่เลือก</p>')+'</div><nav class="entry-pagination"><button type="button" data-action="previous"'+(page===1?' disabled':'')+'>← ก่อนหน้า</button><span>'+allCertificates.length+' ฉบับ · หน้า '+page+' / '+pages+'</span><button type="button" data-action="next"'+(page===pages?' disabled':'')+'>ถัดไป →</button></nav>';}
+ return (admin()?settingsMarkup()+ '<section class="entry-issue"><h3>ยืนยันผลและเปิดเกียรติบัตรรายรายการ</h3><p>ระบบออกให้ทุกคนในรายชื่อที่ยืนยันแล้ว อันดับ 1–4 ตามผลทีม ที่เหลือเข้าร่วมการแข่งขัน</p><div data-certificate-designer></div><div class="release-events">'+data.events.filter(e=>!filter.event||e.id===filter.event).map(e=>'<div><strong>'+esc(title(e))+'</strong><span>'+data.registrations.filter(r=>r.eventId===e.id).length+' คน · '+(data.eventReleases?.[e.id]?'เคยเปิดแล้ว':'ยังไม่เปิด')+'</span><button data-action="release-event" data-event="'+e.id+'">ยืนยันผลและออกเกียรติบัตร</button></div>').join('')+'</div>'+(data.simulationActive?'<p class="entry-review-note">ยังมีผลจำลอง ต้องใช้ผลจริงก่อนออกเกียรติบัตร</p>':'')+'</section>' :'<p class="entry-help">เกียรติบัตรจะปรากฏเมื่อผู้จัดออกให้แล้ว ดาวน์โหลดเป็น PDF ได้จากปุ่มด้านล่าง</p>')+filterMarkup()+'<div class="entry-list">'+(certificates.length?certificates.map(c=>'<article class="entry-row certificate-row"><div><strong>'+esc(c.name)+'</strong><p>'+esc(c.schoolName)+' · '+esc(title(c.event))+'</p><small>'+esc(c.serial)+' · '+(c.award||(c.kind==='award'?'รางวัลอันดับ '+c.place:'เข้าร่วมการแข่งขัน'))+(c.revokedAt?' · เพิกถอนแล้ว':'')+'</small></div><div class="entry-row-actions">'+(!c.revokedAt?'<a class="entry-check-link" href="certificates.html?code='+encodeURIComponent(c.code)+'" target="_blank" rel="noopener">ตรวจสอบ</a><button type="button" data-action="preview" data-id="'+c.id+'">ดูตัวอย่าง</button><button type="button" class="primary" data-action="download" data-id="'+c.id+'">ดาวน์โหลด PDF</button>'+(admin()?'<button type="button" data-action="revoke" data-id="'+c.id+'">เพิกถอน</button>':''):'')+'</div></article>').join(''):'<p class="empty">ยังไม่มีเกียรติบัตรที่ออกให้ในส่วนที่เลือก</p>')+'</div><nav class="entry-pagination"><button type="button" data-action="previous"'+(page===1?' disabled':'')+'>← ก่อนหน้า</button><span>'+allCertificates.length+' ฉบับ · หน้า '+page+' / '+pages+'</span><button type="button" data-action="next"'+(page===pages?' disabled':'')+'>ถัดไป →</button></nav>';}
 
  function applicationMarkup(){
-  if(!Array.isArray(data.athletes))return '';
   const schoolOptions=Object.fromEntries(data.schools.map(s=>[s.number,s.name]));
-  const eventOptions=Object.fromEntries(data.events.map(e=>[e.id,title(e)]));
-  const athleteFields=(a={})=>choose('คำนำหน้า','prefix',Object.fromEntries(['เด็กชาย','เด็กหญิง','นาย','นางสาว'].map(p=>[p,p])),a.prefix,'เลือกคำนำหน้า')+
-   '<label>ชื่อ<input name="first" required maxlength="60" value="'+esc(a.first||'')+'"></label><label>นามสกุล<input name="last" required maxlength="80" value="'+esc(a.last||'')+'"></label>'+
-   choose('ชั้น','grade',Object.fromEntries(Object.values(grades).flat().map(g=>[g,g])),a.grade,'เลือกชั้น')+
-   '<label>เลขเสื้อ<input name="shirt" inputmode="numeric" maxlength="3" value="'+esc(a.shirt||'')+'"></label>';
-  const groups=new Map();
-  for(const r of data.registrations){if(!r.applicationId)continue;if(!groups.has(r.applicationId))groups.set(r.applicationId,[]);groups.get(r.applicationId).push(r);}
-  const draft=groups.get(applicationEdit)||[], first=draft[0];
-  const athlete=data.athletes.find(a=>a.id===athleteEdit);
-  const action=(name,label,id)=>'<button type="button" data-action="'+name+'" data-id="'+esc(id)+'">'+label+'</button>';
-  const csvForm='<details class="entry-add"><summary>นำเข้าใบสมัครจาก CSV</summary><button type="button" data-action="csv-template">ดาวน์โหลดแม่แบบ CSV</button><form data-csv-form><div class="entry-form-grid">'+
-   (admin()?choose('โรงเรียน','schoolNumber',schoolOptions,'','เลือกโรงเรียน'):'')+choose('รายการแข่งขัน','eventId',eventOptions,'','เลือกรายการ')+
-   '<label>ผู้ฝึกสอน<input name="coach" maxlength="100"></label><label>ไฟล์ CSV<input type="file" accept=".csv,text/csv" data-csv-file required></label></div><div data-csv-preview aria-live="polite"></div><button type="submit" disabled>บันทึกเป็นใบสมัครฉบับร่าง</button></form></details>';
-  return csvForm+'<details class="entry-add" '+(athlete?'open':'')+'><summary>ทะเบียนนักกีฬา</summary><form data-athlete-form><div class="entry-form-grid">'+
-   (admin()?choose('โรงเรียน','schoolNumber',schoolOptions,athlete?.schoolNumber,'เลือกโรงเรียน'):'')+athleteFields(athlete)+'</div><button type="submit">บันทึกทะเบียน</button>'+
-   (athlete?action('cancel-athlete','ยกเลิกแก้ไข',athlete.id):'')+'</form><ul>'+data.athletes.map(a=>'<li>'+esc(a.prefix+a.first+' '+a.last+' · '+a.grade+(admin()?' · '+a.schoolName:''))+' '+action('edit-athlete','แก้ไข',a.id)+'</li>').join('')+'</ul></details>'+
-   '<details class="entry-add" '+(first?'open':'')+'><summary>สร้างใบสมัครจากทะเบียนนักกีฬา</summary><form data-application-form><div class="entry-form-grid">'+
-   (admin()?choose('โรงเรียน','schoolNumber',schoolOptions,first?.schoolNumber,'เลือกโรงเรียน'):'')+
-   choose('รายการแข่งขัน','eventId',eventOptions,first?.eventId,'เลือกรายการ')+
-   '<label>ผู้ฝึกสอน<input name="coach" maxlength="100" value="'+esc(first?.coach||'')+'"></label></div><fieldset><legend>เลือกนักกีฬา</legend>'+
-   data.athletes.map(a=>'<label><input type="checkbox" name="athleteIds" value="'+esc(a.id)+'"'+(draft.some(r=>r.athleteId===a.id)?' checked':'')+'> '+esc(a.prefix+a.first+' '+a.last+' · '+a.grade+(admin()?' · '+a.schoolName:''))+'</label> ').join('')+
-   '</fieldset><button type="submit">บันทึกใบสมัคร</button>'+(first?action('cancel-application','ยกเลิกแก้ไข',first.applicationId):'')+'</form></details>'+
-   '<div class="entry-list">'+[...groups].filter(([,rows])=>current().some(r=>r.applicationId===rows[0].applicationId)).map(([id,rows])=>{
-    const r=rows[0];
-    const setting=data.jointEvents?.[r.eventKey];
-    const joint=setting?.members.includes(r.schoolNumber)?setting:null;
-    const own=admin()||r.schoolNumber===data.schoolNumber;
-    const controls=admin()||!joint||joint.coordinator===data.schoolNumber;
-    const editable=own?action('edit-application','แก้ไขใบสมัคร',id)+action('team-delete','ลบแบบร่าง',id):'';
-    const buttons=['draft','rejected'].includes(r.status)?editable+(controls?action('team-submit',joint?'ส่งตรวจรวมทุกโรงเรียน':'ส่งตรวจทั้งทีม',id):''):
-     r.status==='submitted'?(admin()?action('team-approve',joint?'อนุมัติรวมทุกโรงเรียน':'อนุมัติทั้งทีม',id)+action('team-reject','ส่งกลับแก้ไข',id):controls?action('team-withdraw','ถอนส่ง',id):''):admin()?action('team-reject','ส่งกลับแก้ไข',id):'';
-    return '<article class="entry-row"><div><strong>'+esc(r.schoolName+' · '+title(r)+(joint?' · ทีมร่วม '+r.teamName:''))+'</strong><p>'+rows.length+' คน · '+esc(labels[r.status])+(joint?' · ผู้ประสานงาน '+esc(data.schools.find(s=>s.number===joint.coordinator)?.name||''):'')+'</p><details><summary>รายชื่อนักกีฬา</summary><ul>'+rows.map(a=>'<li>'+esc(a.prefix+a.first+' '+a.last)+'</li>').join('')+'</ul></details>'+(r.reviewNote?'<p>'+esc(r.reviewNote)+'</p>':'')+'</div><div>'+buttons+'</div></article>';
-   }).join('')+'</div>';
+  const csvForm='<section class="entry-add"><h3>นำเข้ารายชื่อแยกรายการกีฬา</h3><p>เลือกโรงเรียนและรายการก่อน ไฟล์ใหม่จะแทนรายชื่อเดิมของโรงเรียนในรายการนั้น</p><button type="button" data-action="csv-template">ดาวน์โหลดแม่แบบ CSV</button><form data-csv-form><div class="entry-form-grid">'+choose('โรงเรียน','schoolNumber',schoolOptions,filter.school,'เลือกโรงเรียน')+choose('รายการแข่งขัน','eventId',Object.fromEntries(data.events.map(e=>[e.id,title(e)+' · สูงสุด '+e.limit+' คน'])),filter.event,'เลือกรายการ')+'<label>ผู้ฝึกสอน<input name="coach" maxlength="100"></label><label>ไฟล์ CSV<input type="file" accept=".csv,text/csv" data-csv-file required></label></div><div data-csv-preview aria-live="polite"></div><button type="submit" class="primary" disabled>บันทึกรายชื่อฉบับร่าง</button></form></section>';
+  const keys=new Set(current().map(r=>r.eventId+':'+r.teamName)),groups=new Map();
+  for(const r of data.registrations){const key=r.eventId+':'+r.teamName;if(!keys.has(key))continue;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);}
+  return csvForm+'<div class="entry-list">'+([...groups].map(([key,rows])=>{
+   const r=rows[0],confirmed=data.rosterLocks?.[key],e=data.events.find(e=>e.id===r.eventId);
+   return '<section class="roster-section"><div class="roster-section-head"><div><h3>'+esc(title(r))+'</h3><p>'+esc(r.teamName)+'</p></div><strong class="roster-count">'+rows.length+' / '+e.limit+' คน</strong></div><p class="'+(confirmed?'roster-lock':'entry-help')+'">'+(confirmed?'🔒 ยืนยันและล็อกรายชื่อแล้ว':'ยังแก้ไขรายชื่อได้จนผู้จัดยืนยัน')+'</p><div class="roster-table-wrap"><table class="roster-table"><thead><tr><th>ลำดับ</th><th>ชื่อ–นามสกุล</th><th>ชั้น</th><th>เลขเสื้อ</th><th>โรงเรียน</th><th>สถานะ</th></tr></thead><tbody>'+rows.map((a,i)=>'<tr><td>'+(i+1)+'</td><th scope="row">'+esc(a.prefix+a.first+' '+a.last)+'</th><td>'+esc(a.grade)+'</td><td>'+esc(a.shirt||'–')+'</td><td>'+esc(a.schoolName)+'</td><td>'+esc(labels[a.status])+'</td></tr>').join('')+'</tbody></table></div><button class="primary" data-action="'+(confirmed?'reopen-roster':'confirm-roster')+'" data-event="'+esc(r.eventId)+'" data-school="'+esc(r.schoolNumber)+'">'+(confirmed?'เปิดให้แก้ไขรายชื่อ':'ยืนยันรายชื่อและปิดรับทีมนี้')+'</button></section>';
+  }).join('')||'<p class="empty">ยังไม่มีรายชื่อตามที่เลือก</p>')+'</div>';
  }
- function render(){if(!data)return;csvRows=[];root.innerHTML='<div class="entries-panel"><div class="entry-heading"><div><span class="eyebrow">'+(admin()?'สำหรับผู้จัดการแข่งขัน':esc(data.schoolName))+'</span><h2>'+(mode==='certificates'?'เกียรติบัตรและดาวน์โหลด PDF':'ลงทะเบียนนักกีฬา')+'</h2><p>'+(data.settings.registrationOpen?'เปิดรับสมัคร':'ปิดรับสมัคร')+' · รายชื่อได้รับอนุมัติ '+data.registrations.filter(r=>r.status==='approved').length+' คน</p></div><button type="button" data-action="refresh">โหลดข้อมูลใหม่</button></div><p class="entry-status" data-status role="status" data-error="'+failed+'">'+esc(message)+'</p>'+(mode==='certificates'?certificateMarkup():(admin()?accessMarkup():'')+filterMarkup()+applicationMarkup()+(data.registrations.some(r=>!r.applicationId)||!Array.isArray(data.athletes)?formMarkup()+registrationList():''))+'</div>';root.inert=busy;}
+ function render(){if(!data)return;csvRows=[];root.innerHTML='<div class="entries-panel"><div class="entry-heading"><div><span class="eyebrow">'+(admin()?'สำหรับผู้จัดการแข่งขัน':esc(data.schoolName))+'</span><h2>'+(mode==='certificates'?'เกียรติบัตรและดาวน์โหลด PDF':'ลงทะเบียนนักกีฬา')+'</h2><p>'+(data.settings.registrationOpen?'เปิดรับสมัคร':'ปิดรับสมัคร')+' · รายชื่อได้รับอนุมัติ '+data.registrations.filter(r=>r.status==='approved').length+' คน</p></div><button type="button" data-action="refresh">โหลดข้อมูลใหม่</button></div><p class="entry-status" data-status role="status" data-error="'+failed+'">'+esc(message)+'</p>'+(mode==='certificates'?certificateMarkup():(admin()?accessMarkup():'')+filterMarkup()+applicationMarkup())+'</div>';root.inert=busy;if(mode==='certificates'&&admin())mountCertificateDesigner(root.querySelector('[data-certificate-designer]'),data.settings,template=>request('template',{template}));}
  async function request(action,payload={}){if(busy)return;busy=true;root.inert=true;note('กำลังดำเนินการ…');try{const activeKey=key;const next=await entriesRequest(action,{key,version:data?.version,...payload});if(key!==activeKey)return;data=next;athleteEdit='';applicationEdit='';selected.clear();editing=null;issuedCode=next.accessCode||'';message=next.accessCode?'คัดลอกรหัสเก็บไว้ รหัสนี้ใช้จัดการข้อมูลของ '+next.schoolName:'บันทึกเรียบร้อยแล้ว';failed=false;render();return next;}catch(error){note(error.message,true);}finally{busy=false;root.inert=false;}}
  root.addEventListener('submit',async event=>{event.preventDefault();const f=event.target,values=Object.fromEntries(new FormData(f));if(f.matches('[data-filter-form]')){filter={...filter,...values};page=1;selected.clear();render();return;}
   if(f.matches('[data-csv-form]')&&csvRows.length)await request('saveApplication',{schoolNumber:values.schoolNumber,eventId:values.eventId,coach:values.coach,csvRows});
@@ -113,6 +50,7 @@ export function mountEntries(root){
   if(f.matches('[data-settings-form]'))await request('settings',{settings:{...values,registrationOpen:values.registrationOpen==='true'}});
  });
  root.addEventListener('change',async event=>{const el=event.target;
+  if(el.form?.matches('[data-csv-form]')&&['eventId','schoolNumber'].includes(el.name)){csvRows=[];el.form.querySelector('[data-csv-preview]').textContent='';el.form.querySelector('[data-csv-file]').value='';el.form.querySelector('[type=submit]').disabled=true;}
   if(el.matches('[data-csv-file]')){
    const form=el.form, preview=form.querySelector('[data-csv-preview]'), button=form.querySelector('[type="submit"]'),file=el.files[0];
    csvRows=[];button.disabled=true;preview.textContent='';
@@ -121,11 +59,8 @@ export function mountEntries(root){
     if(file.size>80000)throw Error('ไฟล์ CSV ใหญ่เกินไป');
     const rows=parseRosterCsv(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()));
     if(!el.isConnected||el.files[0]!==file)return;
-    csvRows=rows;
-    const heading=document.createElement('p');heading.textContent='พบ '+rows.length+' รายชื่อ';
-    const list=document.createElement('ol');
-    for(const row of rows){const li=document.createElement('li');li.textContent=row.prefix+row.first+' '+row.last+' · '+row.grade+(row.shirt?' · เสื้อ '+row.shirt:'');list.append(li);}
-    preview.append(heading,list);button.disabled=false;
+    const selectedEvent=data.events.find(e=>e.id===form.elements.eventId.value);if(!selectedEvent)throw Error('เลือกรายการก่อนอัปโหลด');if(rows.length>selectedEvent.limit)throw Error('รายการนี้ส่งได้สูงสุด '+selectedEvent.limit+' คน');
+    csvRows=rows;preview.innerHTML='<p>ตรวจไฟล์: '+rows.length+' / '+selectedEvent.limit+' คน</p><div class="roster-table-wrap"><table class="roster-table"><thead><tr><th>ลำดับ</th><th>ชื่อ–นามสกุล</th><th>ชั้น</th><th>เลขเสื้อ</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><th>'+esc(r.prefix+r.first+' '+r.last)+'</th><td>'+esc(r.grade)+'</td><td>'+esc(r.shirt||'–')+'</td></tr>').join('')+'</tbody></table></div>';button.disabled=false;
    }catch(error){if(el.isConnected&&el.files[0]===file)preview.textContent=error instanceof TypeError?'กรุณาบันทึกไฟล์เป็น CSV UTF-8':error.message;}
    return;
   }if(el.matches('[data-select]')){if(el.checked)selected.add(el.dataset.select);else selected.delete(el.dataset.select);root.querySelector('.entry-selection>span').textContent='เลือก '+selected.size+' คน';return;}
@@ -133,6 +68,8 @@ export function mountEntries(root){
   const f=el.closest('[data-entry-form]');if(f&&['schoolNumber','eventId'].includes(el.name)){const number=f.elements.schoolNumber.value,ev=events(number);if(el.name==='schoolNumber')f.elements.eventId.innerHTML=options(Object.fromEntries(ev.map(e=>[e.id,title(e)])),ev[0]?.id);const e=ev.find(e=>e.id===f.elements.eventId.value);f.elements.grade.innerHTML=options(Object.fromEntries((grades[e?.level]||[]).map(g=>[g,g])),grades[e?.level]?.[0]);f.elements.prefix.value=e?.type==='girls'?'เด็กหญิง':'เด็กชาย';}
  });
  root.addEventListener('click',async event=>{const button=event.target.closest('[data-action]');if(!button||busy)return;const action=button.dataset.action,id=button.dataset.id;
+  if(action==='confirm-roster'||action==='reopen-roster'){const noteText=action==='reopen-roster'?prompt('ระบุเหตุผลที่เปิดให้แก้ไขรายชื่อ'):'';if(noteText===null)return;if(action==='confirm-roster'&&!confirm('ยืนยันรายชื่อทั้งทีม และปิดการแก้ไขจนกว่าผู้จัดจะเปิดใหม่?'))return;await request(action==='confirm-roster'?'confirmRoster':'reopenRoster',{eventId:button.dataset.event,schoolNumber:button.dataset.school,note:noteText});return;}
+  if(action==='release-event'){if(!confirm('ยืนยันผลรายการนี้และออกเกียรติบัตรให้ทุกคนตามอันดับทีม?'))return;await request('releaseEvent',{eventId:button.dataset.event});return;}
   if(action==='refresh'){await request('read');return;}if(action==='previous'||action==='next'){page+=action==='next'?1:-1;render();return;}
   if(action==='edit-athlete'||action==='cancel-athlete'){athleteEdit=action==='edit-athlete'?id:'';render();return;}
   if(action==='edit-application'||action==='cancel-application'){applicationEdit=action==='edit-application'?id:'';render();return;}

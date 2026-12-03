@@ -1,0 +1,18 @@
+# Athlete rosters and certificates
+
+School portal: `registration.html`. Teachers choose sport and division, download a UTF-8 CSV template, preview the table, save, and submit. A replacement CSV changes only that school's selected event. Shared teams display both schools and share one quota. CSV columns, in order: `คำนำหน้า,ชื่อ,นามสกุล,ชั้น,เลขเสื้อ` (shirt is optional).
+
+Maximum roster per team/event/gender: kindergarten football 10; other football 15; volleyball 12; takraw and petanque 5. Limits are enforced server side across all applications and joint members. Primary volleyball/takraw/petanque accepts ป.1–ป.6; primary upper football remains ป.4–ป.6.
+
+Organizer confirms a complete team roster to lock submissions. Reopening requires a reason and revoking existing team certificates first. Roster confirmation and event release actions are audited. Existing school access codes remain unchanged.
+
+Organizer uploads a background and adjusts seven text fields with a live preview. The background should already contain the fixed headings and approved signatures. Templates are snapshotted once and shared by issued certificates, rather than copied per athlete.
+
+After every match of an event has a real result, the organizer releases that event. Every confirmed athlete receives one certificate: champion, first/second/third runner-up for places 1–4, otherwise participant. Releasing again is idempotent; changed results require reissuing, and old certificates fail verification. Download supports individual PDF and a combined PDF of that school's selected event. Updating the template does not alter previously issued certificates.
+
+State remains in the existing private enrollment document; no unrelated SchoolWeb table is changed. API authentication and optimistic version checks are retained. No rosters are exposed on public bootstrap.
+
+Validation:
+- `node tests/roster-workflow.mjs`
+- `node tests/registration.mjs`
+- Browser: serve this folder on port 8765, then `CHROMIUM_EXECUTABLE=/path/to/chrome node tests/roster-ui.mjs` (or use Playwright's installed Chromium).

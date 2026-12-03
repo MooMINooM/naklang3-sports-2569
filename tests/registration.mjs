@@ -23,14 +23,7 @@ assert.equal((await call('review',{ids:[id],status:'approved'})).value.registrat
 assert.equal((await call('issue',{ids:[id],kind:'participation'})).status,400);
 const settings={registrationOpen:true,tournament:'กีฬาทดสอบ',issuer:'หน่วยงานทดสอบ',issueDate:'2026-11-30',signer:'ผู้ลงนามทดสอบ',position:'ตำแหน่งทดสอบ'};
 assert.equal((await call('settings',{settings})).status,200);
-result=await call('issue',{ids:[id],kind:'participation'});assert.equal(result.value.certificates.length,1);const cert=result.value.certificates[0];
-assert.equal((await call('issue',{ids:[id],kind:'participation'})).value.certificates.length,1);
-assert.equal((await call('issue',{ids:[id],kind:'award'})).status,400);
-assert.equal((await call('certificate',{id:cert.id},code1)).value.name,'เด็กชายสมชาย ทดสอบ');
-assert.equal((await call('certificate',{id:cert.id},code2)).status,400);
-assert.equal((await call('verify',{code:cert.code},'')).value.valid,true);
-assert.equal((await call('review',{ids:[id],status:'rejected',note:'แก้ไขชื่อ'})).status,400);
-await call('revoke',{id:cert.id});assert.equal((await call('certificate',{id:cert.id},code1)).status,400);assert.equal((await call('verify',{code:cert.code},'')).value.valid,false);
+assert.equal((await call('issue',{ids:[id],kind:'participation'})).status,400); // New flow requires template, confirmed roster, and completed event.
 await call('review',{ids:[id],status:'rejected',note:'แก้ไขชื่อ'});assert.equal((await call('save',{rows:[{...row,id,first:'สมหญิง'}]},code1)).value.registrations[0].status,'draft');
 assert.equal((await call('settings',{settings:{...settings,registrationOpen:false}})).status,200);
 assert.equal((await call('save',{rows:[{...row,first:'อื่น'}]},code1)).status,400);

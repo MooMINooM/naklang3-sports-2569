@@ -1,6 +1,6 @@
-import {mountEntries} from './entries-ui.js?v=20261203-primary-petanque';
+import {mountSchoolRoster} from './school-roster.js?v=20261203-roster-certs';
 import {entriesRequest} from './entries-api.js?v=20261130-registration';
-const app=mountEntries(document.getElementById('school-entries')),login=document.getElementById('school-login-form'),message=document.getElementById('school-login-status');let credential='',view='registrations';
+const app=mountSchoolRoster(document.getElementById('school-entries')),login=document.getElementById('school-login-form'),message=document.getElementById('school-login-status');let credential='',view='registrations';
 async function enter(key){message.textContent='กำลังตรวจรหัส…';try{const data=await entriesRequest('read',{key});credential=key;document.getElementById('school-session-name').textContent=data.schoolName||'ผู้จัดการแข่งขัน';document.getElementById('school-login').hidden=true;document.getElementById('school-workspace').hidden=false;await app.open(view,credential);message.textContent='';}catch(e){message.textContent=e.message;}}
 login.addEventListener('submit',async e=>{e.preventDefault();const button=login.querySelector('button');button.disabled=true;try{await enter(login.elements.key.value);if(credential)login.reset();}finally{button.disabled=false;}});
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.view;document.querySelectorAll('[data-view]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));app.open(view,credential);}));
