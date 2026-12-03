@@ -16,3 +16,7 @@ Validation:
 - `node tests/roster-workflow.mjs`
 - `node tests/registration.mjs`
 - Browser: serve this folder on port 8765, then `CHROMIUM_EXECUTABLE=/path/to/chrome node tests/roster-ui.mjs` (or use Playwright's installed Chromium).
+
+Organizer registration opens with a school-by-event matrix, separated by sport. It includes eligible schools with zero registrations, distinguishes drafts, submitted, confirmed, and returned rosters, and excludes nonparticipants. Team cells open the matching school/event detail directly; empty cells preselect CSV import. Shared teams show each school's count and the combined team quota. The organizer can filter missing submissions, waiting review, confirmations, returned rosters, and school names. The matrix keeps school names and headers visible while scrolling.
+
+Overview validation: `node tests/roster-overview.mjs`; browser `node tests/roster-overview-ui.mjs` against the local port 8765 server.

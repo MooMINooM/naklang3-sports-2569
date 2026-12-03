@@ -14,7 +14,7 @@ export function createHandler(store){return async req=>{
   doc.templates??={};doc.rosterLocks??={};doc.eventReleases??={};doc.audit??=[];
   const revision=eventId=>{const event=snapshot.events.find(e=>e.id===eventId),key=event&&eventKey(event);return JSON.stringify({teams:snapshot.config.teamNumbers,draw:snapshot.config.groupDraw?.assignments?.[key],tieOrder:snapshot.config.roster?.[key],joint:snapshot.config.jointTeams?.[key],matches:snapshot.matches.filter(m=>m.eventId===eventId||event&&eventKey(m)===key).map(m=>({id:m.id,home:m.home,away:m.away,homeScore:m.homeScore,awayScore:m.awayScore,scoreSets:m.scoreSets,tieWinner:m.tieWinner})).sort((a,b)=>a.id.localeCompare(b.id))});};
   const stale=async c=>Boolean(c.resultHash&&c.resultHash!==await hash(revision(c.eventId)));
-  const eventInfo=e=>({...e,key:eventKey(e),limit:rosterLimit(e)});
+  const eventInfo=e=>({...e,key:eventKey(e),limit:rosterLimit(e),schoolNumbers:schools(snapshot.config).filter(s=>eligible(snapshot,s.number,e)).map(s=>s.number)});
   if(input.action==='bootstrap')return Response.json({value:{schools:schools(snapshot.config),events:snapshot.events.map(eventInfo),middleSchoolNumbers:snapshot.config.middleSchoolNumbers||[],registrationOpen:doc.settings.registrationOpen}},{headers:cors});
   if(input.action==='verify'){
    const code=clean(input.code,80,true),c=doc.certificates.find(c=>c.code===code);
