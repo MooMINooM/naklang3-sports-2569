@@ -1,10 +1,10 @@
 import {mountEntries} from './entries-ui.js?v=20261201-joint';
-import {organizerOverview} from './admin-overview.js?v=20261130-registration';
-import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261130-workflow';
+import {organizerOverview} from './admin-overview.js?v=20261203-joint-and-logos';
+import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261203-joint-and-logos';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
-import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261130-logos';
+import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261203-joint-and-logos';
 import {jointTeamFor} from './supabase/functions/naklang3-sports/team-numbering.js?v=20261201-joint';
-import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261203-kg-bye';
+import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261203-joint-and-logos';
 import {readSports, saveMatch, saveDraw, saveTeamNumbers, saveMiddleSchools, saveJointTeam, randomizeGroups} from './sports-api.js?v=20261202-manual';
 import {
   SPORTS, LEVELS, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,

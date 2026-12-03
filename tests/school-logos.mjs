@@ -19,3 +19,8 @@ const image={matches:x=>x==='.school-mark',hidden:false,nextElementSibling:fallb
 handleSchoolLogoError({target:image});assert(image.hidden);assert(!fallback.hidden);
 handleSchoolLogoError({target:{matches:()=>false}});
 console.log('PASS: stable local images, school aliases, admin URL override, unsafe URL rejection, paired logos, failed-image fallback');
+
+const jointName='โรงเรียนซำขอนแก่นวิทย์และโรงเรียนบ้านหนองด้วงวังประทุม';
+const jointLogos={'โรงเรียนซำขอนแก่นวิทย์':'https://example.org/sam.png','โรงเรียนบ้านหนองด้วงวังประทุม':'https://example.org/nong.png'};
+const jointHtml=schoolNameMarkup(jointName,jointLogos);
+assert.equal((jointHtml.match(/class="school-emblem"/g)||[]).length,2);assert.equal((jointHtml.match(/class="school-mark"/g)||[]).length,2);assert(jointHtml.includes(jointName));assert(jointHtml.includes('/sam.png'));assert(jointHtml.includes('/nong.png'));

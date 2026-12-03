@@ -1,5 +1,5 @@
 import {SPORTS,LEVELS,TYPES,STAGES,DAYS,escapeHtml as esc,hasScore,clock,minutes,duration,fieldName,ordered,usesSets} from './sports-data.js?v=20261203-kg-bye';
-import {schoolNameMarkup} from './school-label.js?v=20261130-logos';
+import {schoolNameMarkup} from './school-label.js?v=20261203-joint-and-logos';
 
 export function matchReport(matches, fields, {logos={},admin=false}={}) {
   if (!matches.length) return '<div class="empty">ยังไม่มีคู่แข่งขันตามที่เลือก</div>';

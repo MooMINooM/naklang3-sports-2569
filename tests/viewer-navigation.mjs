@@ -3,9 +3,10 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import * as helpers from '../sports-data.js';
 import {matchReport, scheduleCsv} from '../competition-report.js';
+import {splitSchoolNames} from '../school-label.js';
 import {knockoutMarkup} from '../knockout.js';
 const node={addEventListener(){},elements:{query:{value:''}}};
-const sandbox={...helpers,matchReport,scheduleCsv,esc:helpers.escapeHtml,knockoutMarkup,schoolNameMarkup:n=>helpers.escapeHtml(n),showSimulationNotice(){},URLSearchParams,location:{hash:''},document:{getElementById:()=>node},console};
+const sandbox={...helpers,splitSchoolNames,matchReport,scheduleCsv,esc:helpers.escapeHtml,knockoutMarkup,schoolNameMarkup:n=>helpers.escapeHtml(n),showSimulationNotice(){},URLSearchParams,location:{hash:''},document:{getElementById:()=>node},console};
 vm.createContext(sandbox);
 let source=fs.readFileSync(new URL('../viewer.js',import.meta.url),'utf8').replace(/^import[\s\S]*?from ['"].*?['"];\n/gm,'');
 source=source.slice(0,source.indexOf("content.addEventListener('change'"));
@@ -44,3 +45,6 @@ assert(byeHtml.includes('สาย D'));assert(byeHtml.includes('โนนไห
 sandbox.fixtureData={matches:[{...base,id:'FKG-01',sport:'football',level:'kg',type:'girls',group:'A',home:'โนนเมือง',away:'โนนม่วง'},{...base,id:'FKG-04',sport:'football',level:'kg',type:'girls',stage:'quarter',group:'',home:'อันดับ 2 สาย A',away:'โนนไหม'}],fields:[],schools:[],schoolLogos:{}};run('data=fixtureData');
 const girlBye=run("teamPage({page:'sport',sport:'football',level:'kg',type:'girls',dedicated:true,group:'B',tab:'teams'})");
 assert(girlBye.includes('สาย B'));assert(girlBye.includes('โนนไหม'));assert(girlBye.includes('<table'));assert(!girlBye.includes('ชนะบาย'));assert(!girlBye.includes('สาย D'));
+
+assert(run("participates('โรงเรียนซำขอนแก่นวิทย์และโรงเรียนบ้านหนองด้วงวังประทุม','โรงเรียนซำขอนแก่นวิทย์')"));
+assert(run("participates('โรงเรียนซำขอนแก่นวิทย์และโรงเรียนบ้านหนองด้วงวังประทุม','โรงเรียนบ้านหนองด้วงวังประทุม')"));

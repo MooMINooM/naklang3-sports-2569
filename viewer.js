@@ -1,6 +1,6 @@
-import {matchReport, scheduleCsv} from './competition-report.js?v=20261130-workflow';
+import {matchReport, scheduleCsv} from './competition-report.js?v=20261203-joint-and-logos';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
-import {schoolNameMarkup, handleSchoolLogoError} from './school-label.js?v=20261130-logos';
+import {schoolNameMarkup, handleSchoolLogoError, splitSchoolNames} from './school-label.js?v=20261203-joint-and-logos';
 import {knockoutMarkup} from './knockout.js?v=20261203-lower-boys';
 import {readSports} from './sports-api.js?v=20261123-random-draw';
 import {
@@ -277,10 +277,10 @@ function schoolStats(games) {
   return counts;
 }
 
-function participates(team, school) { return team === school || String(team).split(' + ').includes(school); }
+function participates(team, school) { return team === school || splitSchoolNames(team).includes(school); }
 
 function schoolsPage(route) {
-  const schools = [...new Set(data.matches.filter(m => m.ready !== false).flatMap(m => [m.home,m.away]).flatMap(n => String(n).split(' + ')))].filter(n => n.startsWith('โรงเรียน')).sort((a,b) => a.localeCompare(b,'th'));
+  const schools = [...new Set(data.matches.filter(m => m.ready !== false).flatMap(m => [m.home,m.away]).flatMap(n => splitSchoolNames(n)))].filter(n => n.startsWith('โรงเรียน')).sort((a,b) => a.localeCompare(b,'th'));
   if (!schools.length) schools.push(...data.schools);
   const active = schools.includes(route.school) ? route.school : '';
   if (!active) return heading('ส่งใจให้โรงเรียนของคุณ','เลือกโรงเรียนเพื่อดูผลจากทุกกีฬา') + '<div class="school-directory">' + schools.map(name => '<a href="' + esc(link('schools',{school:name})) + '">' + schoolName(name) + '<span aria-hidden="true">→</span></a>').join('') + '</div>';

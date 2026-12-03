@@ -1,4 +1,4 @@
-import {schoolNameMarkup} from './school-label.js?v=20261123-wide-groups';
+import {schoolNameMarkup} from './school-label.js?v=20261203-joint-and-logos';
 import {SPORTS,LEVELS,TYPES,STAGES,DAYS,escapeHtml as esc,hasScore,usesSets,setResult,ordered,clock,minutes,duration,fieldName} from './sports-data.js?v=20261203-kg-bye';
 
 export function resultState(match) {

@@ -32,8 +32,10 @@ export function handleSchoolLogoError(event) {
   if (fallback?.classList.contains('school-logo-fallback')) fallback.hidden = false;
 }
 
+export const splitSchoolNames = name => String(name ?? '').split(/\s*\+\s*|\s*และ(?=โรงเรียน)\s*/).map(school=>school.trim()).filter(Boolean);
+
 export function schoolNameMarkup(name, logos = {}) {
-  const schools = String(name ?? '').split(/\s*\+\s*/).filter(Boolean);
+  const schools = splitSchoolNames(name);
   const marks = schools.map(school => schoolLogoMarkup(school, logos)).join('');
   return '<span class="school-name' + (schools.length > 1 ? ' school-name-combined' : '') + '">' +
     (marks ? '<span class="school-marks" aria-hidden="true">' + marks + '</span>' : '') +

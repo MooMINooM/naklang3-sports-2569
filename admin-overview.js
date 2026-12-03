@@ -1,5 +1,5 @@
 import {SPORTS,LEVELS,TYPES,DAYS,escapeHtml as esc,hasScore,ordered,fieldName} from './sports-data.js?v=20261203-kg-bye';
-import {schoolNameMarkup} from './school-label.js?v=20261130-logos';
+import {schoolNameMarkup} from './school-label.js?v=20261203-joint-and-logos';
 
 export function organizerOverview(data) {
   const games=data.matches,done=games.filter(hasScore),ready=ordered(games.filter(m=>!hasScore(m)&&m.ready!==false));
