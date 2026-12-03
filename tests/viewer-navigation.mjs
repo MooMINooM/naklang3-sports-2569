@@ -39,4 +39,4 @@ console.log('PASS: deep links, explicit day selection, bounded pagination, set d
 sandbox.fixtureData={matches:[{...base,id:'FKB-01',sport:'football',level:'kg',group:'A',home:'โนนม่วง',away:'โนนสวรรค์'},{...base,id:'FKB-06',sport:'football',level:'kg',stage:'quarter',group:'',home:'อันดับ 2 สาย C',away:'โนนไหม'}],fields:[],schools:[],schoolLogos:{}};
 run('data=fixtureData');
 const byeHtml=run("teamPage({page:'sport',sport:'football',level:'kg',type:'boys',dedicated:true,group:'D',tab:'teams'})");
-assert(byeHtml.includes('สาย D'));assert(byeHtml.includes('โนนไหม'));assert(byeHtml.includes('ชนะบาย'));assert(!byeHtml.includes('ไม่มี D2'));assert(!byeHtml.includes('C1 ผ่าน'));
+assert(byeHtml.includes('สาย D'));assert(byeHtml.includes('โนนไหม'));assert(byeHtml.includes('<table'));assert(byeHtml.includes('mobile-standings'));assert(byeHtml.includes('ประตูได้'));assert(byeHtml.includes('คะแนน'));assert(!byeHtml.includes('ชนะบาย'));assert(!byeHtml.includes('team-list'));assert.equal(sandbox.fixtureData.matches.length,2);assert(!byeHtml.includes('ไม่มี D2'));assert(!byeHtml.includes('C1 ผ่าน'));

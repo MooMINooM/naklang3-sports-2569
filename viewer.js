@@ -119,8 +119,8 @@ function position(a, b) {
     a.match.group.localeCompare(b.match.group);
 }
 
-function groupCards(matches, sport, compact = false) {
-  const groups = standings(matches, sport).sort(position);
+function groupCards(matches, sport, compact = false, additionalGroups = []) {
+  const groups = [...standings(matches, sport), ...additionalGroups].sort(position);
   if (!groups.length) return empty('ยังไม่มีรายชื่อทีมในรายการนี้');
   const [forLabel, againstLabel] = sport === 'football' ? ['ประตูได้', 'ประตูเสีย'] :
     usesSets(sport) ? ['เซตได้', 'เซตเสีย'] : ['แต้มได้', 'แต้มเสีย'];
@@ -240,7 +240,8 @@ function teamPage(route) {
   const groups = [...new Set([...matches.filter(m => ['group','league'].includes(m.stage)).map(m => m.group || 'league'),...(byeTeam?['D']:[])])].sort();
   const group = groups.includes(route.group) ? route.group : groups[0];
   const nav = groups.length > 1 ? '<nav class="group-tabs" aria-label="เลือกสาย">' + groups.map(g => '<a class="pill" href="' + esc(link(route.page,{...route,group:g})) + '"' + (g === group ? ' aria-current="page"' : '') + '>สาย ' + esc(g) + '</a>').join('') + '</nav>' : '';
-  const cards=group==='D'&&byeTeam?'<div class="group-grid standings-groups"><section class="group-card football"><h3>'+esc(LEVELS[route.level]+TYPES[route.type]+' · สาย D')+'</h3><ul class="team-list"><li>'+schoolName(byeTeam)+' <span class="pill">ชนะบาย</span></li></ul></section></div>':groupCards(matches.filter(m => (m.group || 'league') === group && ['group','league'].includes(m.stage)),route.sport);
+  const singleGroup=group==='D'&&byeTeam?[{match:{...matches.find(m=>m.id==='FKB-06'),group:'D'},rows:[{name:byeTeam,rank:1,played:0,wins:0,ties:0,losses:0,goals:0,difference:0,points:0,setPoints:0,setAgainst:0,setMatches:0}]}]:[];
+  const cards=groupCards(matches.filter(m => (m.group || 'league') === group && ['group','league'].includes(m.stage)),route.sport,false,singleGroup);
   return nav + cards + qualifiers(route);
 }
 
