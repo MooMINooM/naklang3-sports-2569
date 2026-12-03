@@ -40,3 +40,7 @@ sandbox.fixtureData={matches:[{...base,id:'FKB-01',sport:'football',level:'kg',g
 run('data=fixtureData');
 const byeHtml=run("teamPage({page:'sport',sport:'football',level:'kg',type:'boys',dedicated:true,group:'D',tab:'teams'})");
 assert(byeHtml.includes('สาย D'));assert(byeHtml.includes('โนนไหม'));assert(byeHtml.includes('<table'));assert(byeHtml.includes('mobile-standings'));assert(byeHtml.includes('ประตูได้'));assert(byeHtml.includes('คะแนน'));assert(!byeHtml.includes('ชนะบาย'));assert(!byeHtml.includes('team-list'));assert.equal(sandbox.fixtureData.matches.length,2);assert(!byeHtml.includes('ไม่มี D2'));assert(!byeHtml.includes('C1 ผ่าน'));
+
+sandbox.fixtureData={matches:[{...base,id:'FKG-01',sport:'football',level:'kg',type:'girls',group:'A',home:'โนนเมือง',away:'โนนม่วง'},{...base,id:'FKG-04',sport:'football',level:'kg',type:'girls',stage:'quarter',group:'',home:'อันดับ 2 สาย A',away:'โนนไหม'}],fields:[],schools:[],schoolLogos:{}};run('data=fixtureData');
+const girlBye=run("teamPage({page:'sport',sport:'football',level:'kg',type:'girls',dedicated:true,group:'B',tab:'teams'})");
+assert(girlBye.includes('สาย B'));assert(girlBye.includes('โนนไหม'));assert(girlBye.includes('<table'));assert(!girlBye.includes('ชนะบาย'));assert(!girlBye.includes('สาย D'));

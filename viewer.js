@@ -1,7 +1,7 @@
 import {matchReport, scheduleCsv} from './competition-report.js?v=20261130-workflow';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, handleSchoolLogoError} from './school-label.js?v=20261130-logos';
-import {knockoutMarkup} from './knockout.js?v=20261203-bye-slots';
+import {knockoutMarkup} from './knockout.js?v=20261203-kg-girls';
 import {readSports} from './sports-api.js?v=20261123-random-draw';
 import {
   SPORTS, LEVELS, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
@@ -236,11 +236,12 @@ function results(route) {
 function teamPage(route) {
   if (!route.dedicated) return eventPicker(route);
   const matches = filtered(route);
-  const byeTeam=matches.find(m=>m.id==='FKB-06'&&m.stage==='quarter')?.away;
-  const groups = [...new Set([...matches.filter(m => ['group','league'].includes(m.stage)).map(m => m.group || 'league'),...(byeTeam?['D']:[])])].sort();
+  const byeMatch=matches.find(m=>['FKB-06','FKG-04'].includes(m.id)&&m.stage==='quarter');
+  const byeTeam=byeMatch?.away,byeGroup=byeMatch?.id==='FKG-04'?'B':'D';
+  const groups = [...new Set([...matches.filter(m => ['group','league'].includes(m.stage)).map(m => m.group || 'league'),...(byeTeam?[byeGroup]:[])])].sort();
   const group = groups.includes(route.group) ? route.group : groups[0];
   const nav = groups.length > 1 ? '<nav class="group-tabs" aria-label="เลือกสาย">' + groups.map(g => '<a class="pill" href="' + esc(link(route.page,{...route,group:g})) + '"' + (g === group ? ' aria-current="page"' : '') + '>สาย ' + esc(g) + '</a>').join('') + '</nav>' : '';
-  const singleGroup=group==='D'&&byeTeam?[{match:{...matches.find(m=>m.id==='FKB-06'),group:'D'},rows:[{name:byeTeam,rank:1,played:0,wins:0,ties:0,losses:0,goals:0,difference:0,points:0,setPoints:0,setAgainst:0,setMatches:0}]}]:[];
+  const singleGroup=group===byeGroup&&byeTeam?[{match:{...byeMatch,group:byeGroup},rows:[{name:byeTeam,rank:1,played:0,wins:0,ties:0,losses:0,goals:0,difference:0,points:0,setPoints:0,setAgainst:0,setMatches:0}]}]:[];
   const cards=groupCards(matches.filter(m => (m.group || 'league') === group && ['group','league'].includes(m.stage)),route.sport,false,singleGroup);
   return nav + cards + qualifiers(route);
 }
