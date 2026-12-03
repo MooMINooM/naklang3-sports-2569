@@ -227,7 +227,7 @@ function renderGroupPreview(){
 
 function syncMatchChoices(stage = fields.stage.value, field = fields.field.value) {
   const [sport, level, type, day, start] = ['sport', 'level', 'type', 'day', 'start'].map(name => fields[name].value);
-  const stages = level === 'middle' ? {league: STAGES.league} : Object.fromEntries(
+  const stages = level === 'middle' ? {league: STAGES.league,third: STAGES.third,final: STAGES.final} : Object.fromEntries(
     Object.entries(STAGES).filter(([id]) => id !== 'league'));
   fields.stage.innerHTML = options(stages, stage);
   byId('group-field').hidden = fields.stage.value !== 'group';
@@ -237,9 +237,9 @@ function syncMatchChoices(stage = fields.stage.value, field = fields.field.value
   const eventMatches=(data.matches||[]).filter(row=>row.sport===sport&&row.level===level&&row.type===type);
   let choices=(data.schools||[]).map(school=>[school,'']);
   if(fields.stage.value==='group'&&group) choices=group.map(team=>['สาย '+team.slot[0]+' · ทีม '+team.slot.slice(1),team.school]);
-  if(fields.stage.value==='league') choices=(data.middleSchoolNumbers||[]).map((number,index)=>['ทีม '+(index+1),data.teamNumbers[number]]);
+  if(fields.stage.value==='league'){const draw=data.draws?.find(row=>row.key===key);choices=(data.middleSchoolNumbers||[]).map((number,index)=>['ทีม '+(index+1),draw?.teams?.[String(index+1)]||data.teamNumbers[number]]);}
   if(fields.stage.value==='semi') choices=['แชมป์สายตามประกบ¹','รองแชมป์สายผลงานดีที่สุด','แชมป์สายที่เหลือ 1','แชมป์สายที่เหลือ 2'].map(label=>[label,'']);
-  if(['third','final'].includes(fields.stage.value)) choices=eventMatches.filter(row=>row.stage==='semi').map(row=>[(fields.stage.value==='third'?'แพ้ ':'ชนะ ')+row.id,'']);
+  if(['third','final'].includes(fields.stage.value)) choices=level==='middle'?[1,2,3,4].map(rank=>['อันดับ '+rank+' พบกันหมด','']):eventMatches.filter(row=>row.stage==='semi').map(row=>[(fields.stage.value==='third'?'แพ้ ':'ชนะ ')+row.id,'']);
   byId('schools').innerHTML=choices.map(([value,label])=>'<option value="'+esc(value)+'" label="'+esc(label||value)+'"></option>').join('');
 
   const available = data.fields.filter(venue => {

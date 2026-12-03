@@ -33,7 +33,7 @@ function check(m,all,fields,settings,participants){
  const allowed=conversion&&t>=at?['upper','middle']:f?.levels.split(',');
  if(!f||f.sport!==m.sport||!allowed.includes(m.level)||(f.type&&f.type!==m.type)||(conversion&&t<at&&m.day*1440+b>at))return 'สนามไม่รองรับรายการนี้ในช่วงเวลาที่เลือก';
  if(!m.home||!m.away||m.home===m.away||m.home.length>100||m.away.length>100||/^[=+\-@]/.test(m.home)||/^[=+\-@]/.test(m.away))return 'กรอกชื่อคู่แข่งขันสองทีมที่ต่างกัน';
- if((m.level==='middle'&&m.stage!=='league')||(m.level!=='middle'&&m.stage==='league')||(m.stage==='group'&&!/^[ABCD]$/.test(m.group)))return 'ตรวจรอบการแข่งขันและรหัสกลุ่ม';
+ if((m.level==='middle'&&!['league','third','final'].includes(m.stage))||(m.level!=='middle'&&m.stage==='league')||(m.stage==='group'&&!/^[ABCD]$/.test(m.group)))return 'ตรวจรอบการแข่งขันและรหัสกลุ่ม';
  if((m.homeScore==='')!==(m.awayScore==='')||[m.homeScore,m.awayScore].some(x=>x!==''&&!(Number.isInteger(x)&&x>=0&&x<=999)))return 'กรอกคะแนนทั้งสองทีมเป็นจำนวนเต็ม 0–999';
  for(const n of all.filter(n=>n.id!==m.id)){
    const same=n.level===m.level&&n.type===m.type, sameSport=n.sport===m.sport;
@@ -41,9 +41,10 @@ function check(m,all,fields,settings,participants){
    const sameEvent=same&&sameSport;
    const absA=m.day*1440+a, absB=m.day*1440+b;
    const absC=n.day*1440+minutes(n.start), absD=absC+duration(n,settings);
-   const custom=all.some(row=>eventKey_(row)===eventKey_(m)&&row.stage==='quarter');
+   const eventRows=all.filter(row=>eventKey_(row)===eventKey_(m));
+   const custom=eventRows.some(row=>row.stage==='quarter')||eventRows.some(row=>row.stage==='league')&&eventRows.some(row=>['third','final'].includes(row.stage));
    const rest=custom?0:30;
-   const feeds=(early,late)=>early.stage==='group'&&late.stage===(custom?'quarter':'semi')||early.stage==='quarter'&&late.stage==='semi'||
+   const feeds=(early,late)=>early.stage==='league'&&['third','final'].includes(late.stage)||early.stage==='group'&&late.stage===(custom?'quarter':'semi')||early.stage==='quarter'&&late.stage==='semi'||
      early.stage==='semi'&&['final','third'].includes(late.stage);
    if(sameEvent&&((feeds(n,m)&&absA<absD+rest)||(feeds(m,n)&&absC<absB+rest)))
      return 'ต้องพักอย่างน้อย 30 นาทีหลังรอบก่อนหน้าของรายการนี้';
@@ -119,7 +120,7 @@ function slotOf_(name){
 }
 
 function bracketSource_(name){
- return /^อันดับ [12] สาย [ABCD]$/.test(name)||SEMI_LABELS.includes(name)||/^(ชนะ|แพ้) [A-Z0-9]+-\d+$/.test(name);
+ return /^อันดับ [1-4] พบกันหมด$/.test(name)||/^อันดับ [12] สาย [ABCD]$/.test(name)||SEMI_LABELS.includes(name)||/^(ชนะ|แพ้) [A-Z0-9]+-\d+$/.test(name);
 }
 
 function managed_(m){
@@ -200,7 +201,7 @@ function numberedRoster_(matches,roster,teamNumbers,middleSchoolNumbers=[],joint
    const slots=slots_(event);
    if(slots.length>TEAM_NUMBERS.length)throw new Error('รายการมีเลขทีมเกินจำนวนที่กำหนด');
    const isMiddle=event[0].level==='middle';
-   const savedNumbers=isMiddle?null:roster.get(key)?.numbers;
+   const savedNumbers=roster.get(key)?.numbers;
    const selected=Array.isArray(middleSchoolNumbers)&&middleSchoolNumbers.length===4?middleSchoolNumbers:[];
    const entries=sportTeamNumbers(teamNumbers,key,jointTeams,isMiddle?selected:TEAM_NUMBERS).filter(entry=>!registered[key]||registered[key].includes(entry.number));
    const numbers=Object.fromEntries(slots.map((slot,i)=>[slot,savedNumbers?.[slot]||entries[i]?.number||'']));
@@ -236,9 +237,10 @@ function competition_(matches,roster,canEdit){
    else if(seeds.pendingTie)qualifiers.push({sport,level,type,pendingTie:true});
    const semiTeams=seeds.wildcard?[seeds.opponent,seeds.wildcard,...seeds.others].map(seed=>named(seed.label)):[];
    function participant(label){
-     const rank=/^อันดับ ([12]) สาย ([ABCD])$/.exec(label);
+     const leagueRank=/^อันดับ ([1-4]) พบกันหมด$/.exec(label);
+     const rank=/^อันดับ ([12]) สาย ([ABCD])$/.exec(label)||leagueRank;
      if(rank){
-       const games=event.filter(m=>m.stage==='group'&&m.group===rank[2]);
+       const games=event.filter(m=>leagueRank?m.stage==='league':m.stage==='group'&&m.group===rank[2]);
        if(!games.length||games.some(m=>!scored_(m)))return '';
        const table=new Map();
        for(const game of games)for(const [name,own,opp] of [[game.home,game.homeScore,game.awayScore],[game.away,game.awayScore,game.homeScore]]){

@@ -48,3 +48,7 @@ assert(girlBye.includes('สาย B'));assert(girlBye.includes('โนนไห
 
 assert(run("participates('โรงเรียนซำขอนแก่นวิทย์และโรงเรียนบ้านหนองด้วงวังประทุม','โรงเรียนซำขอนแก่นวิทย์')"));
 assert(run("participates('โรงเรียนซำขอนแก่นวิทย์และโรงเรียนบ้านหนองด้วงวังประทุม','โรงเรียนบ้านหนองด้วงวังประทุม')"));
+
+sandbox.fixtureData={matches:[{...base,id:'FMB-01',sport:'football',level:'middle',type:'boys',stage:'league',group:'',home:'โรงเรียนหนึ่ง',away:'โรงเรียนสอง'},{...base,id:'FMB-07',sport:'football',level:'middle',type:'boys',stage:'third',group:'',home:'อันดับ 3 พบกันหมด',away:'อันดับ 4 พบกันหมด',ready:false},{...base,id:'FMB-08',sport:'football',level:'middle',type:'boys',stage:'final',group:'',home:'อันดับ 1 พบกันหมด',away:'อันดับ 2 พบกันหมด',ready:false}],fields:[],schools:[],schoolLogos:{}};run('data=fixtureData');
+const leagueMedals=run("knockoutPage({page:'sport',sport:'football',level:'middle',type:'boys',dedicated:true,tab:'knockout'})");
+assert(leagueMedals.includes('FMB-07'));assert(leagueMedals.includes('ชิงชนะเลิศ'));assert(!leagueMedals.includes('รอบรองฯ'));assert(!leagueMedals.includes('รายการนี้แข่งขันแบบพบกันหมด'));

@@ -13,6 +13,7 @@ export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc
   return [...events.values()].map(games => {
     const event = games[0];
     const quarterFormat=games.some(match=>match.stage==='quarter');
+    const leagueFormat=matches.some(match=>match.sport===event.sport&&match.level===event.level&&match.type===event.type&&match.stage==='league');
     const semi = games.filter(match => match.stage === 'semi');
     const pendingTie = qualifiers.some(row => row.sport === event.sport && row.level === event.level &&
       row.type === event.type && row.pendingTie);
@@ -48,9 +49,9 @@ export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc
           '</button><button type="button" data-edit="' + esc(match.id) + '">แก้ไขคิว</button></div>' : '') + '</article>';
     }
     return '<section class="knockout-event"><h2>' + esc(SPORTS[event.sport] + ' · ' + LEVELS[event.level] + TYPES[event.type]) +
-      '</h2>' + (quarterFormat?'':'<p class="knockout-rule">แชมป์สาย A, B, C และรองแชมป์สายผลงานดีที่สุดเข้ารอบ 4 ทีม</p>') +
+      '</h2>' + (quarterFormat||leagueFormat?'':'<p class="knockout-rule">แชมป์สาย A, B, C และรองแชมป์สายผลงานดีที่สุดเข้ารอบ 4 ทีม</p>') +
       (pendingTie ? '<p class="knockout-pending">รอกรรมการตัดสินอันดับที่สถิติเท่ากัน</p>' : '') +
-      '<div class="knockout-grid' + (visibleStages?.length === 1 ? ' single-round' : '') + '">' + Object.entries(stages).filter(([stage]) => (stage!=='quarter'||quarterFormat)&&(!visibleStages || visibleStages.includes(stage))).map(([stage, title]) => {
+      '<div class="knockout-grid' + (visibleStages?.length === 1 ? ' single-round' : '') + '">' + Object.entries(stages).filter(([stage]) => (stage!=='quarter'||quarterFormat)&&(stage!=='semi'||!leagueFormat)&&(!visibleStages || visibleStages.includes(stage))).map(([stage, title]) => {
         const rows = games.filter(match => match.stage === stage);
         const byeTeam=games.find(match=>['FKB-08','FKG-07'].includes(match.id))?.home;
         const bye=quarterFormat&&stage==='quarter'&&byeTeam?'<article class="knockout-match"><div class="knockout-teams"><strong>'+schoolName(byeTeam)+'</strong><span class="knockout-score">ชนะบาย</span></div></article>':'';

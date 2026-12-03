@@ -1,7 +1,7 @@
 import {matchReport, scheduleCsv} from './competition-report.js?v=20261203-joint-and-logos';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, handleSchoolLogoError, splitSchoolNames} from './school-label.js?v=20261203-joint-and-logos';
-import {knockoutMarkup} from './knockout.js?v=20261203-lower-boys';
+import {knockoutMarkup} from './knockout.js?v=20261203-middle-medals';
 import {readSports} from './sports-api.js?v=20261123-random-draw';
 import {
   SPORTS, LEVELS, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
@@ -249,10 +249,11 @@ function teamPage(route) {
 function knockoutPage(route) {
   if (!route.dedicated) return eventPicker(route);
   const games = filtered(route);
-  if (!games.some(m => m.stage === 'semi')) return empty('รายการนี้แข่งขันแบบพบกันหมด ดูอันดับได้ที่ตารางคะแนน', '<a class="button" href="' + esc(link('sport',{...route,tab:'teams'})) + '">ดูตารางคะแนน</a>');
+  if (!games.some(m => ['semi','third','final'].includes(m.stage))) return empty('รายการนี้แข่งขันแบบพบกันหมด ดูอันดับได้ที่ตารางคะแนน', '<a class="button" href="' + esc(link('sport',{...route,tab:'teams'})) + '">ดูตารางคะแนน</a>');
   const rounds=games.some(m=>m.stage==='quarter')?[['quarter','รอบ 8 ทีม'],['semi','รอบรองฯ'],['third','ชิงที่ 3'],['final','ชิงชนะเลิศ']]:[['semi','รอบรองฯ'],['third','ชิงที่ 3'],['final','ชิงชนะเลิศ']];
-  const round = rounds.some(([id])=>id===route.round) ? route.round : rounds[0][0];
-  return '<nav class="group-tabs" aria-label="เลือกรอบ">' + rounds.map(([r,label]) => '<a class="pill" href="' + esc(link(route.page,{...route,round:r})) + '"' + (r === round ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>' + knockoutMarkup(games,data.fields,{schoolName,qualifiers:data.qualifiers || [],visibleStages:[round]});
+  const available=rounds.filter(([id])=>games.some(m=>m.stage===id));
+  const round = available.some(([id])=>id===route.round) ? route.round : available[0][0];
+  return '<nav class="group-tabs" aria-label="เลือกรอบ">' + available.map(([r,label]) => '<a class="pill" href="' + esc(link(route.page,{...route,round:r})) + '"' + (r === round ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>' + knockoutMarkup(games,data.fields,{schoolName,qualifiers:data.qualifiers || [],visibleStages:[round]});
 }
 
 function sportPage(route) {
