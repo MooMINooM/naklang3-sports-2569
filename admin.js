@@ -252,7 +252,7 @@ function syncMatchChoices(stage = fields.stage.value, field = fields.field.value
     const converted = Number(day) > Number(convertDay) || (Number(day) === Number(convertDay) && start >= convertTime);
     const levels = ['F2', 'F3'].includes(venue.id) && convertDay && convertTime && converted
       ? ['upper', 'middle'] : venue.levels.split(',');
-    return venue.sport === sport && levels.includes(level) && (!venue.type || venue.type === type);
+    return venue.sport === sport && (levels.includes(level) || !day && !start && venue.id === field) && (!venue.type || venue.type === type);
   });
   fields.field.innerHTML = options(Object.fromEntries(available.map(venue => [venue.id, venue.name])), field, 'เลือกสนาม');
 }
