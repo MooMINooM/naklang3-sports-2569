@@ -1,12 +1,12 @@
-import {matchReport, scheduleCsv} from './competition-report.js?v=20261203-joint-and-logos';
+import {matchReport, scheduleCsv} from './competition-report.js?v=20261203-volley-primary';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
-import {schoolNameMarkup, handleSchoolLogoError, splitSchoolNames} from './school-label.js?v=20261203-joint-and-logos';
-import {knockoutMarkup} from './knockout.js?v=20261203-middle-medals';
+import {schoolNameMarkup, handleSchoolLogoError, splitSchoolNames} from './school-label.js?v=20261203-volley-primary';
+import {knockoutMarkup} from './knockout.js?v=20261203-volley-primary';
 import {readSports} from './sports-api.js?v=20261123-random-draw';
 import {
-  SPORTS, LEVELS, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
+  SPORTS, LEVELS, levelName, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
   minutes, clock, ordered, fieldName, standings, usesSets,
-} from './sports-data.js?v=20261203-kg-bye';
+} from './sports-data.js?v=20261203-volley-primary';
 
 const content = document.getElementById('competition-content');
 const search = document.getElementById('team-search');
@@ -90,7 +90,7 @@ function badge(sport) {
 }
 
 function seasonLabel(match) {
-  return LEVELS[match.level] + TYPES[match.type] + ' · ' +
+  return levelName(match.level,match.sport) + TYPES[match.type] + ' · ' +
     (match.group ? 'สาย ' + match.group : STAGES[match.stage]);
 }
 
@@ -128,7 +128,7 @@ function groupCards(matches, sport, compact = false, additionalGroups = []) {
   return '<div class="group-grid' + (compact ? '' : ' standings-groups') + '">' + visible.map(({match, rows}) => {
     const showTable = !compact || rows.some(row => row.played);
     const showSetPoints = !compact && usesSets(sport);
-    const title = LEVELS[match.level] + TYPES[match.type] + ' · ' +
+    const title = levelName(match.level,match.sport) + TYPES[match.type] + ' · ' +
       (match.group ? 'สาย ' + match.group : 'พบกันหมด');
     const label = compact ? SPORTS[sport] + ' · ' + title : title;
     return '<section class="group-card ' + sport + '"><h3>' + esc(label) + '</h3>' + (showTable ?
@@ -153,7 +153,7 @@ function qualifiers(route) {
   const rows = (data.qualifiers || []).filter(row => row.sport === route.sport &&
     (!route.level || route.level === row.level) && (!route.type || route.type === row.type));
   return rows.length ? '<section class="qualifiers"><h2>รองแชมป์สายผลงานดีที่สุด</h2><ul>' + rows.map(row =>
-    '<li>' + esc(LEVELS[row.level] + TYPES[row.type]) + ' · ' +
+    '<li>' + esc(levelName(row.level,row.sport) + TYPES[row.type]) + ' · ' +
     (row.pendingTie ? 'รอผลตัดสินอันดับ' : esc(row.team) + ' (สาย ' + esc(row.group) + ')') + '</li>').join('') +
     '</ul></section>' : '';
 }
@@ -181,7 +181,8 @@ function eventPicker(route) {
   const tab = route.page === 'sport' ? route.tab : ({standings:'teams'}[route.page] || route.page);
   if (!route.sport) return heading({schedule:'ดูโปรแกรมแข่ง',results:'ดูผลการแข่งขัน',standings:'ดูตารางคะแนน',knockout:'รอบรองฯ และรอบชิง'}[route.page] || 'เลือกกีฬา', 'เลือกกีฬาที่ต้องการดู') + sportNav('',tab) +
     (['schedule','results'].includes(route.page) ? '<a class="button related-link" href="' + esc(link(route.page,{...route,viewAll:true})) + '">ดู' + (route.page === 'schedule' ? 'โปรแกรมรวมทุกกีฬา' : 'ผลรวมทุกกีฬา') + ' →</a>' : '');
-  return heading(SPORTS[route.sport], 'เลือกรุ่นและประเภทที่ต้องการติดตาม') + '<div class="event-grid">' + Object.entries(LEVELS).map(([level,label]) => {
+  return heading(SPORTS[route.sport], 'เลือกรุ่นและประเภทที่ต้องการติดตาม') + '<div class="event-grid">' + Object.entries(LEVELS).map(([level]) => {
+    const label=levelName(level,route.sport);
     const types = Object.keys(TYPES).filter(type => data.matches.some(m => m.sport === route.sport && m.level === level && m.type === type));
     return types.length ? '<section class="event-choice"><h2>' + label + '</h2><div>' + types.map(type => '<a class="button" href="' + esc(link('sport',{sport:route.sport,level,type,tab,dedicated:true})) + '">' + TYPES[type] + ' →</a>').join('') + '</div></section>' : '';
   }).join('') + '</div><a class="button related-link" href="' + esc(link(route.page === 'sport' ? 'schedule' : route.page)) + '">← เปลี่ยนกีฬา</a>';
@@ -258,7 +259,7 @@ function knockoutPage(route) {
 
 function sportPage(route) {
   if (!route.dedicated) return eventPicker(route);
-  return '<a class="button back-link" href="' + esc(link('sport',{sport:route.sport,tab:route.tab})) + '">← เปลี่ยนรุ่น / ประเภท</a><div class="sport-heading ' + route.sport + '">' + sportIcon(route.sport) + '<div><p>' + SPORTS[route.sport] + '</p><h1>' + LEVELS[route.level] + ' · ' + TYPES[route.type] + '</h1></div></div>' +
+  return '<a class="button back-link" href="' + esc(link('sport',{sport:route.sport,tab:route.tab})) + '">← เปลี่ยนรุ่น / ประเภท</a><div class="sport-heading ' + route.sport + '">' + sportIcon(route.sport) + '<div><p>' + SPORTS[route.sport] + '</p><h1>' + levelName(route.level,route.sport) + ' · ' + TYPES[route.type] + '</h1></div></div>' +
     '<nav class="sport-tabs" aria-label="ข้อมูลรายการ">' + Object.entries({...sportTabs,teams:'ตารางคะแนน',knockout:'รอบรองฯ / ชิง'}).map(([tab,label]) => '<a href="' + esc(link('sport',{...route,tab,day:tab === 'results' ? '0' : '1',pageNumber:1})) + '"' + (tab === route.tab ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>' + {schedule,results,teams:teamPage,knockout:knockoutPage}[route.tab](route);
 }
 
@@ -300,7 +301,7 @@ function venues() {
       '">' + schoolName(name) + '</a></li>').join('') +
     '</ul></section><section class="group-card"><h2>สนามแข่งขัน</h2><ul class="venue-list">' +
     data.fields.map(field => '<li>' + badge(field.sport) + '<div><strong>' + esc(field.name) + '</strong><small>' +
-      esc(field.levels.split(',').map(level => LEVELS[level]).filter(Boolean).join(' · ')) + '</small></div></li>').join('') +
+      esc(field.levels.split(',').map(level => levelName(level,field.sport)).filter(Boolean).join(' · ')) + '</small></div></li>').join('') +
     '</ul></section></div>';
 }
 

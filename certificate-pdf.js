@@ -1,4 +1,4 @@
-import {SPORTS,LEVELS,TYPES} from './sports-data.js?v=20261203-kg-bye';
+import {SPORTS,LEVELS, levelName,TYPES} from './sports-data.js?v=20261203-volley-primary';
 const encoder=new TextEncoder();
 export function imagePdf(jpeg,width,height) {
  const parts=[],offsets=[0];let size=0;
@@ -19,7 +19,7 @@ export async function certificateCanvas(c) {
  line(c.settings.issuer,245,44,'#33516e',600);line('เกียรติบัตร',440,136,'#a67e28',700);line('มอบให้ไว้เพื่อแสดงว่า',548,42);
  line(c.name,710,82,'#123d72',700);line(c.schoolName,800,46,'#234264',500);
  line(c.kind==='award'?['','ได้รับรางวัลชนะเลิศ','ได้รับรางวัลรองชนะเลิศอันดับ 1','ได้รับรางวัลรองชนะเลิศอันดับ 2'][c.place]:'ได้เข้าร่วมการแข่งขัน',935,57,'#173e68',600);
- line(SPORTS[c.event.sport]+' · '+LEVELS[c.event.level]+TYPES[c.event.type],1025,54,'#173e68',600);
+ line(SPORTS[c.event.sport]+' · '+levelName(c.event.level,c.event.sport)+TYPES[c.event.type],1025,54,'#173e68',600);
  line(c.settings.tournament,1110,42);const date=new Date(c.settings.issueDate+'T12:00:00+07:00').toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Bangkok'});
  line('ให้ไว้ ณ วันที่ '+date,1190,38);x.strokeStyle='#667d93';x.lineWidth=2;x.beginPath();x.moveTo(940,1360);x.lineTo(1440,1360);x.stroke();
  line('('+c.settings.signer+')',1420,40);line(c.settings.position,1480,35);

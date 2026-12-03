@@ -1,15 +1,15 @@
-import {mountEntries} from './entries-ui.js?v=20261201-joint';
-import {organizerOverview} from './admin-overview.js?v=20261203-joint-and-logos';
-import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261203-joint-and-logos';
+import {mountEntries} from './entries-ui.js?v=20261203-volley-primary';
+import {organizerOverview} from './admin-overview.js?v=20261203-volley-primary';
+import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261203-volley-primary';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
-import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261203-joint-and-logos';
+import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261203-volley-primary';
 import {jointTeamFor} from './supabase/functions/naklang3-sports/team-numbering.js?v=20261201-joint';
-import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261203-joint-and-logos';
+import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261203-volley-primary';
 import {readSports, saveMatch, saveDraw, saveTeamNumbers, saveMiddleSchools, saveJointTeam, randomizeGroups} from './sports-api.js?v=20261202-manual';
 import {
-  SPORTS, LEVELS, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
+  SPORTS, LEVELS, levelName, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
   minutes, clock, ordered, fieldName, options, blank, usesSets, setResult,
-} from './sports-data.js?v=20261203-kg-bye';
+} from './sports-data.js?v=20261203-volley-primary';
 
 const byId = id => document.getElementById(id);
 const enrollment = mountEntries(byId('enrollment-view'));
@@ -72,7 +72,10 @@ function status(id, message, error = false) {
   }
 }
 
+const levelLabels=sport=>Object.fromEntries(Object.keys(LEVELS).map(level=>[level,levelName(level,sport)]));
+
 function render() {
+  levelFilter.innerHTML=options(levelLabels(sportFilter.value),levelFilter.value,'ทุกรุ่น');
   loginPanel.hidden = Boolean(key);
   workspace.hidden = !key;
   if (!key) {document.body.classList.remove('organizer-signed-in');return;}
@@ -185,7 +188,7 @@ function edit(match, resultsOnly = false) {
   if (scoreOnly) {
     byId('match-context-teams').innerHTML = '<div class="score-team home">'+schoolNameMarkup(match.home,data.schoolLogos)+'<small>ทีมที่ 1</small></div><span class="score-versus">พบ</span><div class="score-team away">'+schoolNameMarkup(match.away,data.schoolLogos)+'<small>ทีมที่ 2</small></div>';
     byId('match-context-details').textContent = [
-      SPORTS[match.sport], LEVELS[match.level] + TYPES[match.type], STAGES[match.stage],
+      SPORTS[match.sport], levelName(match.level,match.sport) + TYPES[match.type], STAGES[match.stage],
       DAYS[match.day] + ' ' + match.start + ' น.', fieldName(data.fields,match.field), match.id,
     ].join(' · ');
   }
@@ -196,7 +199,7 @@ function edit(match, resultsOnly = false) {
   byId('form-title').textContent = scoreOnly ? 'บันทึกผล' + ' ' + SPORTS[match.sport] : match ? 'แก้ไขคู่แข่งขัน' : 'เพิ่มคู่แข่งขัน';
   fields.day.innerHTML = options(DAYS, day);
   fields.sport.innerHTML = options(SPORTS, match?.sport || sportFilter.value || 'football');
-  fields.level.innerHTML = options(LEVELS, match?.level || 'upper');
+  fields.level.innerHTML = options(levelLabels(fields.sport.value), match?.level || 'upper');
   fields.type.innerHTML = options(TYPES, match?.type || 'boys');
   fields.start.value = match?.start || (day === 1 ? data.settings.minDay1 : data.settings.minOther);
   for (const field of ['home', 'away', 'homeScore', 'awayScore']) fields[field].value = match?.[field] ?? '';
@@ -219,7 +222,7 @@ function edit(match, resultsOnly = false) {
 function renderGroupPreview(){
   byId('group-preview').innerHTML=(data.groupPreview||[]).map(event=>{
     const [sport,level,type]=event.key.split(':');
-    const label=[SPORTS[sport],LEVELS[level],TYPES[type]].join(' · ');
+    const label=[SPORTS[sport],levelName(level,sport),TYPES[type]].join(' · ');
     return '<details><summary>'+esc(label)+'</summary><ul>'+event.groups.map(group=>
       '<li><strong>สาย '+esc(group[0].slot[0])+'</strong> · '+group.map(team=>esc(team.school)).join(' / ')+'</li>').join('')+'</ul></details>';
   }).join('');
@@ -227,6 +230,7 @@ function renderGroupPreview(){
 
 function syncMatchChoices(stage = fields.stage.value, field = fields.field.value) {
   const [sport, level, type, day, start] = ['sport', 'level', 'type', 'day', 'start'].map(name => fields[name].value);
+  fields.level.innerHTML=options(levelLabels(sport),level);
   const stages = level === 'middle' ? {league: STAGES.league,third: STAGES.third,final: STAGES.final} : Object.fromEntries(
     Object.entries(STAGES).filter(([id]) => id !== 'league'));
   fields.stage.innerHTML = options(stages, stage);
@@ -481,7 +485,7 @@ function updateScoreHint(tieWinner=fields.tieWinner.value) {
 
 function drawOptions() {
   return Object.fromEntries((data.draws || []).filter(draw => draw.level !== 'middle').map(draw => [
-    draw.key, SPORTS[draw.sport] + ' · ' + LEVELS[draw.level] + TYPES[draw.type],
+    draw.key, SPORTS[draw.sport] + ' · ' + levelName(draw.level,draw.sport) + TYPES[draw.type],
   ]));
 }
 
@@ -568,7 +572,7 @@ function renderJointTeam(){
   const catalog=data.events?.map(event=>({key:[event.sport,event.level,event.type].join(':')}))||data.draws;
   const events=Object.fromEntries(catalog.map(event=>{
     const [sport,level,type]=event.key.split(':');
-    return [event.key,[SPORTS[sport],LEVELS[level],TYPES[type]].filter(Boolean).join(' · ')];
+    return [event.key,[SPORTS[sport],levelName(level,sport),TYPES[type]].filter(Boolean).join(' · ')];
   }));
   fields.event.innerHTML=options(events,previous,'เลือกรายการแข่งขัน');
   const selected=fields.event.value;

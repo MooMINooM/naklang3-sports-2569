@@ -1,6 +1,6 @@
 import {entriesRequest} from './entries-api.js?v=20261130-registration';
-import {downloadCertificate,certificateCanvas} from './certificate-pdf.js?v=20261130-registration';
-import {SPORTS,LEVELS,TYPES,escapeHtml as esc,options} from './sports-data.js?v=20261203-kg-bye';
+import {downloadCertificate,certificateCanvas} from './certificate-pdf.js?v=20261203-volley-primary';
+import {SPORTS,LEVELS, levelName,TYPES,escapeHtml as esc,options} from './sports-data.js?v=20261203-volley-primary';
 const labels={draft:'แบบร่าง',submitted:'รอตรวจ',approved:'อนุมัติแล้ว',rejected:'ส่งกลับแก้ไข'};
 const grades={kg:['อ.1','อ.2','อ.3'],lower:['ป.1','ป.2','ป.3'],upper:['ป.4','ป.5','ป.6'],middle:['ม.1','ม.2','ม.3']};
 export function parseAthleteLines(text){return text.split(/\r?\n/).filter(s=>s.trim()).map(line=>{const [first,last,grade,shirt,...extra]=line.split(line.includes('\t')?'\t':',').map(s=>s.trim());if(!first||!last||extra.length)throw Error('แต่ละบรรทัดใช้ ชื่อ,นามสกุล,ชั้น,เลขเสื้อ (ไม่ใส่คำนำหน้า)');return {first,last,grade,shirt};});}
@@ -47,7 +47,7 @@ export function parseRosterCsv(input){
 export function mountEntries(root){
  let athleteEdit='',applicationEdit='',csvRows=[];
  let data,key='',mode='registrations',busy=false,page=1,selected=new Set(),editing=null,filter={school:'',event:'',status:'',query:''},message='',failed=false,issuedCode='';
- const title=e=>SPORTS[e.sport]+' · '+LEVELS[e.level]+TYPES[e.type];
+ const title=e=>SPORTS[e.sport]+' · '+levelName(e.level,e.sport)+TYPES[e.type];
  const admin=()=>data?.role==='admin';
  const note=(text,error=false)=>{message=text;failed=error;const n=root.querySelector('[data-status]');if(n){n.textContent=text;n.dataset.error=String(error);}};
  function events(number){return data.events.filter(e=>e.level!=='middle'||data.middleSchoolNumbers.includes(String(number)));}

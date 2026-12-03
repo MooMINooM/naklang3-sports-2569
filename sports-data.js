@@ -1,5 +1,6 @@
 export const SPORTS = {football: 'ฟุตบอล', volleyball: 'วอลเลย์บอล', takraw: 'ตะกร้อ', petanque: 'เปตอง'};
 export const LEVELS = {kg: 'อนุบาล', lower: 'ประถมต้น', upper: 'ประถมปลาย', middle: 'มัธยมต้น'};
+export const levelName = (level, sport) => sport === 'volleyball' && level === 'upper' ? 'ประถม' : LEVELS[level];
 export const TYPES = {boys: 'ชาย', girls: 'หญิง'};
 export const STAGES = {group: 'รอบแบ่งกลุ่ม', league: 'พบกันหมด', quarter: 'รอบ 8 ทีม', semi: 'รอบรองชนะเลิศ', third: 'ชิงอันดับ 3', final: 'ชิงชนะเลิศ'};
 export const DAYS = {1: 'วันที่ 1', 2: 'วันที่ 2', 3: 'วันที่ 3', 4: 'วันที่ 4'};
