@@ -1,7 +1,7 @@
 import {rosterOverview} from './roster-overview.js?v=20261203-roster-overview';
-import {mountCertificateDesigner} from './certificate-designer.js?v=20261203-roster-certs';
+import {mountCertificateDesigner} from './certificate-designer.js?v=20261203-certificate-wording';
 import {entriesRequest} from './entries-api.js?v=20261130-registration';
-import {downloadCertificate,certificateCanvas} from './certificate-pdf.js?v=20261203-roster-certs';
+import {downloadCertificate,certificateCanvas} from './certificate-pdf.js?v=20261203-certificate-wording';
 import {SPORTS,LEVELS, levelName,TYPES,escapeHtml as esc,options} from './sports-data.js?v=20261203-primary-petanque';
 const labels={draft:'แบบร่าง',submitted:'รอตรวจ',approved:'อนุมัติแล้ว',rejected:'ส่งกลับแก้ไข'};
 const grades={kg:['อ.1','อ.2','อ.3'],lower:['ป.1','ป.2','ป.3'],upper:['ป.4','ป.5','ป.6'],middle:['ม.1','ม.2','ม.3']};

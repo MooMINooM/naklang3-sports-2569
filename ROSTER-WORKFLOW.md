@@ -6,7 +6,7 @@ Maximum roster per team/event/gender: kindergarten football 10; other football 1
 
 Organizer confirms a complete team roster to lock submissions. Reopening requires a reason and revoking existing team certificates first. Roster confirmation and event release actions are audited. Existing school access codes remain unchanged.
 
-Organizer uploads a background and adjusts seven text fields with a live preview. The background should already contain the fixed headings and approved signatures. Templates are snapshotted once and shared by issued certificates, rather than copied per athlete.
+Organizer uploads a background and adjusts all certificate text fields with a live preview. Use an image without text: the system adds the issuer, introductory sentence, athlete, school, award, event, tournament, sportsmanship message, date and signatory. An approved signature image may already be included in the background. Templates are snapshotted once and shared by issued certificates, rather than copied per athlete.
 
 After every match of an event has a real result, the organizer releases that event. Every confirmed athlete receives one certificate: champion, first/second/third runner-up for places 1–4, otherwise participant. Releasing again is idempotent; changed results require reissuing, and old certificates fail verification. Download supports individual PDF and a combined PDF of that school's selected event. Updating the template does not alter previously issued certificates.
 

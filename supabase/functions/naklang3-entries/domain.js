@@ -1,6 +1,7 @@
+import {certificateIssuer,certificateTournament} from './certificate-wording.js';
 import {sportTeamNumbers} from '../naklang3-sports/team-numbering.js';
 import {competition_,numberedRoster_} from '../naklang3-sports/rules.js';
-export const defaults={registrationOpen:true,tournament:'การแข่งขันกีฬานักเรียน เครือข่ายนากลาง 3 ประจำปีการศึกษา 2569',issuer:'ศูนย์เครือข่ายคุณภาพการศึกษานากลาง 3',issueDate:'',signer:'',position:''};
+export const defaults={registrationOpen:true,tournament:certificateTournament,issuer:certificateIssuer,issueDate:'',signer:'',position:''};
 export function initialize(value={}) {return {registrations:[],certificates:[],access:{},...value,settings:{...defaults,...value.settings}};}
 export const eventKey=e=>[e.sport,e.level,e.type].join(':');
 export const nameKey=(first,last)=>(first+' '+last).normalize('NFC').replace(/\s+/g,'').toLocaleLowerCase('th');

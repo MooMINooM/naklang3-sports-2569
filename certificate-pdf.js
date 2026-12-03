@@ -1,3 +1,5 @@
+import {templateFields} from './supabase/functions/naklang3-entries/template-fields.js?v=20261203-certificate-wording';
+import {certificateIssuer,certificateTournament,certificateIntro,certificateWish} from './supabase/functions/naklang3-entries/certificate-wording.js?v=20261203-certificate-wording';
 import {SPORTS,LEVELS, levelName,TYPES} from './sports-data.js?v=20261203-primary-petanque';
 const encoder=new TextEncoder();
 export function imagesPdf(images) {
@@ -15,28 +17,25 @@ export function imagesPdf(images) {
 export const imagePdf=(jpeg,width,height)=>imagesPdf([{jpeg,width,height}]);
 export const awardText=place=>({1:'ชนะเลิศ',2:'รองชนะเลิศอันดับที่ 1',3:'รองชนะเลิศอันดับที่ 2',4:'รองชนะเลิศอันดับที่ 3'}[place]||'เข้าร่วมการแข่งขัน');
 async function loadBackground(src){if(!/^data:image\/(jpeg|png|webp);base64,/.test(src))throw Error('รูปพื้นหลังไม่ถูกต้อง');const img=new Image();img.src=src;await img.decode();return img;}
+export function certificateLines(c){
+ const settings=c.settings||{},school=String(c.schoolName||''),award=c.award||awardText(c.place);
+ const date=settings.issueDate?new Date(settings.issueDate+'T12:00:00+07:00').toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Bangkok'}):'.........................................................';
+ const tournament=settings.tournament||certificateTournament;
+ return {issuer:settings.issuer||certificateIssuer,intro:certificateIntro,name:c.name||'..................................................................',schoolName:'นักเรียน'+(school.startsWith('โรงเรียน')?'':'โรงเรียน')+school,
+  award:[1,2,3,4].includes(c.place)?'ได้รับรางวัล'+award:'ได้เข้าร่วมการแข่งขัน',
+  event:'การแข่งขันกีฬา'+SPORTS[c.event.sport]+' ระดับ'+levelName(c.event.level,c.event.sport)+' '+TYPES[c.event.type],
+  tournament:tournament.startsWith('ใน')?tournament:'ใน'+tournament,wish:certificateWish,date:'ให้ไว้ ณ วันที่ '+date,
+  signature:'..................................',signer:'('+(settings.signer||'ชื่อผู้ลงนาม')+')',position:settings.position||'ตำแหน่งผู้ลงนาม',
+  serial:'เลขที่ '+c.serial,code:'รหัสตรวจสอบ '+c.code};
+}
 export async function certificateCanvas(c) {
  await document.fonts.load('600 40px "Noto Sans Thai"');await document.fonts.ready;
  const canvas=document.createElement('canvas');canvas.width=2380;canvas.height=1684;const x=canvas.getContext('2d');
  x.fillStyle='#fff';x.fillRect(0,0,2380,1684);
- if(c.template?.background){
-  const img=await loadBackground(c.template.background);x.drawImage(img,0,0,2380,1684);
-  const date=c.settings.issueDate?new Date(c.settings.issueDate+'T12:00:00+07:00').toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Bangkok'}):'';
-  const values={name:c.name,schoolName:c.schoolName,award:c.award||awardText(c.place),event:SPORTS[c.event.sport]+' '+levelName(c.event.level,c.event.sport)+' '+TYPES[c.event.type],date:date?'ให้ไว้ ณ วันที่ '+date:'',serial:'เลขที่ '+c.serial,code:'รหัสตรวจสอบ '+c.code};
-  for(const [key,f] of Object.entries(c.template.fields)){let size=f.size*23.8;const text=values[key]||'';while(size>14){x.font='600 '+size+'px "Noto Sans Thai",sans-serif';if(x.measureText(text).width<=f.width*23.8)break;size--;}x.fillStyle=f.color;x.textAlign='center';x.fillText(text,f.x*23.8,f.y*16.84);}
-  return canvas;
- }
- x.strokeStyle='#173d6c';x.lineWidth=16;x.strokeRect(55,55,2270,1574);x.strokeStyle='#ba9444';x.lineWidth=4;x.strokeRect(82,82,2216,1520);x.strokeRect(99,99,2182,1486);
- const line=(text,y,size=44,color='#234264',weight=400,max=2050)=>{while(size>18){x.font=weight+' '+size+'px "Noto Sans Thai",sans-serif';if(x.measureText(text).width<=max)break;size--;}x.fillStyle=color;x.textAlign='center';x.fillText(text,1190,y);};
- line(c.settings.issuer,245,44,'#33516e',600);line('เกียรติบัตร',440,136,'#a67e28',700);line('มอบให้ไว้เพื่อแสดงว่า',548,42);
- line(c.name,710,82,'#123d72',700);line(c.schoolName,800,46,'#234264',500);
- line(c.award||awardText(c.place),935,57,'#173e68',600);
- line(SPORTS[c.event.sport]+' · '+levelName(c.event.level,c.event.sport)+TYPES[c.event.type],1025,54,'#173e68',600);
- line(c.settings.tournament,1110,42);const date=new Date(c.settings.issueDate+'T12:00:00+07:00').toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Bangkok'});
- line('ให้ไว้ ณ วันที่ '+date,1190,38);x.strokeStyle='#667d93';x.lineWidth=2;x.beginPath();x.moveTo(940,1360);x.lineTo(1440,1360);x.stroke();
- line('('+c.settings.signer+')',1420,40);line(c.settings.position,1480,35);
- x.textAlign='left';x.fillStyle='#546b82';x.font='26px "Noto Sans Thai",sans-serif';x.fillText('เลขที่ '+c.serial,140,1535);x.textAlign='right';x.fillText('รหัสตรวจสอบ '+c.code,2240,1535);
- line('ตรวจสอบเกียรติบัตร: moominoom.github.io/naklang3-sports-2569/certificates.html',1576,22,'#65788a');
+ if(c.template?.background){const img=await loadBackground(c.template.background);x.drawImage(img,0,0,2380,1684);}
+ else {x.strokeStyle='#173d6c';x.lineWidth=16;x.strokeRect(55,55,2270,1574);x.strokeStyle='#ba9444';x.lineWidth=4;x.strokeRect(82,82,2216,1520);}
+ const values=certificateLines(c),fields={...templateFields,...c.template?.fields};
+ for(const [key,f] of Object.entries(fields)){let size=f.size*23.8;const text=values[key]||'';while(size>14){x.font='600 '+size+'px "Noto Sans Thai",sans-serif';if(x.measureText(text).width<=f.width*23.8)break;size--;}x.fillStyle=f.color;x.textAlign='center';x.fillText(text,f.x*23.8,f.y*16.84);}
  return canvas;
 }
 export async function downloadCertificate(c){const canvas=await certificateCanvas(c),data=atob(canvas.toDataURL('image/jpeg',.96).split(',')[1]);const bytes=Uint8Array.from(data,char=>char.charCodeAt(0));const blob=new Blob([imagePdf(bytes,canvas.width,canvas.height)],{type:'application/pdf'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=c.serial.replaceAll('/','-')+'-'+c.name.replace(/[\\/:*?"<>|]/g,'')+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
