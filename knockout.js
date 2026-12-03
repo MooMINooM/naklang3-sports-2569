@@ -52,7 +52,8 @@ export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc
       (pendingTie ? '<p class="knockout-pending">รอกรรมการตัดสินอันดับที่สถิติเท่ากัน</p>' : '') +
       '<div class="knockout-grid' + (visibleStages?.length === 1 ? ' single-round' : '') + '">' + Object.entries(stages).filter(([stage]) => (stage!=='quarter'||quarterFormat)&&(!visibleStages || visibleStages.includes(stage))).map(([stage, title]) => {
         const rows = games.filter(match => match.stage === stage);
-        const bye=quarterFormat&&stage==='quarter'?'<article class="knockout-match"><div class="knockout-teams"><strong>'+schoolName(games.find(match=>['FKB-08','FKG-07'].includes(match.id))?.home||(event.type==='girls'?'อันดับ 1 สาย A':'อันดับ 1 สาย C'))+'</strong><span class="knockout-score">ชนะบาย</span></div></article>':'';
+        const byeTeam=games.find(match=>['FKB-08','FKG-07'].includes(match.id))?.home;
+        const bye=quarterFormat&&stage==='quarter'&&byeTeam?'<article class="knockout-match"><div class="knockout-teams"><strong>'+schoolName(byeTeam)+'</strong><span class="knockout-score">ชนะบาย</span></div></article>':'';
         return '<section class="knockout-round"><h3>' + title + '</h3>' +
           (rows.length ? rows.map(card).join('')+bye : '<p class="empty">ยังไม่มีคู่ที่เผยแพร่</p>') + '</section>';
       }).join('') + '</div></section>';

@@ -247,8 +247,9 @@ function competition_(matches,roster,canEdit){
        const order=String(draw.tieOrder||'').split(',');
        const rows=[...table.values()].sort((a,b)=>compareRank_(a,b,false));
        if(rows.length<Number(rank[1]))return '';
-       if(rows.length>1&&compareRank_(rows[0],rows[1],false)===0){
-         if(!rows.every(row=>order.includes(slotOf_(row.name))))return '';
+       const tiedRows=rows.filter(row=>compareRank_(row,rows[Number(rank[1])-1],false)===0);
+       if(tiedRows.length>1){
+         if(!tiedRows.every(row=>order.includes(slotOf_(row.name))))return '';
          rows.sort((a,b)=>compareRank_(a,b,false)||order.indexOf(slotOf_(a.name))-order.indexOf(slotOf_(b.name)));
        }
        return named(rows[Number(rank[1])-1].name);
