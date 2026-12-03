@@ -110,7 +110,7 @@ function scoreMatch_(m,input,prior){
 const FIELD_COLUMNS=['id','name','sport','levels','type'];
 
 
-const ROSTER_SLOTS=['A1','A2','A3','A4','B1','B2','B3','C1','C2','C3','D1','D2','1','2','3','4'];
+const ROSTER_SLOTS=['A1','A2','A3','A4','B1','B2','B3','C1','C2','C3','D1','D2','D3','1','2','3','4'];
 const ROSTER_COLUMNS=['event',...ROSTER_SLOTS,'tieOrder'];
 const TEAM_COLUMNS=['number','school'];
 const TEAM_LOGO_COLUMNS=[...TEAM_COLUMNS,'logoUrl'];

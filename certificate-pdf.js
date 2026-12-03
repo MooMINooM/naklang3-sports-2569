@@ -1,4 +1,4 @@
-import {SPORTS,LEVELS, levelName,TYPES} from './sports-data.js?v=20261203-unscheduled';
+import {SPORTS,LEVELS, levelName,TYPES} from './sports-data.js?v=20261203-primary-takraw';
 const encoder=new TextEncoder();
 export function imagePdf(jpeg,width,height) {
  const parts=[],offsets=[0];let size=0;

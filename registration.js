@@ -1,4 +1,4 @@
-import {mountEntries} from './entries-ui.js?v=20261203-unscheduled';
+import {mountEntries} from './entries-ui.js?v=20261203-primary-takraw';
 import {entriesRequest} from './entries-api.js?v=20261130-registration';
 const app=mountEntries(document.getElementById('school-entries')),login=document.getElementById('school-login-form'),message=document.getElementById('school-login-status');let credential='',view='registrations';
 async function enter(key){message.textContent='กำลังตรวจรหัส…';try{const data=await entriesRequest('read',{key});credential=key;document.getElementById('school-session-name').textContent=data.schoolName||'ผู้จัดการแข่งขัน';document.getElementById('school-login').hidden=true;document.getElementById('school-workspace').hidden=false;await app.open(view,credential);message.textContent='';}catch(e){message.textContent=e.message;}}

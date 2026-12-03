@@ -1,15 +1,15 @@
-import {mountEntries} from './entries-ui.js?v=20261203-unscheduled';
-import {organizerOverview} from './admin-overview.js?v=20261203-unscheduled';
-import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261203-unscheduled';
+import {mountEntries} from './entries-ui.js?v=20261203-primary-takraw';
+import {organizerOverview} from './admin-overview.js?v=20261203-primary-takraw';
+import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261203-primary-takraw';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
-import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261203-unscheduled';
+import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261203-primary-takraw';
 import {jointTeamFor} from './supabase/functions/naklang3-sports/team-numbering.js?v=20261201-joint';
-import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261203-unscheduled';
+import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261203-primary-takraw';
 import {readSports, saveMatch, saveDraw, saveTeamNumbers, saveMiddleSchools, saveJointTeam, randomizeGroups} from './sports-api.js?v=20261202-manual';
 import {
   SPORTS, LEVELS, levelName,scheduled,scheduleText, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
   minutes, clock, ordered, fieldName, options, blank, usesSets, setResult,
-} from './sports-data.js?v=20261203-unscheduled';
+} from './sports-data.js?v=20261203-primary-takraw';
 
 const byId = id => document.getElementById(id);
 const enrollment = mountEntries(byId('enrollment-view'));

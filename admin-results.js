@@ -1,5 +1,5 @@
-import {schoolNameMarkup} from './school-label.js?v=20261203-unscheduled';
-import {SPORTS,LEVELS, levelName,scheduled,scheduleText,TYPES,STAGES,DAYS,escapeHtml as esc,hasScore,usesSets,setResult,ordered,clock,minutes,duration,fieldName} from './sports-data.js?v=20261203-unscheduled';
+import {schoolNameMarkup} from './school-label.js?v=20261203-primary-takraw';
+import {SPORTS,LEVELS, levelName,scheduled,scheduleText,TYPES,STAGES,DAYS,escapeHtml as esc,hasScore,usesSets,setResult,ordered,clock,minutes,duration,fieldName} from './sports-data.js?v=20261203-primary-takraw';
 
 export function resultState(match) {
   return hasScore(match) ? 'completed' : match.ready === false ? 'waiting' : 'pending';
