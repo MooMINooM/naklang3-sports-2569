@@ -48,12 +48,13 @@ export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc
           '</button><button type="button" data-edit="' + esc(match.id) + '">แก้ไขคิว</button></div>' : '') + '</article>';
     }
     return '<section class="knockout-event"><h2>' + esc(SPORTS[event.sport] + ' · ' + LEVELS[event.level] + TYPES[event.type]) +
-      '</h2><p class="knockout-rule">' + (quarterFormat?'7 ทีม · สาย A–C จัดอันดับ 1–2 · โนนไหมเป็น D1 ชนะบาย · C1 ชนะบายเข้ารอบรองฯ · แข่งจริง 10 แมตช์':'แชมป์สาย A, B, C และรองแชมป์สายผลงานดีที่สุดเข้ารอบ 4 ทีม') + '</p>' +
+      '</h2>' + (quarterFormat?'':'<p class="knockout-rule">แชมป์สาย A, B, C และรองแชมป์สายผลงานดีที่สุดเข้ารอบ 4 ทีม</p>') +
       (pendingTie ? '<p class="knockout-pending">รอกรรมการตัดสินอันดับที่สถิติเท่ากัน</p>' : '') +
       '<div class="knockout-grid' + (visibleStages?.length === 1 ? ' single-round' : '') + '">' + Object.entries(stages).filter(([stage]) => (stage!=='quarter'||quarterFormat)&&(!visibleStages || visibleStages.includes(stage))).map(([stage, title]) => {
         const rows = games.filter(match => match.stage === stage);
+        const bye=quarterFormat&&stage==='quarter'?'<article class="knockout-match"><div class="knockout-teams"><strong>'+schoolName(games.find(match=>match.id==='FKB-08')?.home||'อันดับ 1 สาย C')+'</strong><span class="knockout-score">ชนะบาย</span></div></article>':'';
         return '<section class="knockout-round"><h3>' + title + '</h3>' +
-          (rows.length ? rows.map(card).join('') : '<p class="empty">ยังไม่มีคู่ที่เผยแพร่</p>') + '</section>';
+          (rows.length ? rows.map(card).join('')+bye : '<p class="empty">ยังไม่มีคู่ที่เผยแพร่</p>') + '</section>';
       }).join('') + '</div></section>';
   }).join('');
 }

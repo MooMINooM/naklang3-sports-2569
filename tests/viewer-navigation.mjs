@@ -35,3 +35,8 @@ const bracket=knockoutMarkup(stages,[],{visibleStages:['third']});
 assert(bracket.includes('K1'));assert(!bracket.includes('K0'));assert(!bracket.includes('K2'));
 assert(run("pageSlice(Array(20).fill(1),{page:'results',pageNumber:999},rows=>String(rows.length))").includes('หน้า 4 / 4'));
 console.log('PASS: deep links, explicit day selection, bounded pagination, set details, combined schools, one group, mobile statistics, round selection');
+
+sandbox.fixtureData={matches:[{...base,id:'FKB-01',sport:'football',level:'kg',group:'A',home:'โนนม่วง',away:'โนนสวรรค์'},{...base,id:'FKB-06',sport:'football',level:'kg',stage:'quarter',group:'',home:'อันดับ 2 สาย C',away:'โนนไหม'}],fields:[],schools:[],schoolLogos:{}};
+run('data=fixtureData');
+const byeHtml=run("teamPage({page:'sport',sport:'football',level:'kg',type:'boys',dedicated:true,group:'D',tab:'teams'})");
+assert(byeHtml.includes('สาย D'));assert(byeHtml.includes('โนนไหม'));assert(byeHtml.includes('ชนะบาย'));assert(!byeHtml.includes('ไม่มี D2'));assert(!byeHtml.includes('C1 ผ่าน'));

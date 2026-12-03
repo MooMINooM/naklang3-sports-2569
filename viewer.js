@@ -1,7 +1,7 @@
 import {matchReport, scheduleCsv} from './competition-report.js?v=20261130-workflow';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, handleSchoolLogoError} from './school-label.js?v=20261130-logos';
-import {knockoutMarkup} from './knockout.js?v=20261203-kg-bye';
+import {knockoutMarkup} from './knockout.js?v=20261203-bye-slots';
 import {readSports} from './sports-api.js?v=20261123-random-draw';
 import {
   SPORTS, LEVELS, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
@@ -236,11 +236,12 @@ function results(route) {
 function teamPage(route) {
   if (!route.dedicated) return eventPicker(route);
   const matches = filtered(route);
-  const groups = [...new Set(matches.filter(m => ['group','league'].includes(m.stage)).map(m => m.group || 'league'))].sort();
+  const byeTeam=matches.find(m=>m.id==='FKB-06'&&m.stage==='quarter')?.away;
+  const groups = [...new Set([...matches.filter(m => ['group','league'].includes(m.stage)).map(m => m.group || 'league'),...(byeTeam?['D']:[])])].sort();
   const group = groups.includes(route.group) ? route.group : groups[0];
   const nav = groups.length > 1 ? '<nav class="group-tabs" aria-label="เลือกสาย">' + groups.map(g => '<a class="pill" href="' + esc(link(route.page,{...route,group:g})) + '"' + (g === group ? ' aria-current="page"' : '') + '>สาย ' + esc(g) + '</a>').join('') + '</nav>' : '';
-  const bye=matches.some(m=>m.stage==='quarter')?'<section class="panel"><h2>สาย D</h2><p>'+schoolName(matches.find(m=>m.stage==='quarter'&&m.id==='FKB-06')?.away||'โรงเรียนบ้านโนนไหมโนนศิลา')+' · ชนะบายเป็น D1 ไม่มี D2</p><p>C1 ผ่านเข้ารอบรองชนะเลิศโดยชนะบาย</p></section>':'';
-  return bye + nav + groupCards(matches.filter(m => (m.group || 'league') === group && ['group','league'].includes(m.stage)),route.sport) + qualifiers(route);
+  const cards=group==='D'&&byeTeam?'<div class="group-grid standings-groups"><section class="group-card football"><h3>'+esc(LEVELS[route.level]+TYPES[route.type]+' · สาย D')+'</h3><ul class="team-list"><li>'+schoolName(byeTeam)+' <span class="pill">ชนะบาย</span></li></ul></section></div>':groupCards(matches.filter(m => (m.group || 'league') === group && ['group','league'].includes(m.stage)),route.sport);
+  return nav + cards + qualifiers(route);
 }
 
 function knockoutPage(route) {
