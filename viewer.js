@@ -1,12 +1,12 @@
-import {matchReport, scheduleCsv} from './competition-report.js?v=20261203-primary-takraw';
+import {matchReport, scheduleCsv} from './competition-report.js?v=20261203-primary-petanque';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
-import {schoolNameMarkup, handleSchoolLogoError, splitSchoolNames} from './school-label.js?v=20261203-primary-takraw';
-import {knockoutMarkup} from './knockout.js?v=20261203-primary-takraw';
+import {schoolNameMarkup, handleSchoolLogoError, splitSchoolNames} from './school-label.js?v=20261203-primary-petanque';
+import {knockoutMarkup} from './knockout.js?v=20261203-primary-petanque';
 import {readSports} from './sports-api.js?v=20261123-random-draw';
 import {
   SPORTS, LEVELS, levelName, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
   minutes, clock, ordered, fieldName, standings, usesSets,
-} from './sports-data.js?v=20261203-primary-takraw';
+} from './sports-data.js?v=20261203-primary-petanque';
 
 const content = document.getElementById('competition-content');
 const search = document.getElementById('team-search');

@@ -1,5 +1,5 @@
-import {SPORTS,LEVELS, levelName,scheduled,scheduleText,TYPES,STAGES,DAYS,escapeHtml as esc,hasScore,clock,minutes,duration,fieldName,ordered,usesSets} from './sports-data.js?v=20261203-primary-takraw';
-import {schoolNameMarkup} from './school-label.js?v=20261203-primary-takraw';
+import {SPORTS,LEVELS, levelName,scheduled,scheduleText,TYPES,STAGES,DAYS,escapeHtml as esc,hasScore,clock,minutes,duration,fieldName,ordered,usesSets} from './sports-data.js?v=20261203-primary-petanque';
+import {schoolNameMarkup} from './school-label.js?v=20261203-primary-petanque';
 
 export function matchReport(matches, fields, {logos={},admin=false}={}) {
   if (!matches.length) return '<div class="empty">ยังไม่มีคู่แข่งขันตามที่เลือก</div>';

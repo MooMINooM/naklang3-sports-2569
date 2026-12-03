@@ -1,15 +1,15 @@
-import {mountEntries} from './entries-ui.js?v=20261203-primary-takraw';
-import {organizerOverview} from './admin-overview.js?v=20261203-primary-takraw';
-import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261203-primary-takraw';
+import {mountEntries} from './entries-ui.js?v=20261203-primary-petanque';
+import {organizerOverview} from './admin-overview.js?v=20261203-primary-petanque';
+import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261203-primary-petanque';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
-import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261203-primary-takraw';
+import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261203-primary-petanque';
 import {jointTeamFor} from './supabase/functions/naklang3-sports/team-numbering.js?v=20261201-joint';
-import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261203-primary-takraw';
+import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261203-primary-petanque';
 import {readSports, saveMatch, saveDraw, saveTeamNumbers, saveMiddleSchools, saveJointTeam, randomizeGroups} from './sports-api.js?v=20261202-manual';
 import {
   SPORTS, LEVELS, levelName,scheduled,scheduleText, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
   minutes, clock, ordered, fieldName, options, blank, usesSets, setResult,
-} from './sports-data.js?v=20261203-primary-takraw';
+} from './sports-data.js?v=20261203-primary-petanque';
 
 const byId = id => document.getElementById(id);
 const enrollment = mountEntries(byId('enrollment-view'));

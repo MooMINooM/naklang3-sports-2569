@@ -1,5 +1,5 @@
 import {entriesRequest} from './entries-api.js?v=20261130-registration';
-import {SPORTS,LEVELS, levelName,TYPES,escapeHtml as esc} from './sports-data.js?v=20261203-primary-takraw';
+import {SPORTS,LEVELS, levelName,TYPES,escapeHtml as esc} from './sports-data.js?v=20261203-primary-petanque';
 const f=document.getElementById('verify-form'),result=document.getElementById('verify-result');f.addEventListener('submit',async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;result.textContent='กำลังตรวจสอบ…';try{const c=await entriesRequest('verify',{code:f.elements.code.value.trim()});result.innerHTML=c?'<section class="verification '+(c.valid?'valid':'revoked')+'"><h2>'+(c.valid?'เกียรติบัตรนี้ออกโดยระบบ':'เกียรติบัตรนี้ถูกเพิกถอนแล้ว')+'</h2><p>'+esc(c.serial)+'</p><strong>'+esc(c.name)+'</strong><p>'+esc(c.schoolName)+'</p><p>'+esc(SPORTS[c.event.sport]+' · '+levelName(c.event.level,c.event.sport)+TYPES[c.event.type])+'</p><p>'+(c.kind==='award'?'รางวัลอันดับ '+c.place:'ผู้เข้าร่วมการแข่งขัน')+'</p></section>':'<p class="entry-review-note">ไม่พบรหัสนี้ในระบบ กรุณาตรวจรหัสอีกครั้ง</p>';}catch(error){result.textContent=error.message;}finally{b.disabled=false;}});
 
 const initialCode=new URLSearchParams(location.search).get('code');if(initialCode){f.elements.code.value=initialCode.slice(0,80);f.requestSubmit();}

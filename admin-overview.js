@@ -1,5 +1,5 @@
-import {SPORTS,LEVELS, levelName,scheduled,scheduleText,TYPES,DAYS,escapeHtml as esc,hasScore,ordered,fieldName} from './sports-data.js?v=20261203-primary-takraw';
-import {schoolNameMarkup} from './school-label.js?v=20261203-primary-takraw';
+import {SPORTS,LEVELS, levelName,scheduled,scheduleText,TYPES,DAYS,escapeHtml as esc,hasScore,ordered,fieldName} from './sports-data.js?v=20261203-primary-petanque';
+import {schoolNameMarkup} from './school-label.js?v=20261203-primary-petanque';
 
 export function organizerOverview(data) {
   const games=data.matches,done=games.filter(hasScore),ready=ordered(games.filter(m=>!hasScore(m)&&m.ready!==false));
