@@ -1,6 +1,6 @@
-import {SPORTS, LEVELS, TYPES, DAYS, escapeHtml as esc, hasScore, ordered, fieldName, usesSets} from './sports-data.js?v=20261123-supabase';
+import {SPORTS, LEVELS, TYPES, DAYS, escapeHtml as esc, hasScore, ordered, fieldName, usesSets} from './sports-data.js?v=20261203-kg-bye';
 
-const stages = {semi: 'รอบรองชนะเลิศ · 4 ทีม', final: 'ชิงชนะเลิศ', third: 'ชิงอันดับ 3'};
+const stages = {quarter: 'รอบ 8 ทีม', semi: 'รอบรองชนะเลิศ · 4 ทีม', final: 'ชิงชนะเลิศ', third: 'ชิงอันดับ 3'};
 
 export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc, qualifiers = [], visibleStages = null} = {}) {
   const events = new Map();
@@ -12,6 +12,7 @@ export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc
   if (!events.size) return '<p class="empty">รายการนี้ใช้รอบพบกันหมด หรือยังไม่มีคู่รอบ 4 ทีมที่เผยแพร่</p>';
   return [...events.values()].map(games => {
     const event = games[0];
+    const quarterFormat=games.some(match=>match.stage==='quarter');
     const semi = games.filter(match => match.stage === 'semi');
     const pendingTie = qualifiers.some(row => row.sport === event.sport && row.level === event.level &&
       row.type === event.type && row.pendingTie);
@@ -47,9 +48,9 @@ export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc
           '</button><button type="button" data-edit="' + esc(match.id) + '">แก้ไขคิว</button></div>' : '') + '</article>';
     }
     return '<section class="knockout-event"><h2>' + esc(SPORTS[event.sport] + ' · ' + LEVELS[event.level] + TYPES[event.type]) +
-      '</h2><p class="knockout-rule">แชมป์สาย A, B, C และรองแชมป์สายผลงานดีที่สุดเข้ารอบ 4 ทีม</p>' +
+      '</h2><p class="knockout-rule">' + (quarterFormat?'7 ทีม · สาย A–C จัดอันดับ 1–2 · โนนไหมเป็น D1 ชนะบาย · C1 ชนะบายเข้ารอบรองฯ · แข่งจริง 10 แมตช์':'แชมป์สาย A, B, C และรองแชมป์สายผลงานดีที่สุดเข้ารอบ 4 ทีม') + '</p>' +
       (pendingTie ? '<p class="knockout-pending">รอกรรมการตัดสินอันดับที่สถิติเท่ากัน</p>' : '') +
-      '<div class="knockout-grid' + (visibleStages?.length === 1 ? ' single-round' : '') + '">' + Object.entries(stages).filter(([stage]) => !visibleStages || visibleStages.includes(stage)).map(([stage, title]) => {
+      '<div class="knockout-grid' + (visibleStages?.length === 1 ? ' single-round' : '') + '">' + Object.entries(stages).filter(([stage]) => (stage!=='quarter'||quarterFormat)&&(!visibleStages || visibleStages.includes(stage))).map(([stage, title]) => {
         const rows = games.filter(match => match.stage === stage);
         return '<section class="knockout-round"><h3>' + title + '</h3>' +
           (rows.length ? rows.map(card).join('') : '<p class="empty">ยังไม่มีคู่ที่เผยแพร่</p>') + '</section>';

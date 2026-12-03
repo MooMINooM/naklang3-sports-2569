@@ -1,4 +1,4 @@
-import {SPORTS,LEVELS,TYPES} from './sports-data.js?v=20261123-supabase';
+import {SPORTS,LEVELS,TYPES} from './sports-data.js?v=20261203-kg-bye';
 const encoder=new TextEncoder();
 export function imagePdf(jpeg,width,height) {
  const parts=[],offsets=[0];let size=0;

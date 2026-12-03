@@ -19,7 +19,7 @@ export function scheduleParticipants(matches, draw, config) {
     const schools = name => lookup?.get(name) || (Object.values(config.teamNumbers).includes(name) ? [name] : []);
     if (row?.ready) return [...schools(row.home), ...schools(row.away)];
     if (eventKey_(other) === key) return [];
-    return Object.entries(draw.get(key) || {}).filter(([slot]) => /^(?:[ABC][1-4]|[1-4])$/.test(slot)).flatMap(([, name]) => schools(name));
+    return Object.entries(draw.get(key) || {}).filter(([slot]) => /^(?:[ABCD][1-4]|[1-4])$/.test(slot)).flatMap(([, name]) => schools(name));
   };
 }
 

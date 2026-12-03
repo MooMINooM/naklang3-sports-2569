@@ -4,12 +4,12 @@ import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261130-logos';
 import {jointTeamFor} from './supabase/functions/naklang3-sports/team-numbering.js?v=20261201-joint';
-import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261124-results-ui';
+import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261203-kg-bye';
 import {readSports, saveMatch, saveDraw, saveTeamNumbers, saveMiddleSchools, saveJointTeam, randomizeGroups} from './sports-api.js?v=20261202-manual';
 import {
   SPORTS, LEVELS, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
   minutes, clock, ordered, fieldName, options, blank, usesSets, setResult,
-} from './sports-data.js?v=20261123-supabase';
+} from './sports-data.js?v=20261203-kg-bye';
 
 const byId = id => document.getElementById(id);
 const enrollment = mountEntries(byId('enrollment-view'));
@@ -427,7 +427,7 @@ function validScoreDraft() {
   const values=[fields.homeScore.value,fields.awayScore.value];
   if(values.every(value=>value===''))return Boolean(clearSets&&editing&&hasScore(editing));
   if(values.some(value=>value==='')||values.some(value=>!Number.isInteger(Number(value))||Number(value)<0||Number(value)>999))return false;
-  return !(Number(values[0])===Number(values[1])&&['semi','third','final'].includes(fields.stage.value))||['home','away'].includes(fields.tieWinner.value);
+  return !(Number(values[0])===Number(values[1])&&['quarter','semi','third','final'].includes(fields.stage.value))||['home','away'].includes(fields.tieWinner.value);
 }
 function updateSaveAvailability() {
   const valid=!scoreOnly||validScoreDraft();
@@ -466,7 +466,7 @@ function updateScoreHint(tieWinner=fields.tieWinner.value) {
     }catch(failure){message=failure.message;error=true;detail='กรอกแต้มให้ครบตามลำดับเซต';}
   }else{
     const h=fields.homeScore.value,a=fields.awayScore.value,complete=h!==''&&a!=='';
-    const tied=complete&&Number(h)===Number(a),needsWinner=tied&&['semi','third','final'].includes(fields.stage.value)&&!unresolved;
+    const tied=complete&&Number(h)===Number(a),needsWinner=tied&&['quarter','semi','third','final'].includes(fields.stage.value)&&!unresolved;
     fields.tieWinner.innerHTML=options({home:names[0],away:names[1]},tieWinner,'เลือกโรงเรียนผู้ชนะ');
     fields.tieWinner.disabled=!needsWinner;fields.tieWinner.required=needsWinner;byId('tie-field').hidden=!needsWinner;
     if(!unresolved&&complete){

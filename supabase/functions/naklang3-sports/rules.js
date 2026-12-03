@@ -2,7 +2,7 @@ import {sportTeamNumbers} from './team-numbering.js';
 const SPORTS={football:'ฟุตบอล',volleyball:'วอลเลย์บอล',takraw:'ตะกร้อ',petanque:'เปตอง'};
 const LEVELS={kg:'อนุบาล',lower:'ประถมต้น',upper:'ประถมปลาย',middle:'มัธยมต้น'};
 const TYPES={boys:'ชาย',girls:'หญิง'};
-const STAGES={group:'รอบกลุ่ม',league:'พบกันหมด',semi:'รอบรองฯ',third:'ชิงที่ 3',final:'ชิงชนะเลิศ'};
+const STAGES={group:'รอบกลุ่ม',league:'พบกันหมด',quarter:'รอบ 8 ทีม',semi:'รอบรองฯ',third:'ชิงที่ 3',final:'ชิงชนะเลิศ'};
 const DAYS=[1,2,3,4];
 const FIELDS=[
  ['F1','ฟุตบอลอนุบาล','football','kg'],['F2','ฟุตบอลประถมต้น 1','football','lower'],['F3','ฟุตบอลประถมต้น 2','football','lower'],['F4','ฟุตบอลสนามหลัก','football','upper,middle'],
@@ -32,7 +32,7 @@ function check(m,all,fields,settings,participants){
  const allowed=conversion&&t>=at?['upper','middle']:f?.levels.split(',');
  if(!f||f.sport!==m.sport||!allowed.includes(m.level)||(f.type&&f.type!==m.type)||(conversion&&t<at&&m.day*1440+b>at))return 'สนามไม่รองรับรายการนี้ในช่วงเวลาที่เลือก';
  if(!m.home||!m.away||m.home===m.away||m.home.length>100||m.away.length>100||/^[=+\-@]/.test(m.home)||/^[=+\-@]/.test(m.away))return 'กรอกชื่อคู่แข่งขันสองทีมที่ต่างกัน';
- if((m.level==='middle'&&m.stage!=='league')||(m.level!=='middle'&&m.stage==='league')||(m.stage==='group'&&!/^[ABC]$/.test(m.group)))return 'ตรวจรอบการแข่งขันและรหัสกลุ่ม';
+ if((m.level==='middle'&&m.stage!=='league')||(m.level!=='middle'&&m.stage==='league')||(m.stage==='group'&&!/^[ABCD]$/.test(m.group)))return 'ตรวจรอบการแข่งขันและรหัสกลุ่ม';
  if((m.homeScore==='')!==(m.awayScore==='')||[m.homeScore,m.awayScore].some(x=>x!==''&&!(Number.isInteger(x)&&x>=0&&x<=999)))return 'กรอกคะแนนทั้งสองทีมเป็นจำนวนเต็ม 0–999';
  for(const n of all.filter(n=>n.id!==m.id)){
    const same=n.level===m.level&&n.type===m.type, sameSport=n.sport===m.sport;
@@ -40,9 +40,11 @@ function check(m,all,fields,settings,participants){
    const sameEvent=same&&sameSport;
    const absA=m.day*1440+a, absB=m.day*1440+b;
    const absC=n.day*1440+minutes(n.start), absD=absC+duration(n,settings);
-   const feeds=(early,late)=>early.stage==='group'&&late.stage==='semi'||
+   const custom=all.some(row=>eventKey_(row)===eventKey_(m)&&row.stage==='quarter');
+   const rest=custom?0:30;
+   const feeds=(early,late)=>early.stage==='group'&&late.stage===(custom?'quarter':'semi')||early.stage==='quarter'&&late.stage==='semi'||
      early.stage==='semi'&&['final','third'].includes(late.stage);
-   if(sameEvent&&((feeds(n,m)&&absA<absD+30)||(feeds(m,n)&&absC<absB+30)))
+   if(sameEvent&&((feeds(n,m)&&absA<absD+rest)||(feeds(m,n)&&absC<absB+rest)))
      return 'ต้องพักอย่างน้อย 30 นาทีหลังรอบก่อนหน้าของรายการนี้';
    if(Number(n.day)!==m.day)continue;
    const overlap=absA<absD&&absC<absB;
@@ -51,7 +53,7 @@ function check(m,all,fields,settings,participants){
    const shared=participants
       ? participants(m,n).some(school=>participants(n,m).includes(school))
       : sameEvent&&[n.home,n.away].some(team=>team===m.home||team===m.away);
-   if(shared&&absA<absD+30&&absC<absB+30)
+   if(shared&&absA<absD+rest&&absC<absB+rest)
      return 'โรงเรียนรุ่นและเพศเดียวกันมีคิวชนหรือพักไม่ครบ 30 นาที';
 
  }
@@ -101,7 +103,7 @@ function scoreMatch_(m,input,prior){
 const FIELD_COLUMNS=['id','name','sport','levels','type'];
 
 
-const ROSTER_SLOTS=['A1','A2','A3','A4','B1','B2','B3','C1','C2','C3','1','2','3','4'];
+const ROSTER_SLOTS=['A1','A2','A3','A4','B1','B2','B3','C1','C2','C3','D1','D2','1','2','3','4'];
 const ROSTER_COLUMNS=['event',...ROSTER_SLOTS,'tieOrder'];
 const TEAM_COLUMNS=['number','school'];
 const TEAM_LOGO_COLUMNS=[...TEAM_COLUMNS,'logoUrl'];
@@ -110,13 +112,13 @@ const SEMI_LABELS=['แชมป์สายตามประกบ¹','รอ�
 const eventKey_=m=>[m.sport,m.level,m.type].join(':');
 
 function slotOf_(name){
- const group=/^สาย ([ABC]) · ทีม ([1-4])$/.exec(name);
+ const group=/^สาย ([ABCD]) · ทีม ([1-4])$/.exec(name);
  if(group)return group[1]+group[2];
  return /^ทีม ([1-4])$/.exec(name)?.[1];
 }
 
 function bracketSource_(name){
- return SEMI_LABELS.includes(name)||/^(ชนะ|แพ้) [A-Z0-9]+-\d+$/.test(name);
+ return /^อันดับ [12] สาย [ABCD]$/.test(name)||SEMI_LABELS.includes(name)||/^(ชนะ|แพ้) [A-Z0-9]+-\d+$/.test(name);
 }
 
 function managed_(m){
@@ -224,7 +226,8 @@ function competition_(matches,roster,canEdit){
    const draw=roster.get(key)||{};
    const slots=slots_(event);
    const {sport,level,type}=event[0];
-   const seeds=seedGroups_(event,draw);
+   const quarterFormat=event.some(m=>m.stage==='quarter');
+   const seeds=quarterFormat?{}:seedGroups_(event,draw);
    const named=label=>{const slot=slotOf_(label);return slot?draw[slot]||'':label;};
    const display=label=>{const slot=slotOf_(label),number=draw.numbers?.[slot];return number?'ทีม '+number:level==='middle'&&slot?'รอกำหนดโรงเรียนขยายโอกาส '+slot:label;};
    if(canEdit&&slots.length)draws.push({key,sport,level,type,slots,numbers:draw.numbers||{},teams:Object.fromEntries(slots.map(slot=>[slot,draw[slot]||''])),tieOrder:String(draw.tieOrder||'')});
@@ -232,6 +235,24 @@ function competition_(matches,roster,canEdit){
    else if(seeds.pendingTie)qualifiers.push({sport,level,type,pendingTie:true});
    const semiTeams=seeds.wildcard?[seeds.opponent,seeds.wildcard,...seeds.others].map(seed=>named(seed.label)):[];
    function participant(label){
+     const rank=/^อันดับ ([12]) สาย ([ABCD])$/.exec(label);
+     if(rank){
+       const games=event.filter(m=>m.stage==='group'&&m.group===rank[2]);
+       if(!games.length||games.some(m=>!scored_(m)))return '';
+       const table=new Map();
+       for(const game of games)for(const [name,own,opp] of [[game.home,game.homeScore,game.awayScore],[game.away,game.awayScore,game.homeScore]]){
+         if(!table.has(name))table.set(name,{name,points:0,difference:0,goals:0});
+         const row=table.get(name);row.points+=own>opp?3:own===opp?1:0;row.difference+=own-opp;row.goals+=own;
+       }
+       const order=String(draw.tieOrder||'').split(',');
+       const rows=[...table.values()].sort((a,b)=>compareRank_(a,b,false));
+       if(rows.length<Number(rank[1]))return '';
+       if(rows.length>1&&compareRank_(rows[0],rows[1],false)===0){
+         if(!rows.every(row=>order.includes(slotOf_(row.name))))return '';
+         rows.sort((a,b)=>compareRank_(a,b,false)||order.indexOf(slotOf_(a.name))-order.indexOf(slotOf_(b.name)));
+       }
+       return named(rows[Number(rank[1])-1].name);
+     }
      const index=SEMI_LABELS.indexOf(label);
      if(index>=0)return semiTeams[index]||'';
      const dep=/^(ชนะ|แพ้) ([A-Z0-9]+-\d+)$/.exec(label);
@@ -243,7 +264,7 @@ function competition_(matches,roster,canEdit){
      }
      return named(label);
    }
-   for(const m of [...event.filter(m=>!['third','final'].includes(m.stage)),...event.filter(m=>['third','final'].includes(m.stage))]){
+   for(const m of [...event].sort((a,b)=>({group:0,league:0,quarter:1,semi:2,third:3,final:3}[a.stage]??0)-({group:0,league:0,quarter:1,semi:2,third:3,final:3}[b.stage]??0))){
      const home=participant(m.home),away=participant(m.away);
      const ready=Boolean(home&&away);
      const winnerSide=ready?resultSide_(m):'';

@@ -73,7 +73,7 @@ function saveMatch(snapshot, input) {
       [match.homeScore, match.awayScore].some(score => score !== '' && !(Number.isInteger(score) && score >= 0 && score <= 999))) {
     throw new Error('กรอกคะแนนทั้งสองทีมเป็นจำนวนเต็ม 0–999');
   }
-  const tied = scored_(match) && match.homeScore === match.awayScore && ['semi','third','final'].includes(match.stage);
+  const tied = scored_(match) && match.homeScore === match.awayScore && ['quarter','semi','third','final'].includes(match.stage);
   if (tied && !['home','away'].includes(match.tieWinner)) throw new Error('เลือกผู้ชนะจากการตัดสิน');
   if (!tied) match.tieWinner = '';
   const scheduleChanged = !prior || ['day','start','sport','level','type','field','stage','group','home','away'].some(name => match[name] !== prior[name]);

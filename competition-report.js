@@ -1,4 +1,4 @@
-import {SPORTS,LEVELS,TYPES,STAGES,DAYS,escapeHtml as esc,hasScore,clock,minutes,duration,fieldName,ordered,usesSets} from './sports-data.js?v=20261123-supabase';
+import {SPORTS,LEVELS,TYPES,STAGES,DAYS,escapeHtml as esc,hasScore,clock,minutes,duration,fieldName,ordered,usesSets} from './sports-data.js?v=20261203-kg-bye';
 import {schoolNameMarkup} from './school-label.js?v=20261130-logos';
 
 export function matchReport(matches, fields, {logos={},admin=false}={}) {

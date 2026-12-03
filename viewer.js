@@ -1,12 +1,12 @@
 import {matchReport, scheduleCsv} from './competition-report.js?v=20261130-workflow';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, handleSchoolLogoError} from './school-label.js?v=20261130-logos';
-import {knockoutMarkup} from './knockout.js?v=20261124-friendly';
+import {knockoutMarkup} from './knockout.js?v=20261203-kg-bye';
 import {readSports} from './sports-api.js?v=20261123-random-draw';
 import {
   SPORTS, LEVELS, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
   minutes, clock, ordered, fieldName, standings, usesSets,
-} from './sports-data.js?v=20261123-supabase';
+} from './sports-data.js?v=20261203-kg-bye';
 
 const content = document.getElementById('competition-content');
 const search = document.getElementById('team-search');
@@ -239,15 +239,17 @@ function teamPage(route) {
   const groups = [...new Set(matches.filter(m => ['group','league'].includes(m.stage)).map(m => m.group || 'league'))].sort();
   const group = groups.includes(route.group) ? route.group : groups[0];
   const nav = groups.length > 1 ? '<nav class="group-tabs" aria-label="เลือกสาย">' + groups.map(g => '<a class="pill" href="' + esc(link(route.page,{...route,group:g})) + '"' + (g === group ? ' aria-current="page"' : '') + '>สาย ' + esc(g) + '</a>').join('') + '</nav>' : '';
-  return nav + groupCards(matches.filter(m => (m.group || 'league') === group && ['group','league'].includes(m.stage)),route.sport) + qualifiers(route);
+  const bye=matches.some(m=>m.stage==='quarter')?'<section class="panel"><h2>สาย D</h2><p>'+schoolName(matches.find(m=>m.stage==='quarter'&&m.id==='FKB-06')?.away||'โรงเรียนบ้านโนนไหมโนนศิลา')+' · ชนะบายเป็น D1 ไม่มี D2</p><p>C1 ผ่านเข้ารอบรองชนะเลิศโดยชนะบาย</p></section>':'';
+  return bye + nav + groupCards(matches.filter(m => (m.group || 'league') === group && ['group','league'].includes(m.stage)),route.sport) + qualifiers(route);
 }
 
 function knockoutPage(route) {
   if (!route.dedicated) return eventPicker(route);
   const games = filtered(route);
   if (!games.some(m => m.stage === 'semi')) return empty('รายการนี้แข่งขันแบบพบกันหมด ดูอันดับได้ที่ตารางคะแนน', '<a class="button" href="' + esc(link('sport',{...route,tab:'teams'})) + '">ดูตารางคะแนน</a>');
-  const round = ['semi','third','final'].includes(route.round) ? route.round : 'semi';
-  return '<nav class="group-tabs" aria-label="เลือกรอบ">' + [['semi','รอบรองฯ'],['third','ชิงที่ 3'],['final','ชิงชนะเลิศ']].map(([r,label]) => '<a class="pill" href="' + esc(link(route.page,{...route,round:r})) + '"' + (r === round ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>' + knockoutMarkup(games,data.fields,{schoolName,qualifiers:data.qualifiers || [],visibleStages:[round]});
+  const rounds=games.some(m=>m.stage==='quarter')?[['quarter','รอบ 8 ทีม'],['semi','รอบรองฯ'],['third','ชิงที่ 3'],['final','ชิงชนะเลิศ']]:[['semi','รอบรองฯ'],['third','ชิงที่ 3'],['final','ชิงชนะเลิศ']];
+  const round = rounds.some(([id])=>id===route.round) ? route.round : rounds[0][0];
+  return '<nav class="group-tabs" aria-label="เลือกรอบ">' + rounds.map(([r,label]) => '<a class="pill" href="' + esc(link(route.page,{...route,round:r})) + '"' + (r === round ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>' + knockoutMarkup(games,data.fields,{schoolName,qualifiers:data.qualifiers || [],visibleStages:[round]});
 }
 
 function sportPage(route) {

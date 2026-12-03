@@ -1,4 +1,4 @@
-import {SPORTS,LEVELS,TYPES,DAYS,escapeHtml as esc,hasScore,ordered,fieldName} from './sports-data.js?v=20261123-supabase';
+import {SPORTS,LEVELS,TYPES,DAYS,escapeHtml as esc,hasScore,ordered,fieldName} from './sports-data.js?v=20261203-kg-bye';
 import {schoolNameMarkup} from './school-label.js?v=20261130-logos';
 
 export function organizerOverview(data) {

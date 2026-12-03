@@ -1,5 +1,5 @@
 import {schoolNameMarkup} from './school-label.js?v=20261123-wide-groups';
-import {SPORTS,LEVELS,TYPES,STAGES,DAYS,escapeHtml as esc,hasScore,usesSets,setResult,ordered,clock,minutes,duration,fieldName} from './sports-data.js?v=20261123-supabase';
+import {SPORTS,LEVELS,TYPES,STAGES,DAYS,escapeHtml as esc,hasScore,usesSets,setResult,ordered,clock,minutes,duration,fieldName} from './sports-data.js?v=20261203-kg-bye';
 
 export function resultState(match) {
   return hasScore(match) ? 'completed' : match.ready === false ? 'waiting' : 'pending';
@@ -7,7 +7,7 @@ export function resultState(match) {
 export function filterResultMatches(data, filters = {}) {
   const query = (filters.query || '').trim().toLocaleLowerCase('th');
   return ordered(data.matches.filter(m => {
-    const round = !filters.round || (filters.round === 'knockout' ? ['semi','third','final'].includes(m.stage) : filters.round === 'group' ? ['group','league'].includes(m.stage) : m.stage === filters.round);
+    const round = !filters.round || (filters.round === 'knockout' ? ['quarter','semi','third','final'].includes(m.stage) : filters.round === 'group' ? ['group','league'].includes(m.stage) : m.stage === filters.round);
     const text = [m.id,m.home,m.away,SPORTS[m.sport],LEVELS[m.level],TYPES[m.type],fieldName(data.fields,m.field)].join(' ').toLocaleLowerCase('th');
     return round && (!filters.day || Number(filters.day) === m.day) && (!filters.sport || filters.sport === m.sport) &&
       (!filters.level || filters.level === m.level) && (!filters.type || filters.type === m.type) &&
