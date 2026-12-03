@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {competition_,numberedRoster_,check,FIELDS} from '../supabase/functions/naklang3-sports/rules.js';
+import {ordered,scheduleText,levelName} from '../sports-data.js';
+import {matchReport,scheduleCsv} from '../competition-report.js';
+import {resultCards} from '../admin-results.js';
+import {knockoutMarkup} from '../knockout.js';
+const key='volleyball:upper:boys',numbers={A2:'2',A3:'9',B1:'6',B2:'8',C1:'1',C2:'7',D1:'4',D2:'5'},teams={1:'ท่า',2:'ม่วง',3:'ร่วม',4:'สวรรค์',5:'ไหม',6:'สวาท',7:'ศรี',8:'ภูพระ',9:'เมือง'};
+const sql=fs.readFileSync(new URL('../supabase/volleyball-primary-boys.sql',import.meta.url),'utf8');
+const rows=[...sql.matchAll(/\((\d+),NULL,NULL,(\d+),'([^']*)','([^']*)','([^']*)','([^']*)','([^']*)'\)/g)].map(([,n,durationMinutes,stage,group,home,away,field])=>({id:'VUB-'+n.padStart(2,'0'),day:null,start:'',durationMinutes:+durationMinutes,sport:'volleyball',level:'upper',type:'boys',stage,group,home,away,field,homeScore:'',awayScore:'',published:true}));
+assert.equal(rows.length,12);assert.equal(rows.reduce((n,m)=>n+m.durationMinutes,0),720);
+const draw=numberedRoster_(rows,new Map([[key,{numbers}]]),teams,[],{}, {[key]:Object.values(numbers)});
+let out=competition_(rows,draw,true);assert.equal(out.draws[0].slots.length,8);
+assert.deepEqual(out.matches.slice(0,4).map(m=>[m.home,m.away]),[['ม่วง','เมือง'],['สวาท','ภูพระ'],['ท่า','ศรี'],['สวรรค์','ไหม']]);
+for(let i=0;i<4;i++){rows[i].homeScore=2;rows[i].awayScore=0;rows[i].scoreSets=[[25,10],[25,20]];}
+out=competition_(rows,draw,true);assert.deepEqual(out.matches.slice(4,8).map(m=>[m.home,m.away]),[['ม่วง','ภูพระ'],['เมือง','สวาท'],['ท่า','ไหม'],['ศรี','สวรรค์']]);
+for(let i=4;i<10;i++){rows[i].homeScore=2;rows[i].awayScore=0;}
+out=competition_(rows,draw,true);assert.deepEqual([out.matches[11].home,out.matches[11].away],['ม่วง','ท่า']);assert.deepEqual([out.matches[10].home,out.matches[10].away],['เมือง','ศรี']);
+assert.equal(check(rows[0],rows,FIELDS,{}),'');assert(check({...rows[0],day:1},rows,FIELDS,{}));assert(check({...rows[0],start:'11:00'},rows,FIELDS,{}));
+const timed={...rows[0],day:1,start:'11:00'},settings={minDay1:'11:00',minOther:'08:30',end:'17:30'};
+assert.equal(check(timed,[timed,...rows.slice(1)],FIELDS,settings),'');assert(check(timed,[timed,{...rows[1],day:1,start:'11:30'}],FIELDS,settings));
+assert.equal(scheduleText(rows[0]),'รอกำหนดเวลา');assert.equal(ordered([rows[1],rows[0]])[0].id,'VUB-01');assert.equal(levelName('upper','volleyball'),'ประถม');
+for(const html of [matchReport(out.matches,FIELDS),resultCards(out.matches,{fields:FIELDS}),knockoutMarkup(out.matches,FIELDS)]){assert(html.includes('รอกำหนดเวลา'));assert(!/NaN|undefined|00:00|ชนะบาย/.test(html));}
+assert(!scheduleCsv(out.matches,FIELDS).includes('NaN'));console.log('PASS: 8 teams, 12 unscheduled matches, all progression, null-safe reports, partial-time rejection and collision checks after scheduling');

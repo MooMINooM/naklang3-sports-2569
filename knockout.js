@@ -1,4 +1,4 @@
-import {SPORTS, LEVELS, levelName, TYPES, DAYS, escapeHtml as esc, hasScore, ordered, fieldName, usesSets} from './sports-data.js?v=20261203-volley-primary';
+import {SPORTS, LEVELS, levelName,scheduled,scheduleText, TYPES, DAYS, escapeHtml as esc, hasScore, ordered, fieldName, usesSets} from './sports-data.js?v=20261203-unscheduled';
 
 const stages = {quarter: 'รอบ 8 ทีม', semi: 'รอบรองชนะเลิศ · 4 ทีม', final: 'ชิงชนะเลิศ', third: 'ชิงอันดับ 3'};
 
@@ -36,7 +36,7 @@ export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc
       const score = scored ? esc(match.homeScore) + '–' + esc(match.awayScore) + (usesSets(match.sport) ? ' เซต' : '') : 'พบ';
       const state = scored ? 'จบการแข่งขัน' : match.ready === false ? 'รอทีมจากรอบก่อนหน้า' : 'รอแข่งขัน';
       return '<article class="knockout-match"><div class="knockout-meta"><span>' + esc(match.id) + '</span><span>' +
-        esc(DAYS[match.day] + ' ' + match.start + ' น.') + '</span></div><div class="knockout-teams">' +
+        esc(scheduleText(match)) + '</span></div><div class="knockout-teams">' +
         '<strong class="' + (match.winnerSide === 'home' ? 'knockout-winner' : '') + '">' + participant(match, 'home') +
         '</strong><span class="knockout-score">' + score + '</span><strong class="' +
         (match.winnerSide === 'away' ? 'knockout-winner' : '') + '">' + participant(match, 'away') + '</strong></div>' +

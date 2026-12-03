@@ -1,6 +1,6 @@
 import {entriesRequest} from './entries-api.js?v=20261130-registration';
-import {downloadCertificate,certificateCanvas} from './certificate-pdf.js?v=20261203-volley-primary';
-import {SPORTS,LEVELS, levelName,TYPES,escapeHtml as esc,options} from './sports-data.js?v=20261203-volley-primary';
+import {downloadCertificate,certificateCanvas} from './certificate-pdf.js?v=20261203-unscheduled';
+import {SPORTS,LEVELS, levelName,TYPES,escapeHtml as esc,options} from './sports-data.js?v=20261203-unscheduled';
 const labels={draft:'แบบร่าง',submitted:'รอตรวจ',approved:'อนุมัติแล้ว',rejected:'ส่งกลับแก้ไข'};
 const grades={kg:['อ.1','อ.2','อ.3'],lower:['ป.1','ป.2','ป.3'],upper:['ป.4','ป.5','ป.6'],middle:['ม.1','ม.2','ม.3']};
 export function parseAthleteLines(text){return text.split(/\r?\n/).filter(s=>s.trim()).map(line=>{const [first,last,grade,shirt,...extra]=line.split(line.includes('\t')?'\t':',').map(s=>s.trim());if(!first||!last||extra.length)throw Error('แต่ละบรรทัดใช้ ชื่อ,นามสกุล,ชั้น,เลขเสื้อ (ไม่ใส่คำนำหน้า)');return {first,last,grade,shirt};});}

@@ -1,15 +1,15 @@
-import {mountEntries} from './entries-ui.js?v=20261203-volley-primary';
-import {organizerOverview} from './admin-overview.js?v=20261203-volley-primary';
-import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261203-volley-primary';
+import {mountEntries} from './entries-ui.js?v=20261203-unscheduled';
+import {organizerOverview} from './admin-overview.js?v=20261203-unscheduled';
+import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261203-unscheduled';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
-import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261203-volley-primary';
+import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261203-unscheduled';
 import {jointTeamFor} from './supabase/functions/naklang3-sports/team-numbering.js?v=20261201-joint';
-import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261203-volley-primary';
+import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261203-unscheduled';
 import {readSports, saveMatch, saveDraw, saveTeamNumbers, saveMiddleSchools, saveJointTeam, randomizeGroups} from './sports-api.js?v=20261202-manual';
 import {
-  SPORTS, LEVELS, levelName, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
+  SPORTS, LEVELS, levelName,scheduled,scheduleText, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
   minutes, clock, ordered, fieldName, options, blank, usesSets, setResult,
-} from './sports-data.js?v=20261203-volley-primary';
+} from './sports-data.js?v=20261203-unscheduled';
 
 const byId = id => document.getElementById(id);
 const enrollment = mountEntries(byId('enrollment-view'));
@@ -189,19 +189,19 @@ function edit(match, resultsOnly = false) {
     byId('match-context-teams').innerHTML = '<div class="score-team home">'+schoolNameMarkup(match.home,data.schoolLogos)+'<small>ทีมที่ 1</small></div><span class="score-versus">พบ</span><div class="score-team away">'+schoolNameMarkup(match.away,data.schoolLogos)+'<small>ทีมที่ 2</small></div>';
     byId('match-context-details').textContent = [
       SPORTS[match.sport], levelName(match.level,match.sport) + TYPES[match.type], STAGES[match.stage],
-      DAYS[match.day] + ' ' + match.start + ' น.', fieldName(data.fields,match.field), match.id,
+      scheduleText(match), fieldName(data.fields,match.field), match.id,
     ].join(' · ');
   }
-  const day = match?.day || Number(dayFilter.value) || 1;
+  const day = match ? (match.day ?? '') : (dayFilter.value || '');
   form.reset();
   clearSets = false;
   setFields.forEach((field, i) => { field.value = match?.scoreSets?.[Math.floor(i / 2)]?.[i % 2] ?? ''; });
   byId('form-title').textContent = scoreOnly ? 'บันทึกผล' + ' ' + SPORTS[match.sport] : match ? 'แก้ไขคู่แข่งขัน' : 'เพิ่มคู่แข่งขัน';
-  fields.day.innerHTML = options(DAYS, day);
+  fields.day.innerHTML = options(DAYS, day, 'รอกำหนดเวลา');
   fields.sport.innerHTML = options(SPORTS, match?.sport || sportFilter.value || 'football');
   fields.level.innerHTML = options(levelLabels(fields.sport.value), match?.level || 'upper');
   fields.type.innerHTML = options(TYPES, match?.type || 'boys');
-  fields.start.value = match?.start || (day === 1 ? data.settings.minDay1 : data.settings.minOther);
+  fields.start.value = match?.start || '';
   for (const field of ['home', 'away', 'homeScore', 'awayScore']) fields[field].value = match?.[field] ?? '';
   fields.home.readOnly = fields.away.readOnly = Boolean(match?.managed);
   for (const name of managedFields) fields[name].disabled = Boolean(match?.managed);
@@ -319,7 +319,7 @@ form.addEventListener('submit', async event => {
     match.home = editing.rawHome;
     match.away = editing.rawAway;
   }
-  match.day = Number(match.day);
+  match.day = match.day ? Number(match.day) : null;
   match.home = match.home.trim();
   match.away = match.away.trim();
   match.group = match.stage === 'group' ? match.group : '';

@@ -38,8 +38,10 @@ export const minutes = time => {
   return hour * 60 + minute;
 };
 export const clock = value => [Math.floor(value / 60), value % 60].map(n => String(n).padStart(2, '0')).join(':');
+export const scheduled = m => Number(m.day) >= 1 && Number(m.day) <= 4 && Boolean(m.start);
+export const scheduleText = m => scheduled(m) ? DAYS[m.day] + ' ' + m.start + ' น.' : 'รอกำหนดเวลา';
 export const ordered = matches => [...matches].sort((a, b) =>
-  a.day - b.day || a.start.localeCompare(b.start) || a.field.localeCompare(b.field));
+  (a.day ?? 99) - (b.day ?? 99) || String(a.start ?? '').localeCompare(String(b.start ?? '')) || a.field.localeCompare(b.field) || a.id.localeCompare(b.id));
 export const fieldName = (fields, id) => fields.find(field => field.id === id)?.name || id;
 export const blank = {matches: [], schools: [], fields: [], settings: {minDay1: '10:15', minOther: '08:00', end: '17:30'}};
 

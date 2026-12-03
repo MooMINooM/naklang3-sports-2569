@@ -1,12 +1,12 @@
-import {matchReport, scheduleCsv} from './competition-report.js?v=20261203-volley-primary';
+import {matchReport, scheduleCsv} from './competition-report.js?v=20261203-unscheduled';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
-import {schoolNameMarkup, handleSchoolLogoError, splitSchoolNames} from './school-label.js?v=20261203-volley-primary';
-import {knockoutMarkup} from './knockout.js?v=20261203-volley-primary';
+import {schoolNameMarkup, handleSchoolLogoError, splitSchoolNames} from './school-label.js?v=20261203-unscheduled';
+import {knockoutMarkup} from './knockout.js?v=20261203-unscheduled';
 import {readSports} from './sports-api.js?v=20261123-random-draw';
 import {
   SPORTS, LEVELS, levelName, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
   minutes, clock, ordered, fieldName, standings, usesSets,
-} from './sports-data.js?v=20261203-volley-primary';
+} from './sports-data.js?v=20261203-unscheduled';
 
 const content = document.getElementById('competition-content');
 const search = document.getElementById('team-search');
@@ -69,6 +69,7 @@ function sportNav(active = '', tab = 'schedule') {
 }
 
 function dayNav(route, all = false) {
+  if(!data.matches.some(m=>m.day&&m.start))return '<p class="muted">รอกำหนดวันและเวลาแข่งขัน</p>';
   const days = all ? {'0': 'ทุกวัน', ...DAYS} : DAYS;
   return '<nav class="day-nav" aria-label="วันแข่งขัน">' + Object.entries(days).map(([day, label]) => {
     const target = link(route.page, {...route, day, pageNumber: 1});
@@ -162,7 +163,7 @@ function homepage(route) {
   const matches=ordered(data.matches);
   const results=route.feed==='results';
   const scores=matches.filter(hasScore);
-  const preview=(results?scores.slice().reverse():matches.filter(m=>String(m.day)===route.day)).slice(0,2);
+  const preview=(results?scores.slice().reverse():matches.filter(m=>!m.day||String(m.day)===route.day)).slice(0,2);
   const destination=link(results?'results':'schedule',{viewAll:true,day:results?'0':route.day});
   const shortcuts=[['#schools','ผลรายโรงเรียน','🏫','schools'],['#standings','ตารางคะแนน','📊','standings'],['#knockout','รอบรองฯ และรอบชิง','🏆','knockout'],['#venues','สนามแข่งขัน','📍','venues']];
   return '<section class="welcome"><div><h1>กีฬานักเรียน<br>นากลาง 3</h1><p>ปีการศึกษา 2569</p><div class="welcome-actions"><a class="button" href="#schedule">โปรแกรมแข่ง</a><a class="button" href="#results">ผลการแข่งขัน</a></div></div></section>'+
@@ -214,7 +215,7 @@ function matchFilters(route) {
 function schedule(route) {
   if (!route.dedicated && !route.viewAll && !route.query) return eventPicker(route);
   const query = route.query.toLocaleLowerCase('th');
-  const matches = ordered(filtered(route).filter(m => (route.day === '0' || String(m.day) === route.day) && (!query || [m.home,m.away,m.id].some(v => String(v).toLocaleLowerCase('th').includes(query)))));
+  const matches = ordered(filtered(route).filter(m => (!m.day || route.day === '0' || String(m.day) === route.day) && (!query || [m.home,m.away,m.id].some(v => String(v).toLocaleLowerCase('th').includes(query)))));
   return (route.page === 'sport' ? '' : heading(route.query ? 'ผลค้นหา “' + route.query + '”' : 'โปรแกรมรวมทุกกีฬา')) + dayNav(route,true) + matchFilters(route) + reportTools(matches.length) +
     (matches.length ? pageSlice(matches,route,rows => '<div class="match-list">' + rows.map(m => fixture(m)).join('') + '</div>') : empty('ไม่มีโปรแกรมตามวันที่เลือก'));
 }
@@ -225,7 +226,7 @@ function reportTools(count) {
 function reportMatches(route) {
   const scores=route.page==='results'||route.tab==='results';
   const query=route.query.toLocaleLowerCase('th');
-  return ordered(filtered(route).filter(m=>(route.day==='0'||String(m.day)===route.day)&&(!scores||hasScore(m))&&(!query||[m.home,m.away,m.id].some(v=>String(v).toLocaleLowerCase('th').includes(query)))));
+  return ordered(filtered(route).filter(m=>(!m.day||route.day==='0'||String(m.day)===route.day)&&(!scores||hasScore(m))&&(!query||[m.home,m.away,m.id].some(v=>String(v).toLocaleLowerCase('th').includes(query)))));
 }
 
 function results(route) {

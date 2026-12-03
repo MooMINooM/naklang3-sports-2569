@@ -44,7 +44,8 @@ function roster(config) {
 }
 
 function output(snapshot, canEdit) {
-  const {config, matches, version} = snapshot;
+  const {config, version} = snapshot;
+  const matches = snapshot.matches.map(m=>({...m,start:m.start||''}));
   const draw = numberedRoster_(matches, roster(config), config.teamNumbers, config.middleSchoolNumbers, config.jointTeams, config.scheduleTeams);
   const competition = competition_(matches.filter(match => canEdit || match.published), draw, canEdit);
   return {...competition, fields: FIELDS, schools: config.schools, settings: config.settings,
@@ -61,7 +62,8 @@ function saveMatch(snapshot, input) {
   if (input.id && !prior) throw new Error('ไม่พบคู่แข่งขัน');
   const match = Object.fromEntries(COLUMNS.map(name => [name, input[name]]));
   match.tieWinner = input.tieWinner || '';
-  match.day = Number(input.day);
+  match.day = input.day == null || input.day === '' ? null : Number(input.day);
+  match.start = input.start ?? '';
   match.durationMinutes = prior?.durationMinutes;
   if (['id','start','sport','level','type','field','home','away','stage','group'].some(name => typeof match[name] !== 'string') ||
       typeof match.published !== 'boolean') throw new Error('ข้อมูลคู่แข่งขันไม่ถูกต้อง');

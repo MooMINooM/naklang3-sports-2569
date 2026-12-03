@@ -21,8 +21,14 @@ const clock=n=>[Math.floor(n/60),n%60].map(x=>String(x).padStart(2,'0')).join(':
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function check(m,all,fields,settings,participants){
  const len=duration(m,settings),f=fields.find(x=>x.id===m.field);
- if(!DAYS.includes(m.day)||!Number.isInteger(len)||!TYPES[m.type]||!STAGES[m.stage]||!/^([01]\d|2[0-3]):[0-5]\d$/.test(m.start))return 'วัน เวลา หรือรายการแข่งขันไม่ถูกต้อง';
- const a=minutes(m.start), b=a+len;
+ const pending=m.day==null&&!m.start;
+ if(!Number.isInteger(len)||!TYPES[m.type]||!STAGES[m.stage]||!pending&&(!DAYS.includes(m.day)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(m.start)))return 'วัน เวลา หรือรายการแข่งขันไม่ถูกต้อง';
+ if(!m.home||!m.away||m.home===m.away||m.home.length>100||m.away.length>100||/^[=+\-@]/.test(m.home)||/^[=+\-@]/.test(m.away))return 'กรอกชื่อคู่แข่งขันสองทีมที่ต่างกัน';
+ if((m.level==='middle'&&!['league','third','final'].includes(m.stage))||(m.level!=='middle'&&m.stage==='league')||(m.stage==='group'&&!/^[ABCD]$/.test(m.group)))return 'ตรวจรอบการแข่งขันและรหัสกลุ่ม';
+ if((m.homeScore==='')!==(m.awayScore==='')||[m.homeScore,m.awayScore].some(x=>x!==''&&!(Number.isInteger(x)&&x>=0&&x<=999)))return 'กรอกคะแนนทั้งสองทีมเป็นจำนวนเต็ม 0–999';
+ let a,b;
+ if(!pending){
+ a=minutes(m.start); b=a+len;
  const window=settings.eventDayWindows?.[eventKey_(m)]?.[m.day];
  const end=window?.end||(m.day===4?(settings.endDay4||settings.end):(settings.endBySport?.[m.sport]||settings.end));
  if(a<minutes(window?.start||(m.day===1?settings.minDay1:settings.minOther))||b>minutes(end)||(m.day===4&&!window&&settings.strictDay4&&b===minutes(end)))return 'เวลาคู่นี้อยู่นอกช่วงแข่งขัน';
@@ -32,12 +38,11 @@ function check(m,all,fields,settings,participants){
  const t=m.day*1440+a;
  const allowed=conversion&&t>=at?['upper','middle']:f?.levels.split(',');
  if(!f||f.sport!==m.sport||!allowed.includes(m.level)||(f.type&&f.type!==m.type)||(conversion&&t<at&&m.day*1440+b>at))return 'สนามไม่รองรับรายการนี้ในช่วงเวลาที่เลือก';
- if(!m.home||!m.away||m.home===m.away||m.home.length>100||m.away.length>100||/^[=+\-@]/.test(m.home)||/^[=+\-@]/.test(m.away))return 'กรอกชื่อคู่แข่งขันสองทีมที่ต่างกัน';
- if((m.level==='middle'&&!['league','third','final'].includes(m.stage))||(m.level!=='middle'&&m.stage==='league')||(m.stage==='group'&&!/^[ABCD]$/.test(m.group)))return 'ตรวจรอบการแข่งขันและรหัสกลุ่ม';
- if((m.homeScore==='')!==(m.awayScore==='')||[m.homeScore,m.awayScore].some(x=>x!==''&&!(Number.isInteger(x)&&x>=0&&x<=999)))return 'กรอกคะแนนทั้งสองทีมเป็นจำนวนเต็ม 0–999';
+ } else if(!f||f.sport!==m.sport||(f.type&&f.type!==m.type))return 'สนามไม่รองรับรายการนี้';
  for(const n of all.filter(n=>n.id!==m.id)){
    const same=n.level===m.level&&n.type===m.type, sameSport=n.sport===m.sport;
    if(same&&sameSport&&m.stage===n.stage&&['group','league'].includes(m.stage)&&[n.home,n.away].includes(m.home)&&[n.home,n.away].includes(m.away))return 'มีคู่แข่งขันนี้ในรอบเดียวกันแล้ว';
+   if(pending||n.day==null||!n.start)continue;
    const sameEvent=same&&sameSport;
    const absA=m.day*1440+a, absB=m.day*1440+b;
    const absC=n.day*1440+minutes(n.start), absD=absC+duration(n,settings);
@@ -245,7 +250,7 @@ function competition_(matches,roster,canEdit){
        const table=new Map();
        for(const game of games)for(const [name,own,opp] of [[game.home,game.homeScore,game.awayScore],[game.away,game.awayScore,game.homeScore]]){
          if(!table.has(name))table.set(name,{name,points:0,difference:0,goals:0});
-         const row=table.get(name);row.points+=own>opp?3:own===opp?1:0;row.difference+=own-opp;row.goals+=own;
+         const row=table.get(name);row.points+=own>opp?(game.sport==='football'?3:1):own===opp&&game.sport==='football'?1:0;row.difference+=own-opp;row.goals+=own;
        }
        const order=String(draw.tieOrder||'').split(',');
        const rows=[...table.values()].sort((a,b)=>compareRank_(a,b,false));

@@ -1,4 +1,4 @@
-import {escapeHtml as esc} from './sports-data.js?v=20261203-volley-primary';
+import {escapeHtml as esc} from './sports-data.js?v=20261203-unscheduled';
 import {schoolLogoAssets} from './school-logo-assets.js?v=20261130-logos';
 
 const schoolKey = name => String(name ?? '').normalize('NFC').trim().replace(/^โรงเรียน\s*/, '').replace(/\s+/g, '');
