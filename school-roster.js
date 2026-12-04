@@ -1,7 +1,7 @@
 import {entriesRequest} from './entries-api.js';
 import {parseRosterCsv,csvHeaders} from './roster-csv.js?v=20261203-roster-certs';
 import {SPORTS,TYPES,levelName,escapeHtml as esc,options} from './sports-data.js';
-import {downloadCertificate,downloadCertificates} from './certificate-pdf.js?v=20261203-certificate-wording';
+import {downloadCertificate,downloadCertificates} from './certificate-pdf.js?v=20261204-certificate-serial';
 const icons={football:'⚽',volleyball:'🏐',takraw:'🥎',petanque:'⚪'};
 const status={draft:'ฉบับร่าง',submitted:'ส่งตรวจแล้ว',approved:'ยืนยันแล้ว',rejected:'ส่งกลับแก้ไข'};
 const title=e=>SPORTS[e.sport]+' '+levelName(e.level,e.sport)+' '+TYPES[e.type];

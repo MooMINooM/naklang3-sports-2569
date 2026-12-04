@@ -1,4 +1,4 @@
-import {mountSchoolRoster} from './school-roster.js?v=20261203-cert-anytime';
+import {mountSchoolRoster} from './school-roster.js?v=20261204-certificate-serial';
 import {entriesRequest} from './entries-api.js?v=20261130-registration';
 const app=mountSchoolRoster(document.getElementById('school-entries')),login=document.getElementById('school-login-form'),message=document.getElementById('school-login-status');let credential='',view='registrations';
 async function enter(key){message.textContent='กำลังตรวจรหัส…';try{const data=await entriesRequest('read',{key});credential=key;document.getElementById('school-session-name').textContent=data.schoolName||'ผู้จัดการแข่งขัน';document.getElementById('school-login').hidden=true;document.getElementById('school-workspace').hidden=false;await app.open(view,credential);message.textContent='';}catch(e){message.textContent=e.message;}}

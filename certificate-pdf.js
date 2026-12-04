@@ -1,4 +1,4 @@
-import {templateFields} from './supabase/functions/naklang3-entries/template-fields.js?v=20261203-certificate-wording';
+import {templateFields} from './supabase/functions/naklang3-entries/template-fields.js?v=20261204-certificate-serial';
 import {certificateIssuer,certificateTournament,certificateIntro,certificateWish} from './supabase/functions/naklang3-entries/certificate-wording.js?v=20261203-certificate-wording';
 import {SPORTS,LEVELS, levelName,TYPES} from './sports-data.js?v=20261203-primary-petanque';
 const encoder=new TextEncoder();
@@ -26,7 +26,7 @@ export function certificateLines(c){
   event:'การแข่งขันกีฬา'+SPORTS[c.event.sport]+' ระดับ'+levelName(c.event.level,c.event.sport)+' '+TYPES[c.event.type],
   tournament:tournament.startsWith('ใน')?tournament:'ใน'+tournament,wish:certificateWish,date:'ให้ไว้ ณ วันที่ '+date,
   signature:'..................................',signer:'('+(settings.signer||'ชื่อผู้ลงนาม')+')',position:settings.position||'ตำแหน่งผู้ลงนาม',
-  serial:'เลขที่ '+c.serial,code:'รหัสตรวจสอบ '+c.code};
+  serial:'เลขที่ '+c.serial};
 }
 export async function certificateCanvas(c) {
  await document.fonts.load('600 40px "Noto Sans Thai"');await document.fonts.ready;
@@ -34,8 +34,8 @@ export async function certificateCanvas(c) {
  x.fillStyle='#fff';x.fillRect(0,0,2380,1684);
  if(c.template?.background){const img=await loadBackground(c.template.background);x.drawImage(img,0,0,2380,1684);}
  else {x.strokeStyle='#173d6c';x.lineWidth=16;x.strokeRect(55,55,2270,1574);x.strokeStyle='#ba9444';x.lineWidth=4;x.strokeRect(82,82,2216,1520);}
- const values=certificateLines(c),fields={...templateFields,...c.template?.fields};
- for(const [key,f] of Object.entries(fields)){let size=f.size*23.8;const text=values[key]||'';while(size>14){x.font='600 '+size+'px "Noto Sans Thai",sans-serif';if(x.measureText(text).width<=f.width*23.8)break;size--;}x.fillStyle=f.color;x.textAlign='center';x.fillText(text,f.x*23.8,f.y*16.84);}
+ const values=certificateLines(c),fields={...templateFields,...c.template?.fields};fields.serial={...templateFields.serial,...fields.serial,x:6,y:7};
+ for(const [key,f] of Object.entries(fields)){if(!Object.hasOwn(templateFields,key))continue;let size=f.size*23.8;const text=values[key]||'';while(size>14){x.font='600 '+size+'px "Noto Sans Thai",sans-serif';if(x.measureText(text).width<=f.width*23.8)break;size--;}x.fillStyle=f.color;x.textAlign=key==='serial'?'left':'center';x.fillText(text,f.x*23.8,f.y*16.84);}
  return canvas;
 }
 export async function downloadCertificate(c){const canvas=await certificateCanvas(c),data=atob(canvas.toDataURL('image/jpeg',.96).split(',')[1]);const bytes=Uint8Array.from(data,char=>char.charCodeAt(0));const blob=new Blob([imagePdf(bytes,canvas.width,canvas.height)],{type:'application/pdf'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=c.serial.replaceAll('/','-')+'-'+c.name.replace(/[\\/:*?"<>|]/g,'')+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}

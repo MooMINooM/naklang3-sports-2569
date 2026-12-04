@@ -11,6 +11,5 @@ export const templateFields={
  signature:{x:50,y:82,size:1.6,width:40,color:'#234264'},
  signer:{x:50,y:86,size:1.7,width:65,color:'#234264'},
  position:{x:50,y:90,size:1.5,width:75,color:'#234264'},
- serial:{x:16,y:93.5,size:1,width:26,color:'#546b82'},
- code:{x:76,y:93.5,size:1,width:42,color:'#546b82'}
+ serial:{x:6,y:7,size:1.2,width:32,color:'#546b82'}
 };

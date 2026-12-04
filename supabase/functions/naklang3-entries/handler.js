@@ -5,13 +5,20 @@ const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'co
 export async function hash(value){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))].map(b=>b.toString(16).padStart(2,'0')).join('');}
 const equal=(a,b)=>{let d=a.length^b.length;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;};
 const token=()=>[...crypto.getRandomValues(new Uint8Array(24))].map(b=>b.toString(16).padStart(2,'0')).join('');
+export function ensureCertificateNumbers(doc){
+ doc.certificateNumbers??={};
+ let next=Math.max(Number(doc.nextCertificateNumber)||1,...doc.certificates.map(c=>Number(/^NK3\/2569\/(\d+)$/.exec(c.serial||'')?.[1]||0)+1),...Object.values(doc.certificateNumbers).map(s=>Number(s.split('/').at(-1))+1));
+ for(const c of doc.certificates)if(c.registrationId&&/^NK3\/2569\/\d+$/.test(c.serial||''))doc.certificateNumbers[c.registrationId]??=c.serial;
+ for(const r of doc.registrations)if(!doc.certificateNumbers[r.id])doc.certificateNumbers[r.id]='NK3/2569/'+String(next++).padStart(5,'0');
+ doc.nextCertificateNumber=next;
+}
 export function createHandler(store){return async req=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers:cors});
  if(req.method!=='POST')return Response.json({error:'ใช้ POST เท่านั้น'},{status:405,headers:cors});
  try{
   const text=await req.text();if(text.length>1600000)throw Error('ข้อมูลมากเกินไป');const input=JSON.parse(text);
   const [snapshot,state]=await Promise.all([store.snapshot(),store.read()]);const doc=initialize(state.document);
-  doc.templates??={};doc.rosterLocks??={};doc.eventReleases??={};doc.audit??=[];
+  doc.templates??={};doc.rosterLocks??={};doc.eventReleases??={};doc.audit??=[];ensureCertificateNumbers(doc);
   const revision=eventId=>{const event=snapshot.events.find(e=>e.id===eventId),key=event&&eventKey(event);return JSON.stringify({teams:snapshot.config.teamNumbers,draw:snapshot.config.groupDraw?.assignments?.[key],tieOrder:snapshot.config.roster?.[key],joint:snapshot.config.jointTeams?.[key],matches:snapshot.matches.filter(m=>m.eventId===eventId||event&&eventKey(m)===key).map(m=>({id:m.id,home:m.home,away:m.away,homeScore:m.homeScore,awayScore:m.awayScore,scoreSets:m.scoreSets,tieWinner:m.tieWinner})).sort((a,b)=>a.id.localeCompare(b.id))});};
   const stale=async c=>Boolean(c.resultHash&&c.resultHash!==await hash(revision(c.eventId)));
   const eventInfo=e=>({...e,key:eventKey(e),limit:rosterLimit(e),schoolNumbers:schools(snapshot.config).filter(s=>eligible(snapshot,s.number,e)).map(s=>s.number)});
@@ -20,7 +27,7 @@ export function createHandler(store){return async req=>{
    if(!event||!eligible(snapshot,r.schoolNumber,event)||snapshot.config.teamNumbers[r.schoolNumber]!==r.schoolName)throw Error('รายการหรือโรงเรียนเปลี่ยน กรุณาตรวจรายชื่อใหม่');
    const name=r.prefix+r.first+' '+r.last,checksum=(await hash(JSON.stringify([r.id,name,r.schoolName,r.eventId]))).slice(0,16);
    const settings={...doc.settings,template:undefined,issueDate:doc.settings.issueDate||new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())};
-   return {id:'participation:'+r.id,registrationId:r.id,eventId:r.eventId,schoolNumber:r.schoolNumber,schoolName:r.schoolName,name,event:{sport:r.sport,level:r.level,type:r.type},kind:'participation',place:null,award:'เข้าร่วมการแข่งขัน',virtual:true,serial:'NK3/2569/P-'+r.id.replaceAll('-','').slice(0,16).toUpperCase(),code:'NK3-P-'+r.id+'-'+checksum,issuedAt:r.createdAt,settings,...(withTemplate?{template:doc.settings.template}:{}),revokedAt:null};
+   return {id:'participation:'+r.id,registrationId:r.id,eventId:r.eventId,schoolNumber:r.schoolNumber,schoolName:r.schoolName,name,event:{sport:r.sport,level:r.level,type:r.type},kind:'participation',place:null,award:'เข้าร่วมการแข่งขัน',virtual:true,serial:doc.certificateNumbers[r.id],code:'NK3-P-'+r.id+'-'+checksum,issuedAt:r.createdAt,settings,...(withTemplate?{template:doc.settings.template}:{}),revokedAt:null};
   };
   if(input.action==='bootstrap')return Response.json({value:{schools:schools(snapshot.config),events:snapshot.events.map(eventInfo),middleSchoolNumbers:snapshot.config.middleSchoolNumbers||[],registrationOpen:doc.settings.registrationOpen}},{headers:cors});
   if(input.action==='verify'){
@@ -195,7 +202,7 @@ export function createHandler(store){return async req=>{
    for(const {r,place} of results){
     if(doc.certificates.some(c=>c.registrationId===r.id&&!c.revokedAt&&c.resultHash===resultHash))continue;
     for(const c of doc.certificates)if(c.registrationId===r.id&&!c.revokedAt)c.revokedAt=now;
-    doc.certificates.push({id:crypto.randomUUID(),code:'NK3-'+token().slice(0,32),serial:'NK3/2569/'+String(doc.certificates.length+1).padStart(5,'0'),registrationId:r.id,eventId,resultHash,schoolNumber:r.schoolNumber,schoolName:r.schoolName,name:r.prefix+r.first+' '+r.last,event:{sport:r.sport,level:r.level,type:r.type},kind:place?'award':'participation',place,award:awardText(place),issuedAt:now,settings:{...doc.settings,template:undefined},templateId,revokedAt:null});
+    doc.certificates.push({id:crypto.randomUUID(),code:'NK3-'+token().slice(0,32),serial:doc.certificateNumbers[r.id],registrationId:r.id,eventId,resultHash,schoolNumber:r.schoolNumber,schoolName:r.schoolName,name:r.prefix+r.first+' '+r.last,event:{sport:r.sport,level:r.level,type:r.type},kind:place?'award':'participation',place,award:awardText(place),issuedAt:now,settings:{...doc.settings,template:undefined},templateId,revokedAt:null});
    }
    doc.eventReleases[eventId]={at:now,resultHash,count:rows.length};
    doc.audit.push({action:'releaseEvent',eventId,at:now});
@@ -205,6 +212,7 @@ export function createHandler(store){return async req=>{
   if(['save','saveApplication','submit','review'].includes(input.action))validateQuotas(doc,snapshot);
   if(doc.audit.length>2000)doc.audit=doc.audit.slice(-2000);
   if((doc.athletes||[]).length>8000||doc.registrations.length>8000||doc.certificates.length>16000)throw Error('จำนวนรายการเกินขอบเขตระบบ');
+  ensureCertificateNumbers(doc);
   const saved=await store.commit(state.version,doc);if(!saved)throw Error('มีการบันทึกพร้อมกัน กรุณาโหลดข้อมูลใหม่');state.version++;
   return Response.json({value:{...await response(),...extra}},{headers:cors});
  }catch(error){return Response.json({error:error instanceof SyntaxError?'ข้อมูล JSON ไม่ถูกต้อง':error.message||'ดำเนินการไม่สำเร็จ'},{status:400,headers:cors});}

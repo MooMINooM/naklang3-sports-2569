@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {ensureCertificateNumbers} from '../supabase/functions/naklang3-entries/handler.js';
+import {certificateLines} from '../certificate-pdf.js';
+import {templateFields} from '../supabase/functions/naklang3-entries/template-fields.js';
+const doc={certificates:[{registrationId:'legacy',serial:'NK3/2569/00001'}],registrations:[{id:'a'},{id:'b'}]};
+ensureCertificateNumbers(doc);
+assert.equal(doc.certificateNumbers.a,'NK3/2569/00002');assert.equal(doc.certificateNumbers.b,'NK3/2569/00003');
+doc.registrations=[{id:'b'},{id:'c'}];ensureCertificateNumbers(doc);
+assert.equal(doc.certificateNumbers.b,'NK3/2569/00003');assert.equal(doc.certificateNumbers.c,'NK3/2569/00004');
+ensureCertificateNumbers(doc);assert.equal(doc.nextCertificateNumber,5);
+assert.equal(templateFields.serial.x,6);assert.equal(templateFields.serial.y,7);assert.ok(!('code' in templateFields));
+const lines=certificateLines({serial:doc.certificateNumbers.b,code:'hidden',event:{sport:'football',level:'kg',type:'boys'}});
+assert.equal(lines.serial,'เลขที่ NK3/2569/00003');assert.ok(!('code' in lines));
+console.log('PASS: automatic unique serials, stable after deletion/reorder, reserve legacy serials, no displayed verification code, upper-left placement');
