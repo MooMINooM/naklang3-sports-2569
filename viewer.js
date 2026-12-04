@@ -400,3 +400,11 @@ content.addEventListener('click',event=>{
   if(print){document.getElementById('viewer-print').innerHTML='<h1>กีฬานักเรียน นากลาง 3 · รายงานการแข่งขัน</h1><p>'+matches.length+' คู่ตามที่เลือก</p>'+matchReport(matches,data.fields);window.print();}
   else {const url=URL.createObjectURL(new Blob([scheduleCsv(matches,data.fields)],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='naklang3-competition.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 });
+
+const viewerHeader=document.querySelector('.site-header');
+if(viewerHeader){
+ const updateHeaderInset=()=>document.documentElement.style.setProperty('--viewer-header-height',(Math.ceil(viewerHeader.getBoundingClientRect().height)+12)+'px');
+ updateHeaderInset();
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(updateHeaderInset).observe(viewerHeader);
+ else window.addEventListener('resize',updateHeaderInset);
+}
