@@ -49,7 +49,7 @@ export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc
           '</button><button type="button" data-edit="' + esc(match.id) + '">แก้ไขคิว</button></div>' : '') + '</article>';
     }
     return '<section class="knockout-event"><h2>' + esc(SPORTS[event.sport] + ' · ' + levelName(event.level,event.sport) + TYPES[event.type]) +
-      '</h2>' + (quarterFormat||leagueFormat?'':'<p class="knockout-rule">แชมป์สาย A, B, C และรองแชมป์สายผลงานดีที่สุดเข้ารอบ 4 ทีม</p>') +
+      '</h2>' + (event.level==='middle'&&semi.length?'<p class="knockout-rule">อันดับ 1 สาย A พบอันดับ 2 สาย B · อันดับ 1 สาย B พบอันดับ 2 สาย A</p>':quarterFormat||leagueFormat?'':'<p class="knockout-rule">แชมป์สาย A, B, C และรองแชมป์สายผลงานดีที่สุดเข้ารอบ 4 ทีม</p>') +
       (pendingTie ? '<p class="knockout-pending">รอกรรมการตัดสินอันดับที่สถิติเท่ากัน</p>' : '') +
       '<div class="knockout-grid' + (visibleStages?.length === 1 ? ' single-round' : '') + '">' + Object.entries(stages).filter(([stage]) => (stage!=='quarter'||quarterFormat)&&(stage!=='semi'||!leagueFormat)&&(!visibleStages || visibleStages.includes(stage))).map(([stage, title]) => {
         const rows = games.filter(match => match.stage === stage);

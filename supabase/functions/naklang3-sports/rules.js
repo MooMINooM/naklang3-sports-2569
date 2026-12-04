@@ -24,7 +24,7 @@ function check(m,all,fields,settings,participants){
  const pending=m.day==null&&!m.start;
  if(!Number.isInteger(len)||!TYPES[m.type]||!STAGES[m.stage]||!pending&&(!DAYS.includes(m.day)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(m.start)))return 'วัน เวลา หรือรายการแข่งขันไม่ถูกต้อง';
  if(!m.home||!m.away||m.home===m.away||m.home.length>100||m.away.length>100||/^[=+\-@]/.test(m.home)||/^[=+\-@]/.test(m.away))return 'กรอกชื่อคู่แข่งขันสองทีมที่ต่างกัน';
- if((m.level==='middle'&&!['league','third','final'].includes(m.stage))||(m.level!=='middle'&&m.stage==='league')||(m.stage==='group'&&!/^[ABCD]$/.test(m.group)))return 'ตรวจรอบการแข่งขันและรหัสกลุ่ม';
+ if((m.level==='middle'&&!['group','league','semi','third','final'].includes(m.stage))||(m.level!=='middle'&&m.stage==='league')||(m.stage==='group'&&!/^[ABCD]$/.test(m.group)))return 'ตรวจรอบการแข่งขันและรหัสกลุ่ม';
  if((m.homeScore==='')!==(m.awayScore==='')||[m.homeScore,m.awayScore].some(x=>x!==''&&!(Number.isInteger(x)&&x>=0&&x<=999)))return 'กรอกคะแนนทั้งสองทีมเป็นจำนวนเต็ม 0–999';
  let a,b;
  if(!pending){
