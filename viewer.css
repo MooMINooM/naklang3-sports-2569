@@ -64,7 +64,7 @@ body { font-size:16px; background:#f3f9ff; }
 .sport-selector {padding:0;margin:24px 0 18px;background:none;border:0;box-shadow:none;display:block;}
 .section-title {display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px;}.section-title h2 {font-size:21px;}.section-title>span {font-size:14px;color:var(--muted);}
 .sport-nav {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0;}
-.sport-link {min-height:90px;border-radius:18px;padding:16px;display:flex;gap:12px;justify-content:flex-start;background:#fff;border:1px solid var(--line);box-shadow:0 3px 10px #235e8c06;text-decoration:none;font-size:18px;}
+.sport-link {min-height:90px;border-radius:18px;padding:16px;display:flex;align-items:center;gap:12px;justify-content:flex-start;background:#fff;border:1px solid var(--line);box-shadow:0 3px 10px #235e8c06;text-decoration:none;font-size:18px;}
 .sport-link:hover {border-color:#1a7ce0;transform:translateY(-2px);}.sport-link .arrow {margin-left:auto;}
 .sport-icon {display:inline-grid;place-items:center;flex:none;width:42px;height:42px;font-size:28px;border-radius:14px;background:#e3f1ff;}
 .sport-icon.takraw {background:#dff6e9;color:#16734e;}.sport-icon.petanque {background:#eee7fc;color:#6842ab;}.sport-icon.volleyball {background:#ffeddb;}
