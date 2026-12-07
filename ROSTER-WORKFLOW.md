@@ -22,3 +22,13 @@ Organizer registration opens with a school-by-event matrix, separated by sport. 
 Overview validation: `node tests/roster-overview.mjs`; browser `node tests/roster-overview-ui.mjs` against the local port 8765 server.
 
 Participation PDFs are available immediately for saved rosters, before approval or competition results. These are computed from the current roster without persisting certificates or blocking CSV replacement. Public verification checks the current athlete's name and school against a deterministic code; deleting/changing a name invalidates the earlier code. An active organizer-issued award certificate takes priority, including downloads from an older participation link. Final award issuance still requires completed real results and confirmed rosters.
+
+## Direct task navigation (December 2026)
+
+Organizer tasks have separate primary buttons: roster submission overview, school access codes, admission settings, certificate issuance/downloads, and certificate template design. School/team settings have visible tabs for school registry, joint teams, middle schools, and group management. Printing and CSV export are always visible in the match workspace.
+
+The school portal has three direct tasks: roster/status, CSV upload, and certificates. Saving an upload returns to the roster for review and submission. Existing registration locks and quotas still apply.
+
+`button-choices.js` presents select options as visible buttons while retaining the original form fields and change handlers. It observes option/disabled changes, retains required validation, and skips intentionally hidden controls such as the existing sport-filter backing field. `button-navigation.css` supplies shared desktop and mobile layout. No data schema or access permissions changed.
+
+Browser checks: `tests/button-navigation-ui.mjs`, `tests/roster-ui.mjs`, and `tests/roster-overview-ui.mjs` (local HTTP port 8765; optional `CHROMIUM_EXECUTABLE`).

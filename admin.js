@@ -1,6 +1,7 @@
-import {mountEntries} from './entries-ui.js?v=20261204-certificate-serial';
+import './button-choices.js?v=20261207-buttons';
+import {mountEntries} from './entries-ui.js?v=20261207-buttons';
 import {organizerOverview} from './admin-overview.js?v=20261203-primary-petanque';
-import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261203-primary-petanque';
+import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261207-buttons';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261203-primary-petanque';
 import {jointTeamFor} from './supabase/functions/naklang3-sports/team-numbering.js?v=20261201-joint';
@@ -81,10 +82,10 @@ function render() {
   if (!key) {document.body.classList.remove('organizer-signed-in');return;}
   showSimulationNotice(data, document.querySelector('#workspace .workspace-header'));
   document.body.classList.toggle('organizer-signed-in', Boolean(key));
-  byId('workspace-title').textContent = ({overview:'ภาพรวมการแข่งขัน',results:'บันทึกผลการแข่งขัน',schedule:'โปรแกรมและสนาม',knockout:'รอบรองฯ และรอบชิง',settings:'โรงเรียนและทีม',registrations:'ลงทะเบียนนักกีฬา',certificates:'เกียรติบัตร'})[workspaceView];
+  byId('workspace-title').textContent = ({overview:'ภาพรวมการแข่งขัน',results:'บันทึกผลการแข่งขัน',schedule:'โปรแกรมและสนาม',knockout:'รอบรองฯ และรอบชิง',settings:'โรงเรียนและทีม',registrations:'ลงทะเบียนนักกีฬา',certificates:'เกียรติบัตร', 'school-access':'รหัสเข้าใช้งานโรงเรียน','entry-settings':'ตั้งค่ารับสมัครและผู้ออกเกียรติบัตร','certificate-template':'แม่แบบเกียรติบัตร'})[workspaceView];
   byId('organizer-overview').hidden = workspaceView !== 'overview';
-  byId('enrollment-view').hidden = !['registrations','certificates'].includes(workspaceView);
-  if(['registrations','certificates'].includes(workspaceView))enrollment.open(workspaceView,key);
+  byId('enrollment-view').hidden = !['registrations','certificates','school-access','entry-settings','certificate-template'].includes(workspaceView);
+  if(['registrations','certificates','school-access','entry-settings','certificate-template'].includes(workspaceView))enrollment.open(workspaceView,key);
   if (workspaceView === 'overview') byId('organizer-overview').innerHTML = organizerOverview(data);
   if (!numbersDirty) renderTeamNumbers();
   if (!middleDirty) renderMiddleSchools();
@@ -97,10 +98,11 @@ function render() {
   const publishedCount = data.matches.filter(match => match.published).length;
   byId('summary').textContent = data.matches.length + ' คู่ · เผยแพร่แล้ว ' + publishedCount + ' คู่';
   byId('settings-view').hidden = workspaceView !== 'settings';
-  byId('results-view').hidden = ['settings','overview','registrations','certificates'].includes(workspaceView);
-  byId('results-overview').hidden = ['settings','overview','schedule','registrations','certificates'].includes(workspaceView);
+  byId('results-view').hidden = ['settings','overview','registrations','certificates','school-access','entry-settings','certificate-template'].includes(workspaceView);
+  byId('results-overview').hidden = ['settings','overview','schedule','registrations','certificates','school-access','entry-settings','certificate-template'].includes(workspaceView);
   byId('results-title').textContent = workspaceView === 'schedule' ? 'โปรแกรมการแข่งขันและสนาม' : workspaceView === 'knockout' ? 'คู่รอบรองฯ และรอบชิง' : 'เลือกคู่แข่งขันเพื่อกรอกผล';
-  scoreStatusFilter.closest('label').hidden = workspaceView === 'schedule';
+  scoreStatusFilter.closest('label').hidden=true;
+  dayFilter.closest('label').hidden=!data.matches.some(match=>match.day!=null);
   document.querySelectorAll('[data-workspace]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.workspace === workspaceView)));
   document.querySelectorAll('[data-sport-filter]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.sportFilter === sportFilter.value)));
   const base = filterResultMatches(data, {...activeFilters(), status: ''});
@@ -123,7 +125,7 @@ function activeFilters() {
 }
 function visibleMatches() { return filterResultMatches(data,{...activeFilters(),...(workspaceView==='schedule'?{status:''}:{})}); }
 function selectWorkspace(view) {
-  if(!['overview','results','schedule','knockout','settings','registrations','certificates'].includes(view))return;
+  if(!['overview','results','schedule','knockout','settings','registrations','certificates','school-access','entry-settings','certificate-template'].includes(view))return;
   const previousView=workspaceView;
   workspaceView=view;listPage=1;
   if(view==='results' && previousView!=='results') scoreStatusFilter.value='pending';
@@ -223,8 +225,8 @@ function renderGroupPreview(){
   byId('group-preview').innerHTML=(data.groupPreview||[]).map(event=>{
     const [sport,level,type]=event.key.split(':');
     const label=[SPORTS[sport],levelName(level,sport),TYPES[type]].join(' · ');
-    return '<details><summary>'+esc(label)+'</summary><ul>'+event.groups.map(group=>
-      '<li><strong>สาย '+esc(group[0].slot[0])+'</strong> · '+group.map(team=>esc(team.school)).join(' / ')+'</li>').join('')+'</ul></details>';
+    return '<article class="settings-preview-card"><h3>'+esc(label)+'</h3><ul>'+event.groups.map(group=>
+      '<li><strong>สาย '+esc(group[0].slot[0])+'</strong> · '+group.map(team=>esc(team.school)).join(' / ')+'</li>').join('')+'</ul></article>';
   }).join('');
 }
 
@@ -389,7 +391,7 @@ list.addEventListener('click', event => {
     const row=data.matches.find(m=>m.id===(resolver.dataset.resolveTie||resolver.dataset.assignSchool));
     if(!row||busy)return;
     if(resolver.dataset.resolveTie){byId('open-draw').click();drawFields.event.value=[row.sport,row.level,row.type].join(':');renderDraw();}
-    else{selectWorkspace('settings');(row.level==='middle'?byId('middle-schools-form'):numbersPanel).scrollIntoView({behavior:'smooth',block:'start'});}
+    else{selectWorkspace('settings');showSettingsPage(row.level==='middle'?'middle':'registry');(row.level==='middle'?byId('middle-schools-form'):numbersPanel).scrollIntoView({behavior:'smooth',block:'start'});}
     return;
   }
   const action = event.target.closest('[data-edit], [data-score]');
@@ -760,3 +762,8 @@ byId('print-schedule').addEventListener('click',()=>{
   window.print();
 });
 
+
+let settingsPage='registry';
+function showSettingsPage(page){settingsPage=page;const panels={registry:'team-numbers-panel',joint:'joint-settings-panel',middle:'middle-settings-panel',draw:'draw-settings-panel'};for(const [key,id] of Object.entries(panels))byId(id).hidden=key!==page;document.querySelectorAll('[data-settings-page]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.settingsPage===page)));}
+document.querySelectorAll('[data-settings-page]').forEach(b=>b.addEventListener('click',()=>showSettingsPage(b.dataset.settingsPage)));
+showSettingsPage(settingsPage);

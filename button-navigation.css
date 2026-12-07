@@ -1,0 +1,39 @@
+/* Visible choices and direct task navigation for organizers and schools. */
+.button-choice-source{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:0!important;opacity:0!important;pointer-events:none;overflow:hidden;clip-path:inset(50%)}
+.button-choices{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:8px 0 4px;min-width:0}
+.button-choices button{flex:0 1 auto;max-width:100%;min-height:42px;padding:9px 14px;border:1px solid #cfdee5;border-radius:12px;background:#fff;color:#29465c;font:inherit;font-size:14px;font-weight:600;text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer;box-shadow:none}
+.button-choices button[aria-pressed=true],.task-tabs button[aria-pressed=true]{background:#e2f5ee;border-color:#53a98e;color:#125a46;box-shadow:inset 0 0 0 1px #53a98e}
+.button-choices button:hover:not(:disabled){background:#eff8fc;border-color:#76adc4}
+.button-choices button:focus-visible,.task-tabs button:focus-visible{outline:3px solid #2386bb;outline-offset:3px}
+.button-choices button:disabled{opacity:.45;cursor:not-allowed}
+.choice-invalid{outline:2px solid #c65353;outline-offset:4px;border-radius:10px}
+.task-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 20px}
+.task-tabs button{min-height:44px;padding:10px 18px;border:1px solid #cfdee5;border-radius:12px;background:#fff;font:inherit;font-weight:650;color:#29465c;cursor:pointer}
+.direct-section{margin:0 0 20px;padding:18px;border:1px solid #dae6ec;border-radius:16px;background:#fff;min-width:0}
+.direct-section>h3,.direct-section>h4{margin:0 0 14px}
+.sports-admin .filter-panel .filters,.sports-admin .refine-grid{display:grid;grid-template-columns:1fr;gap:14px}
+.sports-admin .filter-panel label{min-width:0}
+.sports-admin .filter-panel .direct-section{padding:0;border:0;margin:14px 0;background:transparent}
+.sports-admin .filter-panel .direct-section>h3{font-size:15px;margin-bottom:10px}
+.sports-admin .pastel-report .report-toolbar{margin:0}
+.sports-admin .organizer-nav{overflow-y:auto;max-height:100dvh}
+.sports-admin .school-settings-grid{display:block}
+.sports-admin .school-settings-grid>[hidden], [hidden]{display:none!important}
+.sports-admin .entry-form-grid:has(.button-choices){grid-template-columns:1fr}
+.entry-filters:has(.button-choices){display:grid;grid-template-columns:1fr;gap:14px}
+.school-entry-tabs{display:flex;flex-wrap:wrap;gap:10px}
+.school-entry-tabs button{flex:1;min-width:150px}
+.roster-import{margin:16px 0;padding:16px;border:1px solid #dae6ec;border-radius:14px}
+.roster-import>h4{margin:0 0 16px}
+.settings-preview-card{margin:12px 0;padding:16px;border:1px solid #dae6ec;border-radius:12px}
+.settings-preview-card h3{margin:0 0 8px;font-size:16px}
+@media(max-width:700px){.button-choices{gap:7px}.button-choices button{flex:1 1 135px;padding:9px 11px;font-size:13px}.task-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.task-tabs button{padding:10px;font-size:14px}.direct-section{padding:14px}.school-entry-tabs button{min-width:0;flex:1 1 100px;font-size:13px}.sports-admin .organizer-nav{max-height:none;overflow:visible}.report-tools{display:flex;flex-wrap:wrap;gap:8px}.report-tools button{flex:1 1 140px}}
+@media(min-width:1100px){.sports-admin .filter-panel>.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.sports-admin .refine-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sports-admin .refine-grid>label:last-child{grid-column:1/-1}}
+@media(max-width:800px){.sports-admin .organizer-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sports-admin .organizer-nav .nav-label,.sports-admin .organizer-nav .nav-brand,.sports-admin .organizer-nav .nav-viewer{grid-column:1/-1}.sports-admin .organizer-nav button:nth-of-type(n){grid-column:auto;white-space:normal;min-height:46px;text-align:left}}
+/* Override the older twelve-column menu and narrow filter layout. */
+body.sports-admin #results-view .filter-panel{display:block;width:100%;box-sizing:border-box}
+body.sports-admin #results-view .filter-panel>.filters{width:100%}
+@media(max-width:800px){body.sports-admin .workspace-tabs.organizer-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:14px;box-sizing:border-box}body.sports-admin .workspace-tabs.organizer-nav button:nth-of-type(n){grid-column:auto;width:100%;min-width:0;justify-content:flex-start;padding:11px 12px;line-height:1.5}body.sports-admin .workspace-tabs.organizer-nav .nav-label{display:block;grid-column:1/-1;padding:8px 0 0;font-size:12px;color:#617d8d}body.sports-admin .workspace-tabs.organizer-nav .nav-brand{display:none}body.sports-admin .workspace-tabs.organizer-nav .nav-viewer{grid-column:1/-1}}
+body.sports-admin #results-view .extra-filters{display:block;max-width:none;width:100%}
+body.sports-admin #results-view .extra-filters>label{display:block;max-width:none;width:100%}
+@media(min-width:801px){body.sports-admin .entry-form-grid:has(.button-choices){grid-template-columns:repeat(2,minmax(0,1fr))}body.sports-admin .entry-form-grid>label:has(.button-choices){grid-column:1/-1}}
