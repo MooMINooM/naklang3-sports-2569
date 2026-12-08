@@ -1,5 +1,5 @@
 import './button-choices.js?v=20261207-buttons';
-import {mountEntries} from './entries-ui.js?v=20261207-buttons';
+import {mountEntries} from './entries-ui.js?v=20261208-background';
 import {organizerOverview} from './admin-overview.js?v=20261203-primary-petanque';
 import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261207-buttons';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';

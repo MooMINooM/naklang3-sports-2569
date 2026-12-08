@@ -1,6 +1,6 @@
 import './button-choices.js?v=20261207-buttons';
 import {rosterOverview} from './roster-overview.js?v=20261203-roster-overview';
-import {mountCertificateDesigner} from './certificate-designer.js?v=20261207-buttons';
+import {mountCertificateDesigner} from './certificate-designer.js?v=20261208-background';
 import {entriesRequest} from './entries-api.js?v=20261130-registration';
 import {downloadCertificate,certificateCanvas} from './certificate-pdf.js?v=20261204-certificate-serial';
 import {SPORTS,LEVELS, levelName,TYPES,escapeHtml as esc,options} from './sports-data.js?v=20261203-primary-petanque';
