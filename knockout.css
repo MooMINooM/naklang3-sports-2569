@@ -16,3 +16,30 @@
 .knockout-match .row-actions { margin-top: 12px; }
 .knockout-pending { padding: 10px 12px; background: #fff5d4; border-radius: 8px; color: #754d00; }
 @media(max-width:950px) { .knockout-grid { grid-template-columns: 1fr; } .knockout-event { padding: 15px; } }
+
+.kg-bracket { container-type: inline-size; }
+.kg-bracket-controls { display: none; gap: 8px; margin-top: 10px; }
+.kg-bracket-controls button { min-width: 44px; min-height: 44px; border: 1px solid #d6e0ea; border-radius: 9px; background: #fff; color: #183656; font-size: 22px; }
+.kg-bracket-scroll { overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; padding-block: 12px; }
+.kg-bracket-draw { --card-width: 250px; --column-gap: 40px; --half-row: 74px; display: grid; grid-template-columns: repeat(3, var(--card-width)); gap: var(--column-gap); width: max-content; }
+.kg-bracket-round { position: relative; scroll-snap-align: start; }
+.kg-bracket-round h3 { margin: 0 0 12px; color: #172b42; text-align: center; }
+.kg-bracket-rows { display: grid; grid-template: repeat(8, var(--half-row)) / minmax(0, 1fr); }
+.kg-bracket-slot { grid-column: 1; align-self: center; }
+.kg-bracket-card { display: grid; align-content: center; gap: 7px; min-height: 124px; padding: 13px; border: 1px solid #dce4ed; border-radius: 16px; background: #fff; color: #172b42; }
+.kg-bracket-meta { display: flex; justify-content: space-between; gap: 6px; color: #52677d; font-size: 13px; }
+.kg-bracket-team { display: grid; grid-template-columns: minmax(0, 1fr) auto 10px; align-items: center; gap: 5px; }
+.kg-bracket-team strong { min-width: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.kg-bracket-team .school-name { justify-content: flex-start; }
+.kg-bracket-score { font-variant-numeric: tabular-nums; font-weight: 700; }
+.kg-bracket-lost { color: #52677d; }
+.kg-bracket-bye { background: #f6faff; }
+.kg-bracket-missing { color: #52677d; }
+.kg-bracket-line { position: relative; grid-column: 1; align-self: start; margin-left: 100%; width: calc(var(--column-gap) / 2); height: calc(2 * var(--half-row)); border: 1px solid #b8c7d6; border-left: 0; border-radius: 0 14px 14px 0; pointer-events: none; }
+.kg-bracket-line-long { height: calc(4 * var(--half-row)); }
+.kg-bracket-line::after { content: ''; position: absolute; top: 50%; left: 100%; width: calc(var(--column-gap) / 2); border-top: 1px solid #b8c7d6; }
+.kg-bracket-third { max-width: 250px; margin-top: 8px; }
+.kg-bracket-third h3 { margin: 0 0 8px; }
+@container (max-width: 829px) { .kg-bracket-controls { display: flex; } }
+@container (max-width: 270px) { .kg-bracket-draw { --card-width: calc(100cqw - 4px); } }
+@media (prefers-reduced-motion: reduce) { .kg-bracket-scroll { scroll-behavior: auto; } }

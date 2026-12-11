@@ -1,7 +1,7 @@
 import {matchReport, scheduleCsv} from './competition-report.js?v=20261203-primary-petanque';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, handleSchoolLogoError, splitSchoolNames} from './school-label.js?v=20261203-primary-petanque';
-import {knockoutMarkup} from './knockout.js?v=20261204-middle-groups';
+import {knockoutMarkup} from './knockout.js?v=20261211-kg-bracket';
 import {readSports} from './sports-api.js?v=20261123-random-draw';
 import {
   SPORTS, LEVELS, levelName, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
@@ -252,6 +252,9 @@ function knockoutPage(route) {
   if (!route.dedicated) return eventPicker(route);
   const games = filtered(route);
   if (!games.some(m => ['semi','third','final'].includes(m.stage))) return empty('รายการนี้แข่งขันแบบพบกันหมด ดูอันดับได้ที่ตารางคะแนน', '<a class="button" href="' + esc(link('sport',{...route,tab:'teams'})) + '">ดูตารางคะแนน</a>');
+  if (route.sport === 'football' && route.level === 'kg' && route.type === 'boys') {
+    return knockoutMarkup(games, data.fields, {schoolName, qualifiers: data.qualifiers || [], kgBoysBracket: true});
+  }
   const rounds=games.some(m=>m.stage==='quarter')?[['quarter','รอบ 8 ทีม'],['semi','รอบรองฯ'],['third','ชิงที่ 3'],['final','ชิงชนะเลิศ']]:[['semi','รอบรองฯ'],['third','ชิงที่ 3'],['final','ชิงชนะเลิศ']];
   const available=rounds.filter(([id])=>games.some(m=>m.stage===id));
   const round = available.some(([id])=>id===route.round) ? route.round : available[0][0];
@@ -360,6 +363,13 @@ content.addEventListener('click', event => {
     const sportsSection = document.getElementById('sport-navigation');
     sportsSection.focus({preventScroll: true});
     sportsSection.scrollIntoView();
+    return;
+  }
+  const bracketStep = event.target.closest('[data-bracket-step]');
+  if (bracketStep) {
+    const scroll = bracketStep.closest('.kg-bracket').querySelector('.kg-bracket-scroll');
+    const rounds = scroll.querySelectorAll('.kg-bracket-round');
+    scroll.scrollBy({left: Number(bracketStep.dataset.bracketStep) * (rounds[1].offsetLeft - rounds[0].offsetLeft)});
     return;
   }
   const day = event.target.closest('.day-nav a');

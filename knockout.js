@@ -2,7 +2,7 @@ import {SPORTS, LEVELS, levelName,scheduled,scheduleText, TYPES, DAYS, escapeHtm
 
 const stages = {quarter: 'รอบ 8 ทีม', semi: 'รอบรองชนะเลิศ · 4 ทีม', final: 'ชิงชนะเลิศ', third: 'ชิงอันดับ 3'};
 
-export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc, qualifiers = [], visibleStages = null} = {}) {
+export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc, qualifiers = [], visibleStages = null, kgBoysBracket = false} = {}) {
   const events = new Map();
   for (const match of ordered(matches).filter(match => Object.hasOwn(stages, match.stage))) {
     const key = [match.sport, match.level, match.type].join(':');
@@ -27,8 +27,14 @@ export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc
       };
       if (Object.hasOwn(labels, name)) return esc(labels[name]);
       const dependency = /^(ชนะ|แพ้) (.+)$/.exec(name);
-      const index = dependency && semi.findIndex(game => game.id === dependency[2]);
-      if (dependency && index >= 0) return 'ผู้' + dependency[1] + 'รองชนะเลิศคู่ที่ ' + (index + 1);
+      if (dependency) {
+        const source = games.find(game => game.id === dependency[2]);
+        if (source?.stage === 'semi' || (kgBoysBracket && source?.stage === 'quarter')) {
+          const round = games.filter(game => game.stage === source.stage);
+          return 'ผู้' + dependency[1] + 'รอบ' +
+            (source.stage === 'quarter' ? ' 8 ทีม' : 'รองชนะเลิศ') + ' คู่ที่ ' + (round.indexOf(source) + 1);
+        }
+      }
       return schoolName(name);
     }
     function card(match) {
@@ -48,6 +54,21 @@ export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc
           (match.ready === false ? ' disabled' : '') + '>' + (scored ? 'แก้ผล' : 'ลงผล') +
           '</button><button type="button" data-edit="' + esc(match.id) + '">แก้ไขคิว</button></div>' : '') + '</article>';
     }
+    if (kgBoysBracket) {
+      const byId = new Map(games.map(match => [match.id, match]));
+      const quarter = ['FKB-04', 'FKB-05', 'FKB-06'];
+      const semifinal = ['FKB-07', 'FKB-08'];
+      const final = 'FKB-10';
+      const third = 'FKB-09';
+      const approved = quarter.every(id => !byId.has(id) || byId.get(id).stage === 'quarter') &&
+        semifinal.every(id => !byId.has(id) || byId.get(id).stage === 'semi') &&
+        (!byId.has(final) || byId.get(final).stage === 'final') &&
+        (!byId.has(third) || byId.get(third).stage === 'third') &&
+        games.every(match => [...quarter, ...semifinal, final, third].includes(match.id));
+      if (approved) {
+        return kgBoysMarkup(byId, {quarter, semifinal, final, third, participant});
+      }
+    }
     return '<section class="knockout-event"><h2>' + esc(SPORTS[event.sport] + ' · ' + levelName(event.level,event.sport) + TYPES[event.type]) +
       '</h2>' + (event.level==='middle'&&semi.length?'<p class="knockout-rule">อันดับ 1 สาย A พบอันดับ 2 สาย B · อันดับ 1 สาย B พบอันดับ 2 สาย A</p>':quarterFormat||leagueFormat?'':'<p class="knockout-rule">แชมป์สาย A, B, C และรองแชมป์สายผลงานดีที่สุดเข้ารอบ 4 ทีม</p>') +
       (pendingTie ? '<p class="knockout-pending">รอกรรมการตัดสินอันดับที่สถิติเท่ากัน</p>' : '') +
@@ -59,4 +80,43 @@ export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc
           (rows.length ? rows.map(card).join('')+bye : '<p class="empty">ยังไม่มีคู่ที่เผยแพร่</p>') + '</section>';
       }).join('') + '</div></section>';
   }).join('');
+}
+
+function kgBoysMarkup(byId, {quarter, semifinal, final, third, participant}) {
+  function matchCard(id) {
+    const match = byId.get(id);
+    if (!match) return '<div class="kg-bracket-card kg-bracket-missing">รอเผยแพร่คู่แข่งขัน</div>';
+    const scored = hasScore(match);
+    const badge = scored ? 'จบการแข่งขัน' : match.ready === false ? 'รอทีม' : 'รอแข่งขัน';
+    const rows = ['home', 'away'].map(side => {
+      const won = scored && match.winnerSide === side;
+      const lost = scored && match.winnerSide && !won;
+      return '<div class="kg-bracket-team' + (lost ? ' kg-bracket-lost' : '') + '"><strong>' +
+        participant(match, side) + '</strong><span class="kg-bracket-score">' +
+        (scored ? esc(match[side + 'Score']) : '–') +
+        '</span><span>' + (won ? '<span aria-label="ชนะ">◀</span>' : '') + '</span></div>';
+    }).join('');
+    return '<article class="kg-bracket-card" aria-label="' + esc(id) + '"><div class="kg-bracket-meta"><span>' +
+      esc(scheduleText(match)) + '</span><span>' + badge + '</span></div>' + rows + '</article>';
+  }
+
+  const slot = (row, html) => '<div class="kg-bracket-slot" style="grid-row:' + row + ' / span 2">' + html + '</div>';
+  const column = (title, html) => '<section class="kg-bracket-round"><h3>' + title +
+    '</h3><div class="kg-bracket-rows">' + html + '</div></section>';
+  const connector = (row, long = false) => '<div aria-hidden="true" class="kg-bracket-line' +
+    (long ? ' kg-bracket-line-long' : '') + '" style="grid-row:' + row + '"></div>';
+  const bye = '<article class="kg-bracket-card kg-bracket-bye"><div class="kg-bracket-meta">ได้บายเข้ารอบรองฯ</div><strong>' +
+    (byId.has(semifinal[1]) ? participant(byId.get(semifinal[1]), 'home') : 'อันดับ 1 สาย C') + '</strong></article>';
+
+  return '<section class="knockout-event kg-bracket"><h2>ผังน็อกเอาต์ฟุตบอลอนุบาลชาย</h2>' +
+    '<div class="kg-bracket-controls" aria-label="เลื่อนดูผัง">' +
+    '<button type="button" data-bracket-step="-1" aria-label="เลื่อนไปทางซ้าย">‹</button>' +
+    '<button type="button" data-bracket-step="1" aria-label="เลื่อนไปทางขวา">›</button></div>' +
+    '<div class="kg-bracket-scroll" tabindex="0" role="region" aria-label="ผังการแข่งขัน เลื่อนแนวนอนได้"><div class="kg-bracket-draw">' +
+    column('รอบ 8 ทีม', slot(1, matchCard(quarter[0])) + slot(3, matchCard(quarter[1])) +
+      slot(5, bye) + slot(7, matchCard(quarter[2])) + connector(2) + connector(6)) +
+    column('รอบรองชนะเลิศ', slot(2, matchCard(semifinal[0])) + slot(6, matchCard(semifinal[1])) + connector(3, true)) +
+    column('ชิงชนะเลิศ', slot(4, matchCard(final))) + '</div></div>' +
+    (byId.has(third) ? '<section class="kg-bracket-third"><h3>ชิงอันดับ 3</h3>' + matchCard(third) + '</section>' : '') +
+    '</section>';
 }
