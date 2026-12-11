@@ -1,7 +1,7 @@
 import {matchReport, scheduleCsv} from './competition-report.js?v=20261203-primary-petanque';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, handleSchoolLogoError, splitSchoolNames} from './school-label.js?v=20261203-primary-petanque';
-import {knockoutMarkup} from './knockout.js?v=20261211-kg-group-ranking';
+import {knockoutMarkup} from './knockout.js?v=20261211-football-brackets';
 import {readSports} from './sports-api.js?v=20261123-random-draw';
 import {
   SPORTS, LEVELS, levelName, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
@@ -214,7 +214,7 @@ function matchFilters(route) {
 
 function schedule(route) {
   if (!route.dedicated && !route.viewAll && !route.query) return eventPicker(route);
-  if (route.dedicated && isKgBoys(route) && !route.query) {
+  if (route.dedicated && isFootball(route) && !route.query) {
     const matches = filtered(route);
     return knockoutPage(route) + reportTools(matches.length);
   }
@@ -252,16 +252,16 @@ function teamPage(route) {
   return nav + cards + qualifiers(route);
 }
 
-function isKgBoys(route) {
-  return route.sport === 'football' && route.level === 'kg' && route.type === 'boys';
+function isFootball(route) {
+  return route.sport === 'football';
 }
 
 function knockoutPage(route) {
   if (!route.dedicated) return eventPicker(route);
   const games = filtered(route);
   if (!games.some(m => ['semi','third','final'].includes(m.stage))) return empty('รายการนี้แข่งขันแบบพบกันหมด ดูอันดับได้ที่ตารางคะแนน', '<a class="button" href="' + esc(link('sport',{...route,tab:'teams'})) + '">ดูตารางคะแนน</a>');
-  if (isKgBoys(route)) {
-    return knockoutMarkup(games, data.fields, {schoolName, qualifiers: data.qualifiers || [], kgBoysBracket: true});
+  if (isFootball(route)) {
+    return knockoutMarkup(games, data.fields, {schoolName, qualifiers: data.qualifiers || [], footballBracket: true});
   }
   const rounds=games.some(m=>m.stage==='quarter')?[['quarter','รอบ 8 ทีม'],['semi','รอบรองฯ'],['third','ชิงที่ 3'],['final','ชิงชนะเลิศ']]:[['semi','รอบรองฯ'],['third','ชิงที่ 3'],['final','ชิงชนะเลิศ']];
   const available=rounds.filter(([id])=>games.some(m=>m.stage===id));
@@ -321,7 +321,7 @@ function render(syncSearch = true) {
   showSimulationNotice(data, content);
   const route = readRoute();
   document.body.dataset.page = route.page;
-  document.body.classList.toggle('kg-bracket-page', route.dedicated && isKgBoys(route) &&
+  document.body.classList.toggle('kg-bracket-page', route.dedicated && isFootball(route) &&
     (route.tab === 'knockout' || (route.tab === 'schedule' && !route.query)));
   if (syncSearch) search.elements.query.value = route.query;
   document.querySelectorAll('.main-nav a').forEach(item => {
@@ -347,8 +347,8 @@ function connectGroupSlots() {
     const tallest = Math.max(...cards.map(card => card.offsetHeight));
     draw.style.setProperty('--half-row', Math.ceil((tallest + 22) / 2) + 'px');
     const origin = draw.getBoundingClientRect();
-    svg.replaceChildren(...sources.flatMap((source, index) => {
-      const target = targets.get(source.dataset.kgFeed);
+    svg.replaceChildren(...sources.flatMap(source => source.dataset.kgFeed.split(' ').flatMap((key, index) => {
+      const target = targets.get(key);
       if (!target) return [];
       const group = source.closest('.kg-bracket-card').getBoundingClientRect();
       const start = source.getBoundingClientRect();
@@ -358,11 +358,12 @@ function connectGroupSlots() {
       const y1 = start.top + start.height / 2 - origin.top;
       const x2 = card.left - origin.left;
       const y2 = end.top + end.height / 2 - origin.top;
-      const rail = x1 + (x2 - x1) * (source.dataset.kgFeed.startsWith('group-') ? 0.5 : 0.14 + (index - 4) * 0.12);
+      const rail = x1 + (x2 - x1) * (0.22 + ((y1 + index * 7) % 11) / 20);
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       path.setAttribute('d', `M ${x1} ${y1} H ${rail} V ${y2} H ${x2}`);
+      if (target.closest('article')?.querySelector('h4')?.textContent === 'ชิงอันดับ 3') path.classList.add('third-place-link');
       return [path];
-    }));
+    })));
   };
   drawLinks();
   if (typeof ResizeObserver !== 'undefined') {
@@ -458,7 +459,7 @@ window.setInterval(() => { if (!document.hidden) refresh(); }, 60000);
 content.addEventListener('click',event=>{
   const print=event.target.closest('[data-viewer-print]'),download=event.target.closest('[data-viewer-export]');if(!print&&!download)return;
   const route = readRoute();
-  const matches = reportMatches(route.dedicated && route.tab === 'schedule' && isKgBoys(route) && !route.query
+  const matches = reportMatches(route.dedicated && route.tab === 'schedule' && isFootball(route) && !route.query
     ? {...route, day: '0'} : route);
   if(print){document.getElementById('viewer-print').innerHTML='<h1>กีฬานักเรียน นากลาง 3 · รายงานการแข่งขัน</h1><p>'+matches.length+' คู่ตามที่เลือก</p>'+matchReport(matches,data.fields);window.print();}
   else {const url=URL.createObjectURL(new Blob([scheduleCsv(matches,data.fields)],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='naklang3-competition.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}

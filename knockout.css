@@ -70,3 +70,8 @@
 @container (max-width: 340px) {
   .kg-bracket-draw { --group-width: min(330px, 100cqw); --ranking-width: min(310px, 100cqw); --card-width: min(270px, 100cqw); }
 }
+
+.kg-bracket-draw { grid-template-columns: var(--group-width) var(--ranking-width); grid-auto-flow: column; grid-auto-columns: var(--card-width); }
+.kg-group-fixture { font-size: 13px; overflow-wrap: anywhere; }
+.kg-group-fixture small { color: #52677d; }
+.kg-group-links .third-place-link { stroke-dasharray: 4 3; }
