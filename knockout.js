@@ -1,4 +1,4 @@
-import {SPORTS, LEVELS, levelName,scheduled,scheduleText, TYPES, DAYS, escapeHtml as esc, hasScore, ordered, fieldName, usesSets, standings} from './sports-data.js?v=20261203-primary-petanque';
+import {SPORTS, LEVELS, levelName,scheduled,scheduleText, TYPES, DAYS, escapeHtml as esc, hasScore, ordered, fieldName, usesSets} from './sports-data.js?v=20261203-primary-petanque';
 
 const stages = {quarter: 'รอบ 8 ทีม', semi: 'รอบรองชนะเลิศ · 4 ทีม', final: 'ชิงชนะเลิศ', third: 'ชิงอันดับ 3'};
 
@@ -90,26 +90,43 @@ function kgBoysMarkup(byId, {quarter, semifinal, final, third, participant, matc
     D: {D1: quarter[2] + '-away'},
   };
   const groupGames = ordered(matches.filter(match => match.stage === 'group'));
-  const tables = new Map(standings(groupGames, 'football').map(({match, rows}) => [match.group, rows]));
 
   function groupCard(group) {
     const single = group === 'D';
-    const team = byId.get(quarter[2])?.away;
-    const rows = single && team ? [{name: team, rank: 1, points: 0}] : tables.get(group) || [];
     const games = groupGames.filter(match => match.group === group);
-    const fixtures = games.map(match => '<div class="kg-group-fixture"><small>' + esc(scheduleText(match)) +
-      '</small><div>' + esc(match.home) + (hasScore(match) ? ' <b>' + esc(match.homeScore) + '–' + esc(match.awayScore) + '</b> ' : ' พบ ') +
-      esc(match.away) + '</div></div>').join('');
-    const scores = rows.length ? '<table class="kg-group-standings" aria-label="ตารางคะแนนสาย ' + group +
-      '"><thead><tr><th scope="col">อันดับ</th><th scope="col">โรงเรียน</th><th scope="col">แต้ม</th></tr></thead><tbody>' +
-      rows.map(row => '<tr><td>' + (single || row.played ? row.rank : '–') + '</td><td>' + schoolName(row.name) +
-        '</td><td>' + row.points + '</td></tr>').join('') + '</tbody></table>' : '<p>รอเผยแพร่รายชื่อทีม</p>';
-    const slots = Object.entries(feeds[group]).map(([seed, target]) => '<span class="kg-group-seed" data-kg-feed="' + target +
-      '" title="' + (seed === 'C1' ? 'เข้ารอบรองฯ โดยได้บาย' : 'เข้ารอบ 8 ทีม คู่ที่ ' + (quarter.indexOf(target.replace(/-(home|away)$/, '')) + 1)) +
-      '">' + seed + '</span>').join('');
-    return '<article class="kg-bracket-card kg-group-card"><h4>สาย ' + group + '</h4>' +
-      (fixtures || (single ? '<small>มีทีมเดียว เข้ารอบ 8 ทีม</small>' : '<small>รอเผยแพร่โปรแกรมรอบแบ่งกลุ่ม</small>')) +
-      scores + '<div class="kg-group-seeds" aria-label="ตำแหน่งเข้ารอบ">' + slots + '</div></article>';
+    const fixture = games[0];
+    const teams = single ? [byId.get(quarter[2])?.away] : [fixture?.home, fixture?.away];
+    const entries = teams.map((name, index) => '<div class="kg-group-entry"><b>' + group + (index + 1) +
+      '</b><span>' + (name ? schoolName(name) : 'รอเผยแพร่ชื่อโรงเรียน') + '</span>' +
+      (fixture && hasScore(fixture) ? '<strong>' + esc(index === 0 ? fixture.homeScore : fixture.awayScore) + '</strong>' : '') + '</div>').join('');
+    const status = fixture ? esc(scheduleText(fixture)) : single ? 'มีทีมเดียวในสาย' : 'รอเผยแพร่โปรแกรม';
+    return '<article class="kg-bracket-card kg-group-card" data-kg-feed="group-' + group + '"><h4>สาย ' + group +
+      '</h4><small>' + status + '</small>' + entries + '</article>';
+  }
+
+  function rankingCard(group) {
+    const fixture = groupGames.find(match => match.group === group);
+    const decided = fixture && hasScore(fixture);
+    const winner = decided && (fixture.winnerSide || (Number(fixture.homeScore) === Number(fixture.awayScore)
+      ? '' : Number(fixture.homeScore) > Number(fixture.awayScore) ? 'home' : 'away'));
+    const rankedTeams = Object.entries(feeds[group]).map(([seed, target], index) => {
+      const [id, side] = target.split(/-(home|away)$/);
+      const destination = target === 'C1-bye' ? byId.get(semifinal[1])?.home : byId.get(id)?.[side];
+      // Published downstream names also reflect the organizer's tie-break decision.
+      const sideByRank = index === 0 ? winner : (winner === 'home' ? 'away' : 'home');
+      const ranked = group === 'D' ? destination : winner ? fixture[sideByRank]
+        : decided && [fixture.home, fixture.away].includes(destination) ? destination : '';
+      return {seed, target, ranked};
+    });
+    const rows = rankedTeams.map(({seed, target, ranked}, index) => {
+      const label = group === 'D' ? 'ทีมเดียวในสาย' : index === 0 ? 'อันดับ 1' : 'อันดับ 2';
+      return '<div class="kg-group-entry" data-kg-feed="' + target + '"><b>' + seed + '</b><span>' +
+        (ranked ? schoolName(ranked) : label) + '</span></div>';
+    }).join('');
+    const status = group === 'D' ? 'เข้ารอบ 8 ทีม' : decided && rankedTeams.some(row => !row.ranked)
+      ? 'รอยืนยันอันดับ' : !decided ? 'รอผลการแข่งขัน' : '';
+    return '<article class="kg-bracket-card kg-ranking-card" data-kg-slot="group-' + group + '"><h4>สาย ' +
+      group + '</h4>' + rows + (status ? '<small>' + status + '</small>' : '') + '</article>';
   }
 
   function matchCard(id) {
@@ -143,6 +160,7 @@ function kgBoysMarkup(byId, {quarter, semifinal, final, third, participant, matc
     '<button type="button" data-bracket-step="1" aria-label="เลื่อนไปทางขวา">›</button></div>' +
     '<div class="kg-bracket-scroll" tabindex="0" role="region" aria-label="ผังการแข่งขัน เลื่อนแนวนอนได้"><div class="kg-bracket-draw">' +
     column('รอบแบ่งกลุ่ม', Object.keys(feeds).map((group, i) => slot(1 + i * 2, groupCard(group))).join('')) +
+    column('ผลการจัดอันดับกลุ่ม', Object.keys(feeds).map((group, i) => slot(1 + i * 2, rankingCard(group))).join('')) +
     column('รอบ 8 ทีม', slot(1, matchCard(quarter[0])) + slot(3, matchCard(quarter[1])) +
       slot(5, bye) + slot(7, matchCard(quarter[2])) + connector(2) + connector(6)) +
     column('รอบรองชนะเลิศ', slot(2, matchCard(semifinal[0])) + slot(6, matchCard(semifinal[1])) + connector(3, true)) +

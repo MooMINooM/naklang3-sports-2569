@@ -1,7 +1,7 @@
 import {matchReport, scheduleCsv} from './competition-report.js?v=20261203-primary-petanque';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, handleSchoolLogoError, splitSchoolNames} from './school-label.js?v=20261203-primary-petanque';
-import {knockoutMarkup} from './knockout.js?v=20261211-kg-full-bracket';
+import {knockoutMarkup} from './knockout.js?v=20261211-kg-group-ranking';
 import {readSports} from './sports-api.js?v=20261123-random-draw';
 import {
   SPORTS, LEVELS, levelName, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
@@ -321,6 +321,8 @@ function render(syncSearch = true) {
   showSimulationNotice(data, content);
   const route = readRoute();
   document.body.dataset.page = route.page;
+  document.body.classList.toggle('kg-bracket-page', route.dedicated && isKgBoys(route) &&
+    (route.tab === 'knockout' || (route.tab === 'schedule' && !route.query)));
   if (syncSearch) search.elements.query.value = route.query;
   document.querySelectorAll('.main-nav a').forEach(item => {
     if (item.hash === '#' + (route.page === 'sport' ? ({teams:'standings',knockout:'standings'}[route.tab] || route.tab) : route.page)) item.setAttribute('aria-current', 'page');
@@ -348,7 +350,7 @@ function connectGroupSlots() {
     svg.replaceChildren(...sources.flatMap((source, index) => {
       const target = targets.get(source.dataset.kgFeed);
       if (!target) return [];
-      const group = source.closest('.kg-group-card').getBoundingClientRect();
+      const group = source.closest('.kg-bracket-card').getBoundingClientRect();
       const start = source.getBoundingClientRect();
       const end = target.getBoundingClientRect();
       const card = target.closest('.kg-bracket-card').getBoundingClientRect();
@@ -356,7 +358,7 @@ function connectGroupSlots() {
       const y1 = start.top + start.height / 2 - origin.top;
       const x2 = card.left - origin.left;
       const y2 = end.top + end.height / 2 - origin.top;
-      const rail = x1 + (x2 - x1) * (0.14 + index * 0.12);
+      const rail = x1 + (x2 - x1) * (source.dataset.kgFeed.startsWith('group-') ? 0.5 : 0.14 + (index - 4) * 0.12);
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       path.setAttribute('d', `M ${x1} ${y1} H ${rail} V ${y2} H ${x2}`);
       return [path];

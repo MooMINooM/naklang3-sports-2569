@@ -50,18 +50,23 @@
   position: relative;
   grid-template-columns: var(--group-width) repeat(3, var(--card-width));
 }
-.kg-group-card h4, .kg-group-card p { margin: 0; }
-.kg-group-fixture { font-size: 13px; overflow-wrap: anywhere; }
-.kg-group-fixture small, .kg-group-card > small { color: #52677d; }
-.kg-group-standings { width: 100%; border-collapse: collapse; font-size: 13px; }
-.kg-group-standings th, .kg-group-standings td { padding: 3px; text-align: left; }
-.kg-group-standings th:first-child, .kg-group-standings td:first-child,
-.kg-group-standings th:last-child, .kg-group-standings td:last-child { text-align: center; }
-.kg-group-standings td { border-top: 1px solid #e5ecf3; }
-.kg-group-standings .school-name { justify-content: flex-start; }
-.kg-group-seeds { display: grid; justify-items: end; gap: 4px; margin-right: -13px; }
-.kg-group-seed { padding: 1px 6px; border: 1px solid #dce4ed; border-radius: 6px 0 0 6px; color: #194979; font-size: 12px; font-weight: 700; }
+.kg-bracket-page .competition.shell { width: calc(100% - 32px); }
+.kg-bracket-draw {
+  --group-width: 330px;
+  --ranking-width: 310px;
+  --card-width: 270px;
+  grid-template-columns: var(--group-width) var(--ranking-width) repeat(3, var(--card-width));
+  min-width: 100%;
+}
+.kg-bracket-round h3 { white-space: nowrap; }
+.kg-bracket-rows .kg-bracket-card h4 { margin: 0; }
+.kg-bracket-rows .kg-bracket-card > small { color: #52677d; }
+.kg-group-entry { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid #e5ecf3; overflow-wrap: anywhere; }
+.kg-group-entry > b { color: #194979; }
+.kg-group-entry .school-name { justify-content: flex-start; }
 .kg-group-links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .kg-group-links path { fill: none; stroke: #7393b2; stroke-width: 1; }
-@container (max-width: 1161px) { .kg-bracket-controls { display: flex; } }
-@container (max-width: 300px) { .kg-bracket-draw { --group-width: calc(100cqw - 4px); } }
+@container (max-width: 1609px) { .kg-bracket-controls { display: flex; } }
+@container (max-width: 340px) {
+  .kg-bracket-draw { --group-width: min(330px, 100cqw); --ranking-width: min(310px, 100cqw); --card-width: min(270px, 100cqw); }
+}
