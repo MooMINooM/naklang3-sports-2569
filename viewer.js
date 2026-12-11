@@ -340,7 +340,10 @@ function connectGroupSlots() {
   const svg = draw.querySelector('.kg-group-links');
   const sources = [...draw.querySelectorAll('[data-kg-feed]')];
   const targets = new Map([...draw.querySelectorAll('[data-kg-slot]')].map(node => [node.dataset.kgSlot, node]));
+  const cards = [...draw.querySelectorAll('.kg-bracket-rows .kg-bracket-card')];
   const drawLinks = () => {
+    const tallest = Math.max(...cards.map(card => card.offsetHeight));
+    draw.style.setProperty('--half-row', Math.ceil((tallest + 22) / 2) + 'px');
     const origin = draw.getBoundingClientRect();
     svg.replaceChildren(...sources.flatMap((source, index) => {
       const target = targets.get(source.dataset.kgFeed);
@@ -363,7 +366,7 @@ function connectGroupSlots() {
   if (typeof ResizeObserver !== 'undefined') {
     bracketObserver = new ResizeObserver(drawLinks);
     bracketObserver.observe(draw);
-    draw.querySelectorAll('.kg-bracket-card').forEach(card => bracketObserver.observe(card));
+    cards.forEach(card => bracketObserver.observe(card));
   }
 }
 
