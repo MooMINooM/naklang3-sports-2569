@@ -2,7 +2,7 @@ import {SPORTS, LEVELS, levelName,scheduled,scheduleText, TYPES, DAYS, escapeHtm
 
 const stages = {quarter: 'รอบ 8 ทีม', semi: 'รอบรองชนะเลิศ · 4 ทีม', final: 'ชิงชนะเลิศ', third: 'ชิงอันดับ 3'};
 
-export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc, qualifiers = [], visibleStages = null, footballBracket = false} = {}) {
+export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc, qualifiers = [], visibleStages = null, fullBracket = false} = {}) {
   const events = new Map();
   for (const match of ordered(matches).filter(match => Object.hasOwn(stages, match.stage))) {
     const key = [match.sport, match.level, match.type].join(':');
@@ -29,7 +29,7 @@ export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc
       const dependency = /^(ชนะ|แพ้) (.+)$/.exec(name);
       if (dependency) {
         const source = games.find(game => game.id === dependency[2]);
-        if (source?.stage === 'semi' || (footballBracket && source?.stage === 'quarter')) {
+        if (source?.stage === 'semi' || (fullBracket && source?.stage === 'quarter')) {
           const round = games.filter(game => game.stage === source.stage);
           return 'ผู้' + dependency[1] + 'รอบ' +
             (source.stage === 'quarter' ? ' 8 ทีม' : 'รองชนะเลิศ') + ' คู่ที่ ' + (round.indexOf(source) + 1);
@@ -54,8 +54,8 @@ export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc
           (match.ready === false ? ' disabled' : '') + '>' + (scored ? 'แก้ผล' : 'ลงผล') +
           '</button><button type="button" data-edit="' + esc(match.id) + '">แก้ไขคิว</button></div>' : '') + '</article>';
     }
-    if (footballBracket && event.sport === 'football') {
-      return footballMarkup(event, games, matches, schoolName, participant);
+    if (fullBracket) {
+      return fullBracketMarkup(event, games, matches, schoolName, participant);
     }
     return '<section class="knockout-event"><h2>' + esc(SPORTS[event.sport] + ' · ' + levelName(event.level,event.sport) + TYPES[event.type]) +
       '</h2>' + (event.level==='middle'&&semi.length?'<p class="knockout-rule">อันดับ 1 สาย A พบอันดับ 2 สาย B · อันดับ 1 สาย B พบอันดับ 2 สาย A</p>':quarterFormat||leagueFormat?'':'<p class="knockout-rule">แชมป์สาย A, B, C และรองแชมป์สายผลงานดีที่สุดเข้ารอบ 4 ทีม</p>') +
@@ -70,7 +70,7 @@ export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc
   }).join('');
 }
 
-function footballMarkup(event, games, matches, schoolName, participant) {
+function fullBracketMarkup(event, games, matches, schoolName, participant) {
   const ids = (a, b) => a.id.localeCompare(b.id, 'en', {numeric: true});
   const byStage = stage => games.filter(game => game.stage === stage).sort(ids);
   const quarter = byStage('quarter'), semi = byStage('semi');
@@ -86,7 +86,8 @@ function footballMarkup(event, games, matches, schoolName, participant) {
     : quarter.length ? [['A1','B2'], ['A2','B1'], ['C1','D2'], ['C2','D1']]
     : [['A1','B2'], ['B1','A2']];
   const prefix = event.id.split('-')[0];
-  const firstNumber = league ? 8 : quarter.length ? (event.level === 'kg' ? 4 : 7) : 3;
+  const quarterStart = {VUB: 5, VUG: 7, TUB: 9, TUG: 9, PUB: 9, PUG: 9};
+  const firstNumber = quarter.length ? (quarterStart[prefix] ?? (event.level === 'kg' ? 4 : 7)) : 3;
   const medalPairs = league ? ['final','third'].map(stage => finals.find(match => match.stage === stage)) : [];
   const firstGames = league ? medalPairs : pairing.map((_, index) => firstRound.find(match =>
     match.id === prefix + '-' + String(firstNumber + index).padStart(2, '0')));
@@ -101,7 +102,7 @@ function footballMarkup(event, games, matches, schoolName, participant) {
 
   const groupGames = ordered(matches.filter(match => ['group','league'].includes(match.stage)));
   const groups = league ? [''] : [...new Set([...groupGames.map(match => match.group), ...pairing.flat().map(seed => seed[0])])].sort();
-  const tables = new Map(standings(groupGames, 'football').map(({match, rows}) => [match.group || '', rows]));
+  const tables = new Map(standings(groupGames, event.sport).map(({match, rows}) => [match.group || '', rows]));
   const directSeed = kgGirls ? 'B2' : kgBoys ? 'D1' : '';
   const targetKey = (match, side) => match.id + '-' + side;
   const feedAttr = keys => keys.length ? ' data-kg-feed="' + esc(keys.join(' ')) + '"' : '';
@@ -127,11 +128,11 @@ function footballMarkup(event, games, matches, schoolName, participant) {
     const single = !teams.length && directSeed[0] === group ? rankedName(directSeed) : '';
     if (single) teams.push(single);
     const entries = teams.map((name, index) => {
-      const seed = single ? directSeed : group + (index + (kgGirls && group === 'A' ? 2 : 1));
+      const seed = single ? directSeed : group + (index + ((kgGirls || prefix === 'VUB') && group === 'A' ? 2 : 1));
       return '<div class="kg-group-entry"><b>' + seed + '</b><span>' + schoolName(name) + '</span></div>';
     }).join('');
     const schedule = fixtures.map(match => '<div class="kg-group-fixture"><small>' + esc(scheduleText(match)) +
-      '</small><div>' + esc(match.home) + (hasScore(match) ? ' <b>' + esc(match.homeScore) + '–' + esc(match.awayScore) + '</b> ' : ' พบ ') +
+      '</small><div>' + esc(match.home) + (hasScore(match) ? ' <b>' + esc(match.homeScore) + '–' + esc(match.awayScore) + (usesSets(event.sport) ? ' เซต' : '') + '</b> ' : ' พบ ') +
       esc(match.away) + '</div></div>').join('');
     return card('<h4>' + groupTitle(group) + '</h4>' + entries +
       (schedule || '<small>' + (single ? 'มีทีมเดียวในสาย' : 'รอเผยแพร่โปรแกรม') + '</small>'), feedAttr([groupKey(group)]));
@@ -172,9 +173,11 @@ function footballMarkup(event, games, matches, schoolName, participant) {
         '</strong><span class="kg-bracket-score">' + (scored ? esc(match[side + 'Score']) : '–') +
         '</span><span>' + (won ? '<span aria-label="ชนะ">◀</span>' : '') + '</span></div>';
     }).join('');
+    const sets = scored && usesSets(event.sport) && match.scoreSets?.length
+      ? '<small>แต้มรายเซต ' + match.scoreSets.map(([home, away]) => esc(home) + '–' + esc(away)).join(' / ') + '</small>' : '';
     return card((title ? '<h4>' + title + '</h4>' : '') + '<div class="kg-bracket-meta"><span>' +
-      esc(scheduleText(match)) + '</span><span>' + (scored ? 'จบการแข่งขัน' : match.ready === false ? 'รอทีม' : 'รอแข่งขัน') +
-      '</span></div>' + rows, ' aria-label="' + esc(match.id) + '"' + feedAttr(links.get(match.id) || []));
+      esc(scheduleText(match)) + '</span><span>' + (scored ? (usesSets(event.sport) ? 'ผลเป็นเซต' : 'จบการแข่งขัน') : match.ready === false ? 'รอทีม' : 'รอแข่งขัน') +
+      '</span></div>' + rows + sets, ' aria-label="' + esc(match.id) + '"' + feedAttr(links.get(match.id) || []));
   }
 
   const slot = (row, html) => '<div class="kg-bracket-slot" style="grid-row:' + row + ' / span 2">' + html + '</div>';
@@ -186,7 +189,7 @@ function footballMarkup(event, games, matches, schoolName, participant) {
   const quarterCards = firstGames.map(match => matchCard(match));
   if (bye) quarterCards.splice(kgGirls ? 0 : 2, 0, bye);
 
-  return '<section class="knockout-event kg-bracket"><h2>ผังน็อกเอาต์ฟุตบอล' + esc(levelName(event.level, event.sport) + TYPES[event.type]) + '</h2>' +
+  return '<section class="knockout-event kg-bracket"><h2>ผังน็อกเอาต์' + esc(SPORTS[event.sport] + ' · ' + levelName(event.level, event.sport) + TYPES[event.type]) + '</h2>' +
     '<div class="kg-bracket-controls" aria-label="เลื่อนดูผัง">' +
     '<button type="button" data-bracket-step="-1" aria-label="เลื่อนไปทางซ้าย">‹</button>' +
     '<button type="button" data-bracket-step="1" aria-label="เลื่อนไปทางขวา">›</button></div>' +
