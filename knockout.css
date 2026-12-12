@@ -72,6 +72,14 @@
 }
 
 .kg-bracket-draw { grid-template-columns: var(--group-width) var(--ranking-width); grid-auto-flow: column; grid-auto-columns: var(--card-width); }
-.kg-group-fixture { font-size: 13px; overflow-wrap: anywhere; }
-.kg-group-fixture small { color: #52677d; }
 .kg-group-links .third-place-link { stroke-dasharray: 4 3; }
+
+.kg-group-heading { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+.kg-group-heading h4 { flex: none; }
+.kg-group-times { display: grid; gap: 3px; padding: 0; margin: 0; list-style: none; color: #52677d; font-size: 13px; }
+.kg-group-times li { display: flex; flex-wrap: wrap; justify-content: end; gap: 3px 8px; text-align: right; }
+.kg-group-times strong { color: #172b42; }
+.kg-group-table summary { cursor: pointer; color: #194979; font-weight: 600; font-size: 13px; }
+.kg-group-table table { font-size: 12px; margin-top: 6px; }
+.kg-group-table th, .kg-group-table td { padding: 4px 2px; }
+.kg-group-table td:nth-child(2) { text-align: left; overflow-wrap: anywhere; }
