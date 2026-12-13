@@ -16,7 +16,13 @@
 .matrix-scroll-hint{font-size:11px;color:#688295;margin:10px 0}
 
 /* School workspace */
-.registration-page #school-workspace { max-width: 1180px; margin-inline: auto; }
+.sports-portal .registration-page:has(> #school-workspace:not([hidden])) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  padding-inline: clamp(12px, 2vw, 24px);
+}
+.registration-page #school-workspace { width: 100%; }
 #school-workspace .school-session {
   background: linear-gradient(120deg, #e6f3ff, #f7fbff);
   padding: 18px 22px;
