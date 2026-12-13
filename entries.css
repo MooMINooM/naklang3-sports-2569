@@ -14,3 +14,29 @@
 @media(max-width:700px){.roster-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.roster-metrics>div{padding:12px}.roster-metrics strong{font-size:23px}.overview-title h3{font-size:19px}.roster-matrix tbody th,.roster-matrix thead th:first-child{min-width:145px;max-width:145px;font-size:11px;padding:10px}.roster-matrix thead th{min-width:130px;font-size:12px;padding:10px}.matrix-cell{min-height:84px;font-size:11px}.matrix-cell strong{font-size:16px}.roster-matrix-wrap{max-height:650px}.overview-tools form{width:100%}.overview-tools label{flex:1}.overview-tools input{width:100%;max-width:none}.overview-tools{gap:12px}}
 
 .matrix-scroll-hint{font-size:11px;color:#688295;margin:10px 0}
+
+/* School workspace */
+.registration-page #school-workspace { max-width: 1180px; margin-inline: auto; }
+#school-workspace .school-session {
+  background: linear-gradient(120deg, #e6f3ff, #f7fbff);
+  padding: 18px 22px;
+  margin-bottom: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#school-workspace .school-session h1 { margin: 5px 0 0; color: #153f6b; font-size: clamp(1.3rem, 3vw, 1.8rem); overflow-wrap: anywhere; }
+.school-session > div, .school-workspace-layout > * { min-width: 0; }
+.school-workspace-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); align-items: start; gap: 14px; }
+#school-workspace .school-entry-tabs { display: grid; gap: 6px; margin: 0; padding: 9px; background: #fff; border: 1px solid #dae8f1; }
+#school-workspace .school-entry-tabs button { min-width: 0; min-height: 44px; text-align: left; color: #244b72; font-size: 14px; }
+#school-workspace .school-entry-tabs button[aria-pressed="true"] { background: #e5f2ff; color: #075cc9; font-weight: 700; }
+#school-workspace .school-entry-tabs button span { display: inline-block; width: 1.25em; }
+#school-workspace .roster-intro { margin-bottom: 14px; }
+#school-workspace .roster-intro h2 { font-size: 1.35rem; }
+@media (max-width: 760px) {
+  .school-workspace-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  #school-workspace .school-entry-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #school-workspace .school-entry-tabs button { text-align: center; font-size: 13px; padding-inline: 5px; }
+  #school-workspace .school-entry-tabs button span { display: block; width: auto; }
+  #school-workspace .school-session { padding: 14px; }
+}
