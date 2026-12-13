@@ -47,23 +47,29 @@
   #school-workspace .school-session { padding: 14px; }
 }
 
-/* Keep the school header and menu visible while the roster scrolls. */
-.sports-portal > .top { position: sticky; top: 0; z-index: 30; }
-#school-workspace .school-session {
-  position: sticky;
-  top: var(--school-site-header, 0px);
-  z-index: 25;
+/* Scroll the active panel independently so short tabs cannot move the header. */
+.sports-portal:has(#school-workspace:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
 }
-#school-workspace .school-entry-tabs {
-  position: sticky;
-  top: calc(var(--school-site-header, 0px) + var(--school-session-header, 0px) + 8px);
-  z-index: 20;
+.sports-portal:has(#school-workspace:not([hidden])) > .top { flex: none; }
+.sports-portal .registration-page:has(> #school-workspace:not([hidden])) {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  margin-block: 0;
+  padding-block: 12px;
 }
-html:has(#school-workspace:not([hidden])) {
-  scroll-padding-top: calc(var(--school-site-header, 0px) + var(--school-session-header, 0px) + 16px);
+.registration-page #school-workspace {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
 }
+.school-workspace-layout { min-height: 0; align-items: stretch; }
+#school-workspace .school-entry-tabs { align-self: start; max-height: 100%; overflow-y: auto; }
+#school-entries { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
 @media (max-width: 760px) {
-  html:has(#school-workspace:not([hidden])) {
-    scroll-padding-top: calc(var(--school-site-header, 0px) + var(--school-session-header, 0px) + var(--school-menu-height, 0px) + 16px);
-  }
+  .school-workspace-layout { grid-template-rows: auto minmax(0, 1fr); }
 }
