@@ -46,3 +46,24 @@
   #school-workspace .school-entry-tabs button span { display: block; width: auto; }
   #school-workspace .school-session { padding: 14px; }
 }
+
+/* Keep the school header and menu visible while the roster scrolls. */
+.sports-portal > .top { position: sticky; top: 0; z-index: 30; }
+#school-workspace .school-session {
+  position: sticky;
+  top: var(--school-site-header, 0px);
+  z-index: 25;
+}
+#school-workspace .school-entry-tabs {
+  position: sticky;
+  top: calc(var(--school-site-header, 0px) + var(--school-session-header, 0px) + 8px);
+  z-index: 20;
+}
+html:has(#school-workspace:not([hidden])) {
+  scroll-padding-top: calc(var(--school-site-header, 0px) + var(--school-session-header, 0px) + 16px);
+}
+@media (max-width: 760px) {
+  html:has(#school-workspace:not([hidden])) {
+    scroll-padding-top: calc(var(--school-site-header, 0px) + var(--school-session-header, 0px) + var(--school-menu-height, 0px) + 16px);
+  }
+}
