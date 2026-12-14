@@ -1,7 +1,7 @@
 import {matchReport, scheduleCsv} from './competition-report.js?v=20261203-primary-petanque';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, handleSchoolLogoError, splitSchoolNames} from './school-label.js?v=20261203-primary-petanque';
-import {knockoutMarkup} from './knockout.js?v=20261214-kg-boys-live-ranks';
+import {knockoutMarkup} from './knockout.js?v=20261214-kg-boys-team-scores';
 import {readSports} from './sports-api.js?v=20261123-random-draw';
 import {
   SPORTS, LEVELS, levelName, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
