@@ -85,8 +85,8 @@
 .kg-group-table td:nth-child(2) { text-align: left; overflow-wrap: anywhere; }
 
 .kg-boys-bracket {
-  --group-width: max(900px, calc((100cqw - 160px) * .23));
-  grid-template-columns: minmax(var(--group-width), max-content) var(--ranking-width);
+  --group-width: 600px;
+  grid-template-columns: var(--group-width) var(--ranking-width);
   --ranking-width: max(500px, calc((100cqw - 160px) * .26));
   --card-width: max(300px, calc((100cqw - 160px) * .17));
 }
@@ -112,15 +112,16 @@
 .kg-fixture-list small { color: #52677d; }
 .kg-fixture-teams { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; font-size: 14px; overflow-wrap: anywhere; }
 .kg-boys-bracket .kg-fixture-teams {
-  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
-  column-gap: 16px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 14px;
 }
 .kg-boys-bracket .kg-bracket-round:first-child .school-name,
 .kg-boys-bracket .kg-bracket-round:first-child .school-name-text {
   white-space: nowrap;
   overflow-wrap: normal;
 }
-.kg-fixture-teams > span:last-child { text-align: right; }
+.kg-boys-bracket .kg-fixture-teams > span { grid-column: 1; }
+.kg-boys-bracket .kg-fixture-teams .kg-bracket-score { grid-column: 2; grid-row: 1 / span 2; }
 .kg-fixture-winner { color: #08753b; font-weight: 700; }
 .kg-boys-standings table { width: 100%; font-size: 13px; }
 .kg-boys-standings td:nth-child(2) { min-width: 130px; }
