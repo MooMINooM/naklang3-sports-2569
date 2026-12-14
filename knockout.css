@@ -127,3 +127,22 @@
 .kg-live-standings td:nth-child(2) { min-width: 130px; }
 .kg-live-standings th, .kg-live-standings td { padding: 7px 5px; }
 .kg-live-standings th:not(:nth-child(2)), .kg-live-standings td:not(:nth-child(2)) { white-space: nowrap; text-align: center; }
+
+.kg-bracket-page-controls { display: flex; }
+.kg-bracket-paged { display: flex; gap: var(--column-gap); }
+.kg-bracket-panel {
+  display: grid;
+  flex: none;
+  gap: var(--column-gap);
+  scroll-snap-align: start;
+}
+.kg-bracket-panel-groups {
+  width: max(100cqw, calc(var(--group-width) + 500px + var(--column-gap)));
+  grid-template-columns: var(--group-width) minmax(500px, 1fr);
+}
+.kg-bracket-panel-elimination {
+  width: max(100cqw, 800px);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.kg-bracket-panel .kg-bracket-round { scroll-snap-align: none; }
