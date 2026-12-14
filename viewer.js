@@ -1,7 +1,7 @@
 import {matchReport, scheduleCsv} from './competition-report.js?v=20261203-primary-petanque';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, handleSchoolLogoError, splitSchoolNames} from './school-label.js?v=20261203-primary-petanque';
-import {knockoutMarkup} from './knockout.js?v=20261214-all-sports-boards';
+import {knockoutMarkup} from './knockout.js?v=20261214-kg-bracket-pages';
 import {readSports} from './sports-api.js?v=20261123-random-draw';
 import {
   SPORTS, LEVELS, levelName, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
@@ -422,6 +422,12 @@ content.addEventListener('click', event => {
   const bracketStep = event.target.closest('[data-bracket-step]');
   if (bracketStep) {
     const scroll = bracketStep.closest('.kg-bracket').querySelector('.kg-bracket-scroll');
+    const pages = scroll.querySelectorAll('.kg-bracket-panel');
+    if (pages.length) {
+      const page = pages[bracketStep.dataset.bracketStep === '1' ? 1 : 0];
+      scroll.scrollTo({left: page.offsetLeft - pages[0].offsetLeft});
+      return;
+    }
     const rounds = scroll.querySelectorAll('.kg-bracket-round');
     scroll.scrollBy({left: Number(bracketStep.dataset.bracketStep) * (rounds[1].offsetLeft - rounds[0].offsetLeft)});
     return;
