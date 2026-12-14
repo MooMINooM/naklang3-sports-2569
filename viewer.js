@@ -1,7 +1,7 @@
 import {matchReport, scheduleCsv} from './competition-report.js?v=20261203-primary-petanque';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, handleSchoolLogoError, splitSchoolNames} from './school-label.js?v=20261203-primary-petanque';
-import {knockoutMarkup} from './knockout.js?v=20261214-kg-boys-team-scores';
+import {knockoutMarkup} from './knockout.js?v=20261214-all-sports-boards';
 import {readSports} from './sports-api.js?v=20261123-random-draw';
 import {
   SPORTS, LEVELS, levelName, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
@@ -461,9 +461,7 @@ window.setInterval(() => {
   refreshTick = (refreshTick + 1) % 6;
   if (document.hidden) return;
   const route = readRoute();
-  const liveKindergartenBoys = route.page === 'sport' && route.sport === 'football' &&
-    route.level === 'kg' && route.type === 'boys';
-  if (liveKindergartenBoys || refreshTick === 0) refresh();
+  if ((data && usesUnifiedBracket(route)) || refreshTick === 0) refresh();
 }, 10000);
 
 content.addEventListener('click',event=>{
