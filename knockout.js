@@ -221,15 +221,21 @@ function fullBracketMarkup(event, games, matches, schoolName, participant) {
   const quarterCards = firstGames.map(match => matchCard(match));
   if (bye) quarterCards.splice(kgGirls ? 0 : 2, 0, bye);
 
-  return '<section class="knockout-event kg-bracket"><h2>ผังน็อกเอาต์' + esc(SPORTS[event.sport] + ' · ' + levelName(event.level, event.sport) + TYPES[event.type]) + '</h2>' +
-    '<div class="kg-bracket-controls" aria-label="เลื่อนดูผัง">' +
-    '<button type="button" data-bracket-step="-1" aria-label="เลื่อนไปทางซ้าย">‹</button>' +
-    '<button type="button" data-bracket-step="1" aria-label="เลื่อนไปทางขวา">›</button></div>' +
-    '<div class="kg-bracket-scroll" tabindex="0" role="region" aria-label="ผังการแข่งขัน เลื่อนแนวนอนได้"><div class="kg-bracket-draw kg-live-bracket">' +
-    column(league ? 'รอบพบกันหมด' : 'รอบแบ่งกลุ่ม', groups.map((group, i) => slot(1 + i * 2, groupCard(group)))) +
-    column(league ? 'ผลการจัดอันดับ' : 'ผลการจัดอันดับกลุ่ม', groups.map((group, i) => slot(1 + i * 2, rankingCard(group)))) +
-    (quarter.length ? column('รอบ 8 ทีม', quarterCards.map((html, i) => slot(1 + i * 2, html))) : '') +
+  const groupColumns = column(league ? 'รอบพบกันหมด' : 'รอบแบ่งกลุ่ม', groups.map((group, i) => slot(1 + i * 2, groupCard(group)))) +
+    column(league ? 'ผลการจัดอันดับ' : 'ผลการจัดอันดับกลุ่ม', groups.map((group, i) => slot(1 + i * 2, rankingCard(group))));
+  const eliminationColumns = (quarter.length ? column('รอบ 8 ทีม', quarterCards.map((html, i) => slot(1 + i * 2, html))) : '') +
     (semi.length ? column('รอบรองชนะเลิศ', semi.map((match, i) => slot(2 + i * 4, matchCard(match)))) : '') +
-    column('รอบชิง', finals.map((match, i) => slot((league ? 1 : 2) + i * 4, matchCard(match, stages[match.stage])))) +
+    column('รอบชิง', finals.map((match, i) => slot((league ? 1 : 2) + i * 4, matchCard(match, stages[match.stage]))));
+  const pages = kgBoys
+    ? '<div class="kg-bracket-panel kg-bracket-panel-groups">' + groupColumns + '</div>' +
+      '<div class="kg-bracket-panel kg-bracket-panel-elimination">' + eliminationColumns + '</div>'
+    : groupColumns + eliminationColumns;
+
+  return '<section class="knockout-event kg-bracket"><h2>ผังน็อกเอาต์' + esc(SPORTS[event.sport] + ' · ' + levelName(event.level, event.sport) + TYPES[event.type]) + '</h2>' +
+    '<div class="kg-bracket-controls' + (kgBoys ? ' kg-bracket-page-controls' : '') + '" aria-label="เลื่อนดูผัง">' +
+    '<button type="button" data-bracket-step="-1" aria-label="' + (kgBoys ? 'ดูรอบแบ่งกลุ่มและตารางอันดับ' : 'เลื่อนไปทางซ้าย') + '">‹</button>' +
+    '<button type="button" data-bracket-step="1" aria-label="' + (kgBoys ? 'ดูรอบ 8 ทีมถึงรอบชิง' : 'เลื่อนไปทางขวา') + '">›</button></div>' +
+    '<div class="kg-bracket-scroll" tabindex="0" role="region" aria-label="ผังการแข่งขัน เลื่อนแนวนอนได้"><div class="kg-bracket-draw kg-live-bracket' +
+    (kgBoys ? ' kg-bracket-paged' : '') + '">' + pages +
     '<svg class="kg-group-links" aria-hidden="true"></svg></div></div></section>';
 }
