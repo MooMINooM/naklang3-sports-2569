@@ -226,16 +226,14 @@ function fullBracketMarkup(event, games, matches, schoolName, participant) {
   const eliminationColumns = (quarter.length ? column('รอบ 8 ทีม', quarterCards.map((html, i) => slot(1 + i * 2, html))) : '') +
     (semi.length ? column('รอบรองชนะเลิศ', semi.map((match, i) => slot(2 + i * 4, matchCard(match)))) : '') +
     column('รอบชิง', finals.map((match, i) => slot((league ? 1 : 2) + i * 4, matchCard(match, stages[match.stage]))));
-  const pages = kgBoys
-    ? '<div class="kg-bracket-panel kg-bracket-panel-groups">' + groupColumns + '</div>' +
-      '<div class="kg-bracket-panel kg-bracket-panel-elimination">' + eliminationColumns + '</div>'
-    : groupColumns + eliminationColumns;
+  const eliminationCount = 1 + Number(quarter.length > 0) + Number(semi.length > 0);
 
   return '<section class="knockout-event kg-bracket"><h2>ผังน็อกเอาต์' + esc(SPORTS[event.sport] + ' · ' + levelName(event.level, event.sport) + TYPES[event.type]) + '</h2>' +
-    '<div class="kg-bracket-controls' + (kgBoys ? ' kg-bracket-page-controls' : '') + '" aria-label="เลื่อนดูผัง">' +
-    '<button type="button" data-bracket-step="-1" aria-label="' + (kgBoys ? 'ดูรอบแบ่งกลุ่มและตารางอันดับ' : 'เลื่อนไปทางซ้าย') + '">‹</button>' +
-    '<button type="button" data-bracket-step="1" aria-label="' + (kgBoys ? 'ดูรอบ 8 ทีมถึงรอบชิง' : 'เลื่อนไปทางขวา') + '">›</button></div>' +
-    '<div class="kg-bracket-scroll" tabindex="0" role="region" aria-label="ผังการแข่งขัน เลื่อนแนวนอนได้"><div class="kg-bracket-draw kg-live-bracket' +
-    (kgBoys ? ' kg-bracket-paged' : '') + '">' + pages +
+    '<div class="kg-bracket-controls kg-bracket-page-controls" aria-label="เลื่อนดูผัง">' +
+    '<button type="button" data-bracket-step="-1" aria-label="ดูรอบแรกและตารางอันดับ">‹</button>' +
+    '<button type="button" data-bracket-step="1" aria-label="ดูรอบน็อกเอาต์และรอบชิง">›</button></div>' +
+    '<div class="kg-bracket-scroll" tabindex="0" role="region" aria-label="ผังการแข่งขัน เลื่อนแนวนอนได้"><div class="kg-bracket-draw kg-live-bracket kg-bracket-paged">' +
+    '<div class="kg-bracket-panel kg-bracket-panel-groups">' + groupColumns + '</div>' +
+    '<div class="kg-bracket-panel kg-bracket-panel-elimination" style="--elimination-columns:' + eliminationCount + '">' + eliminationColumns + '</div>' +
     '<svg class="kg-group-links" aria-hidden="true"></svg></div></div></section>';
 }
