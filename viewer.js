@@ -165,8 +165,8 @@ function homepage(route) {
   const scores=matches.filter(hasScore);
   const preview=(results?scores.slice().reverse():matches.filter(m=>!m.day||String(m.day)===route.day)).slice(0,2);
   const destination=link(results?'results':'schedule',{viewAll:true,day:results?'0':route.day});
-  const shortcuts=[['#schools','ผลรายโรงเรียน','🏫','schools'],['#standings','ตารางคะแนน','📊','standings'],['#knockout','รอบรองฯ และรอบชิง','🏆','knockout'],['#venues','สนามแข่งขัน','📍','venues']];
-  return '<section class="welcome"><div><h1>กีฬานักเรียน<br>นากลาง 3</h1><p>ปีการศึกษา 2569</p><div class="welcome-actions"><a class="button" href="#schedule">โปรแกรมแข่ง</a><a class="button" href="#results">ผลการแข่งขัน</a></div></div></section>'+
+  const shortcuts=[['#schools','ผลรายโรงเรียน','🏫','schools'],['#venues','สนามแข่งขัน','📍','venues']];
+  return '<section class="welcome"><div><h1>กีฬานักเรียน<br>นากลาง 3</h1><p>ปีการศึกษา 2569</p><div class="welcome-actions"><a class="button" href="#schedule">โปรแกรม ผล และตารางคะแนน</a></div></div></section>'+
     '<div class="pastel-dashboard"><section class="panel pastel-feed" aria-label="โปรแกรมและผลการแข่งขัน">'+
     '<nav class="feed-tabs" aria-label="เลือกข้อมูลหน้าแรก">'+[['schedule','โปรแกรมแข่ง'],['results','ผลล่าสุด']].map(([feed,label])=>
       '<a href="'+esc(link('home',{...route,feed}))+'"'+(route.feed===feed?' aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>'+
@@ -180,7 +180,7 @@ function homepage(route) {
 
 function eventPicker(route) {
   const tab = route.page === 'sport' ? route.tab : ({standings:'teams'}[route.page] || route.page);
-  if (!route.sport) return heading({schedule:'ดูโปรแกรมแข่ง',results:'ดูผลการแข่งขัน',standings:'ดูตารางคะแนน',knockout:'รอบรองฯ และรอบชิง'}[route.page] || 'เลือกกีฬา', 'เลือกกีฬาที่ต้องการดู') + sportNav('',tab) +
+  if (!route.sport) return heading({schedule:'โปรแกรม ผล และตารางคะแนน',results:'ดูผลการแข่งขัน',standings:'ดูตารางคะแนน',knockout:'รอบรองฯ และรอบชิง'}[route.page] || 'เลือกกีฬา', 'เลือกกีฬาที่ต้องการดู') + sportNav('',tab) +
     (['schedule','results'].includes(route.page) ? '<a class="button related-link" href="' + esc(link(route.page,{...route,viewAll:true})) + '">ดู' + (route.page === 'schedule' ? 'โปรแกรมรวมทุกกีฬา' : 'ผลรวมทุกกีฬา') + ' →</a>' : '');
   return heading(SPORTS[route.sport], 'เลือกรุ่นและประเภทที่ต้องการติดตาม') + '<div class="event-grid">' + Object.entries(LEVELS).map(([level]) => {
     const label=levelName(level,route.sport);
@@ -322,8 +322,9 @@ function render(syncSearch = true) {
   document.body.dataset.page = route.page;
   document.body.classList.toggle('kg-bracket-page', Boolean(data && usesUnifiedBracket(route)));
   if (syncSearch) search.elements.query.value = route.query;
+  const menuPage = ['sport','schedule','results','standings','knockout'].includes(route.page) ? 'schedule' : route.page;
   document.querySelectorAll('.main-nav a').forEach(item => {
-    if (item.hash === '#' + (route.page === 'sport' ? ({teams:'standings',knockout:'standings'}[route.tab] || route.tab) : route.page)) item.setAttribute('aria-current', 'page');
+    if (item.hash === '#' + menuPage) item.setAttribute('aria-current', 'page');
     else item.removeAttribute('aria-current');
   });
   if (data) {
