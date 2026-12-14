@@ -130,12 +130,13 @@ function fullBracketMarkup(event, games, matches, schoolName, participant) {
     if (kgBoys && fixtures.length) {
       const results = fixtures.map(match => {
         const scored = hasScore(match);
-        const score = scored ? esc(match.homeScore) + '–' + esc(match.awayScore) : '–';
-        const team = (side, other) => '<span' + (scored && Number(match[side + 'Score']) > Number(match[other + 'Score'])
-          ? ' class="kg-fixture-winner"' : '') + '>' + schoolName(match[side]) + '</span>';
+        const team = (side, other) => {
+          const won = scored && Number(match[side + 'Score']) > Number(match[other + 'Score']);
+          return '<span' + (won ? ' class="kg-fixture-winner"' : '') + '>' + schoolName(match[side]) +
+            '</span><strong class="kg-bracket-score">' + (scored ? esc(match[side + 'Score']) : '–') + '</strong>';
+        };
         return '<li><small>' + esc(scheduleText(match)) + '</small><div class="kg-fixture-teams">' +
-          team('home', 'away') + '<strong class="kg-bracket-score">' + score + '</strong>' +
-          team('away', 'home') + '</div></li>';
+          team('home', 'away') + team('away', 'home') + '</div></li>';
       }).join('');
       return card('<h4>' + groupTitle(group) + '</h4><ul class="kg-fixture-list">' + results + '</ul>',
         feedAttr([groupKey(group)]));
