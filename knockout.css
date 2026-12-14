@@ -141,7 +141,7 @@
   grid-template-columns: var(--group-width) minmax(500px, 1fr);
 }
 .kg-bracket-panel-elimination {
-  width: max(100cqw, 800px);
+  width: max(100cqw, calc(var(--elimination-columns, 3) * 240px + (var(--elimination-columns, 3) - 1) * var(--column-gap)));
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
 }
