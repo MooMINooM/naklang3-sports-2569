@@ -121,7 +121,7 @@
   overflow-wrap: normal;
 }
 .kg-boys-bracket .kg-fixture-teams > span { grid-column: 1; }
-.kg-boys-bracket .kg-fixture-teams .kg-bracket-score { grid-column: 2; grid-row: 1 / span 2; }
+.kg-boys-bracket .kg-fixture-teams .kg-bracket-score { grid-column: 2; }
 .kg-fixture-winner { color: #08753b; font-weight: 700; }
 .kg-boys-standings table { width: 100%; font-size: 13px; }
 .kg-boys-standings td:nth-child(2) { min-width: 130px; }
