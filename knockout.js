@@ -166,15 +166,19 @@ function fullBracketMarkup(event, games, matches, schoolName, participant) {
       const [match, side] = seeds.get(seed) || [];
       return seed === byeSeed ? 'bye-' + seed : match ? targetKey(match, side) : '';
     };
-    if (kgBoys && table.length) {
-      const confirmed = new Map(labels.map(seed => [rankedName(seed), seed]).filter(([name]) => name));
-      const pending = labels.filter(seed => !rankedName(seed)).map(seed =>
-        '<div class="kg-group-entry"' + feedAttr([seedFeed(seed)]) + '><b>' + esc(seed) +
-        '</b><span>รอผลจัดอันดับ</span></div>').join('');
-      const rows = table.map(row => {
-        const seed = confirmed.get(row.name);
-        return '<tr' + (seed ? feedAttr([seedFeed(seed)]) : '') + '><th scope="row">' +
-          esc(seed || (row.played ? row.rank : '–')) + '</th><td>' + schoolName(row.name) +
+    if (kgBoys && (table.length || group === directSeed[0])) {
+      const single = !table.length && rankedName(directSeed);
+      const available = single
+        ? [{name: single, played: 0, wins: 0, ties: 0, losses: 0, goals: 0, difference: 0, points: 0}]
+        : [...table];
+      const positions = new Map(labels.map(seed => [Number(seed.at(-1)), rankedName(seed)]).filter(([, name]) => name));
+      const ranked = available.map((_, index) => available.find(row => row.name === positions.get(index + 1)));
+      const remaining = available.filter(row => !ranked.includes(row));
+      const rows = ranked.map((confirmed, index) => {
+        const row = confirmed || remaining.shift();
+        const seed = group + (index + 1);
+        return '<tr' + feedAttr(seedFeed(seed) ? [seedFeed(seed)] : []) + '><th scope="row">' +
+          (index + 1) + '</th><td>' + schoolName(row.name) +
           '</td><td>' + row.played + '</td><td>' + row.wins + '</td><td>' + row.ties +
           '</td><td>' + row.losses + '</td><td>' + row.goals + '–' + (row.goals - row.difference) +
           '</td><td>' + row.difference + '</td><td><strong>' + row.points + '</strong></td></tr>';
@@ -183,7 +187,7 @@ function fullBracketMarkup(event, games, matches, schoolName, participant) {
         '<table aria-label="ตารางคะแนน ' + groupTitle(group) + '"><thead><tr>' +
         ['อันดับ', 'ทีม', 'แข่ง', 'ชนะ', 'เสมอ', 'แพ้', 'ได้–เสีย', 'ต่าง', 'แต้ม']
           .map(label => '<th scope="col">' + label + '</th>').join('') +
-        '</tr></thead><tbody>' + rows + '</tbody></table></div>' + pending, slotAttr(groupKey(group)));
+        '</tr></thead><tbody>' + rows + '</tbody></table></div>', slotAttr(groupKey(group)));
     }
     const statistics = table.length ? '<details class="kg-group-table"><summary>ตารางคะแนน</summary>' +
       '<table aria-label="ตารางคะแนน ' + groupTitle(group) + '"><thead><tr><th scope="col">อันดับ</th><th scope="col">ทีม</th>' +
