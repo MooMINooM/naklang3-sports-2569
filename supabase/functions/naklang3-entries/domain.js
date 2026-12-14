@@ -3,7 +3,17 @@ import {sportTeamNumbers} from '../naklang3-sports/team-numbering.js';
 import {competition_,numberedRoster_} from '../naklang3-sports/rules.js';
 export const defaults={registrationOpen:true,tournament:certificateTournament,issuer:certificateIssuer,issueDate:'',signer:'',position:''};
 export function initialize(value={}) {return {registrations:[],certificates:[],access:{},...value,settings:{...defaults,...value.settings}};}
-export const eventKey=e=>[e.sport,e.level,e.type].join(':');
+export const eventKey=e=>[e.sport,e.level,e.type,e.discipline].filter(Boolean).join(':');
+export const athleticsEvents = ['kg', 'lower', 'upper', 'middle'].flatMap(level =>
+  ['relay', 'sprint'].flatMap(discipline => ['boys', 'girls'].map(type => {
+    const distance = level === 'kg' ? 50 : discipline === 'relay' ? 100 : 80;
+    return {
+      id: ['ATH', level, discipline, type].join('-'),
+      sport: 'athletics', level, discipline, type,
+      disciplineLabel: discipline === 'relay' ? 'วิ่งผลัด 4×' + distance + ' เมตร' : 'วิ่งทางตรง ' + distance + ' เมตร',
+    };
+  }))
+);
 export const nameKey=(first,last)=>(first+' '+last).normalize('NFC').replace(/\s+/g,'').toLocaleLowerCase('th');
 export function schools(config) {return Object.entries(config.teamNumbers||{}).filter(([,name])=>name).map(([number,name])=>({number,name}));}
 export function eligible(snapshot,school,event) {
@@ -22,10 +32,10 @@ export function validateRegistration(input,snapshot,school){
  const prefix=clean(input.prefix,20,true),first=clean(input.first,60,true),last=clean(input.last,80,true);
  if(!['เด็กชาย','เด็กหญิง','นาย','นางสาว'].includes(prefix))throw Error('เลือกคำนำหน้าชื่อ');
  if(event.type==='boys'&&!['เด็กชาย','นาย'].includes(prefix)||event.type==='girls'&&!['เด็กหญิง','นางสาว'].includes(prefix))throw Error('คำนำหน้าชื่อไม่ตรงกับประเภทชาย/หญิง');
- const grades={kg:['อ.1','อ.2','อ.3'],lower:['ป.1','ป.2','ป.3'],upper:event.sport==='football'?['ป.4','ป.5','ป.6']:['ป.1','ป.2','ป.3','ป.4','ป.5','ป.6'],middle:['ม.1','ม.2','ม.3']};
+ const grades={kg:['อ.1','อ.2','อ.3'],lower:['ป.1','ป.2','ป.3'],upper:['football','athletics'].includes(event.sport)?['ป.4','ป.5','ป.6']:['ป.1','ป.2','ป.3','ป.4','ป.5','ป.6'],middle:['ม.1','ม.2','ม.3']};
  if(!grades[event.level]?.includes(input.grade))throw Error('ระดับชั้นไม่ตรงกับรุ่นแข่งขัน');
  const shirt=clean(input.shirt,5);if(shirt&&!/^\d{1,3}$/.test(shirt))throw Error('หมายเลขเสื้อใช้ตัวเลขไม่เกิน 3 หลัก');
- return {schoolNumber:school,schoolName:snapshot.config.teamNumbers[school],eventId:event.id,eventKey:eventKey(event),sport:event.sport,level:event.level,type:event.type,teamName:teamName(snapshot,school,event),prefix,first,last,grade:input.grade,shirt,coach:clean(input.coach,100),nameKey:nameKey(first,last)};
+ return {schoolNumber:school,schoolName:snapshot.config.teamNumbers[school],eventId:event.id,eventKey:eventKey(event),sport:event.sport,level:event.level,type:event.type,...(event.discipline ? {discipline:event.discipline,disciplineLabel:event.disciplineLabel} : {}),teamName:teamName(snapshot,school,event),prefix,first,last,grade:input.grade,shirt,coach:clean(input.coach,100),nameKey:nameKey(first,last)};
 }
 export function placement(snapshot,registration){
  if(snapshot.config.scoreSimulation?.active)throw Error('ผลจำลองยังเปิดอยู่ จึงยังออกเกียรติบัตรรางวัลไม่ได้');
