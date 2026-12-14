@@ -6,7 +6,7 @@ const STAGES={group:'รอบกลุ่ม',league:'พบกันหมด'
 const DAYS=[1,2,3,4];
 const FIELDS=[
  ['F1','ฟุตบอลอนุบาล','football','kg'],['F2','ฟุตบอลประถมต้น 1','football','lower'],['F3','ฟุตบอลประถมต้น 2','football','lower'],['F4','ฟุตบอลสนามหลัก','football','upper,middle'],
- ['V1','วอลเลย์บอลประถม','volleyball','upper'],['V2','วอลเลย์บอลมัธยม','volleyball','middle'],
+ ['V1','วอลเลย์บอลประถม','volleyball','upper'],['V2','วอลเลย์บอลมัธยม','volleyball','upper,middle'],
  ['T1','ตะกร้อชาย','takraw','upper,middle','boys'],['T2','ตะกร้อหญิง','takraw','upper,middle','girls'],
  ['P1','เปตองสนาม 1','petanque','upper,middle'],['P2','เปตองสนาม 2','petanque','upper,middle'],['P3','เปตองสนาม 3','petanque','upper,middle'],
 ].map(([id,name,sport,levels,type=''])=>({id,name,sport,levels,type}));
@@ -36,7 +36,8 @@ function check(m,all,fields,settings,participants){
  const conversion=(f?.id==='F2'||f?.id==='F3')&&Number(rule.day)>0;
  const at=conversion?Number(rule.day)*1440+minutes(rule.time):Infinity;
  const t=m.day*1440+a;
- const allowed=conversion&&t>=at?['upper','middle']:f?.levels.split(',');
+ const sharedFootball = settings.sharedFootballFields?.includes(f?.id);
+ const allowed=conversion&&t>=at?['upper','middle']:sharedFootball?['lower','upper','middle']:f?.levels.split(',');
  if(!f||f.sport!==m.sport||!allowed.includes(m.level)||(f.type&&f.type!==m.type)||(conversion&&t<at&&m.day*1440+b>at))return 'สนามไม่รองรับรายการนี้ในช่วงเวลาที่เลือก';
  } else if(!f||f.sport!==m.sport||(f.type&&f.type!==m.type))return 'สนามไม่รองรับรายการนี้';
  for(const n of all.filter(n=>n.id!==m.id)){
