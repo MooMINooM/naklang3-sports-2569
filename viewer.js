@@ -31,7 +31,7 @@ function readRoute() {
     tab: Object.hasOwn(sportTabs, tab) ? tab : 'schedule',
     pageNumber: Math.max(1, Math.min(9999, Number(params.get('p')) || 1)),
     group: params.get('group') || '', round: params.get('round') || 'semi',
-    viewAll: params.get('view') === 'all' || (!sport && ['schedule','results'].includes(page)), feed: params.get('feed') === 'results' ? 'results' : 'schedule',
+    viewAll: params.get('view') === 'all' || (!sport && params.get('view') !== 'sports' && ['schedule','results'].includes(page)), feed: params.get('feed') === 'results' ? 'results' : 'schedule',
     day: params.get('day') === '0' ? '0' :
       Object.hasOwn(DAYS, params.get('day')) ? params.get('day') : (page === 'results' || (page === 'schedule' && params.get('q')) || tab === 'results' ? '0' : '1'),
     dedicated,
@@ -166,7 +166,7 @@ function homepage(route) {
   const preview=(results?scores.slice().reverse():matches.filter(m=>!m.day||String(m.day)===route.day)).slice(0,2);
   const destination=link(results?'results':'schedule',{viewAll:true,day:results?'0':route.day});
   const shortcuts=[['#schools','ผลรายโรงเรียน','🏫','schools'],['#venues','สนามแข่งขัน','📍','venues']];
-  return '<section class="welcome"><div><h1>กีฬานักเรียน<br>นากลาง 3</h1><p>ปีการศึกษา 2569</p><div class="welcome-actions"><a class="button" href="#schedule">โปรแกรม ผล และตารางคะแนน</a></div></div></section>'+
+  return '<section class="welcome"><div><h1>กีฬานักเรียน<br>นากลาง 3</h1><p>ปีการศึกษา 2569</p><div class="welcome-actions"><a class="button" href="#schedule?view=sports">โปรแกรม ผล และตารางคะแนน</a></div></div></section>'+
     '<div class="pastel-dashboard"><section class="panel pastel-feed" aria-label="โปรแกรมและผลการแข่งขัน">'+
     '<nav class="feed-tabs" aria-label="เลือกข้อมูลหน้าแรก">'+[['schedule','โปรแกรมแข่ง'],['results','ผลล่าสุด']].map(([feed,label])=>
       '<a href="'+esc(link('home',{...route,feed}))+'"'+(route.feed===feed?' aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>'+
@@ -324,7 +324,7 @@ function render(syncSearch = true) {
   if (syncSearch) search.elements.query.value = route.query;
   const menuPage = ['sport','schedule','results','standings','knockout'].includes(route.page) ? 'schedule' : route.page;
   document.querySelectorAll('.main-nav a').forEach(item => {
-    if (item.hash === '#' + menuPage) item.setAttribute('aria-current', 'page');
+    if (item.hash.split('?')[0] === '#' + menuPage) item.setAttribute('aria-current', 'page');
     else item.removeAttribute('aria-current');
   });
   if (data) {
