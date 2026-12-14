@@ -84,13 +84,35 @@
 .kg-group-table th, .kg-group-table td { padding: 4px 2px; }
 .kg-group-table td:nth-child(2) { text-align: left; overflow-wrap: anywhere; }
 
-.kg-boys-bracket { --ranking-width: 420px; }
+.kg-boys-bracket {
+  --group-width: max(400px, calc((100cqw - 160px) * .23));
+  --ranking-width: max(500px, calc((100cqw - 160px) * .26));
+  --card-width: max(300px, calc((100cqw - 160px) * .17));
+}
+.kg-boys-bracket .kg-bracket-card { padding: 16px; gap: 10px; }
+.kg-boys-bracket .kg-bracket-score {
+  display: inline-grid;
+  place-items: center;
+  min-width: 34px;
+  min-height: 32px;
+  padding: 3px 7px;
+  border: 1px solid #8ba5c2;
+  border-radius: 4px;
+  background: #edf5ff;
+  color: #163b63;
+  line-height: 1.2;
+}
+.kg-boys-bracket .kg-fixture-teams .kg-bracket-score { min-width: 52px; }
+@container (max-width: 480px) {
+  .kg-boys-bracket { --group-width: max(280px, 100cqw); --card-width: max(260px, 100cqw); }
+}
 .kg-fixture-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .kg-fixture-list li { display: grid; gap: 3px; border-top: 1px solid #e5ecf3; padding-top: 6px; }
 .kg-fixture-list small { color: #52677d; }
 .kg-fixture-teams { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; font-size: 14px; overflow-wrap: anywhere; }
 .kg-fixture-teams > span:last-child { text-align: right; }
 .kg-fixture-winner { color: #08753b; font-weight: 700; }
-.kg-boys-standings table { width: 100%; }
-.kg-boys-standings th, .kg-boys-standings td { padding-inline: 3px; }
+.kg-boys-standings table { width: 100%; font-size: 13px; }
+.kg-boys-standings td:nth-child(2) { min-width: 130px; }
+.kg-boys-standings th, .kg-boys-standings td { padding: 7px 5px; }
 .kg-boys-standings th:not(:nth-child(2)), .kg-boys-standings td:not(:nth-child(2)) { white-space: nowrap; text-align: center; }
