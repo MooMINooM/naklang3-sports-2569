@@ -1,7 +1,7 @@
 import {matchReport, scheduleCsv} from './competition-report.js?v=20261203-primary-petanque';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, handleSchoolLogoError, splitSchoolNames} from './school-label.js?v=20261203-primary-petanque';
-import {knockoutMarkup} from './knockout.js?v=20261214-kg-boys-results';
+import {knockoutMarkup} from './knockout.js?v=20261214-kg-boys-live-ranks';
 import {readSports} from './sports-api.js?v=20261123-random-draw';
 import {
   SPORTS, LEVELS, levelName, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
@@ -382,7 +382,11 @@ async function refresh() {
     status.textContent = 'อัปเดต ' + new Date().toLocaleTimeString('th-TH',
       {hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok'}) + ' น.';
     error.hidden = true;
-    if (changed) render(false);
+    if (changed) {
+      const bracketScroll = content.querySelector('.kg-bracket-scroll')?.scrollLeft;
+      render(false);
+      if (bracketScroll) content.querySelector('.kg-bracket-scroll')?.scrollTo({left: bracketScroll, behavior: 'instant'});
+    }
   } catch (failure) {
     status.dataset.state = 'failed';
     status.textContent = 'เชื่อมต่อข้อมูลไม่ได้';
@@ -452,7 +456,15 @@ content.addEventListener('error', handleSchoolLogoError, true);
 document.getElementById('reload').addEventListener('click', refresh);
 render();
 refresh();
-window.setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+let refreshTick = 0;
+window.setInterval(() => {
+  refreshTick = (refreshTick + 1) % 6;
+  if (document.hidden) return;
+  const route = readRoute();
+  const liveKindergartenBoys = route.page === 'sport' && route.sport === 'football' &&
+    route.level === 'kg' && route.type === 'boys';
+  if (liveKindergartenBoys || refreshTick === 0) refresh();
+}, 10000);
 
 content.addEventListener('click',event=>{
   const print=event.target.closest('[data-viewer-print]'),download=event.target.closest('[data-viewer-export]');if(!print&&!download)return;
