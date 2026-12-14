@@ -83,3 +83,14 @@
 .kg-group-table table { font-size: 12px; margin-top: 6px; }
 .kg-group-table th, .kg-group-table td { padding: 4px 2px; }
 .kg-group-table td:nth-child(2) { text-align: left; overflow-wrap: anywhere; }
+
+.kg-boys-bracket { --ranking-width: 420px; }
+.kg-fixture-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.kg-fixture-list li { display: grid; gap: 3px; border-top: 1px solid #e5ecf3; padding-top: 6px; }
+.kg-fixture-list small { color: #52677d; }
+.kg-fixture-teams { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; font-size: 14px; overflow-wrap: anywhere; }
+.kg-fixture-teams > span:last-child { text-align: right; }
+.kg-fixture-winner { color: #08753b; font-weight: 700; }
+.kg-boys-standings table { width: 100%; }
+.kg-boys-standings th, .kg-boys-standings td { padding-inline: 3px; }
+.kg-boys-standings th:not(:nth-child(2)), .kg-boys-standings td:not(:nth-child(2)) { white-space: nowrap; text-align: center; }
