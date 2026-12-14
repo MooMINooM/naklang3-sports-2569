@@ -1,6 +1,6 @@
-import {rosterLimit,rosterKey,assertUnlocked,validateQuotas,validateTemplate,awardText} from './policy.js';
+import {rosterLimit,rosterKey,assertUnlocked,validateQuotas,validateRelaySubmission,validateTemplate,awardText} from './policy.js';
 import {jointTeamFor} from '../naklang3-sports/team-numbering.js';
-import {defaults,initialize,schools,eventKey,eligible,validateRegistration,clean,placement,nameKey} from './domain.js';
+import {defaults,initialize,schools,eventKey,athleticsEvents,eligible,validateRegistration,clean,placement,nameKey} from './domain.js';
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'content-type,apikey,authorization','Access-Control-Allow-Methods':'POST,OPTIONS','Cache-Control':'no-store','Content-Type':'application/json'};
 export async function hash(value){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))].map(b=>b.toString(16).padStart(2,'0')).join('');}
 const equal=(a,b)=>{let d=a.length^b.length;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;};
@@ -17,14 +17,17 @@ export function createHandler(store){return async req=>{
  if(req.method!=='POST')return Response.json({error:'ใช้ POST เท่านั้น'},{status:405,headers:cors});
  try{
   const text=await req.text();if(text.length>1600000)throw Error('ข้อมูลมากเกินไป');const input=JSON.parse(text);
-  const [snapshot,state]=await Promise.all([store.snapshot(),store.read()]);const doc=initialize(state.document);
+  const [competition,state]=await Promise.all([store.snapshot(),store.read()]);
+  const snapshot={...competition,events:[...competition.events,...athleticsEvents.filter(event =>
+    !competition.events.some(existing => existing.id === event.id))]};
+  const doc=initialize(state.document);
   doc.templates??={};doc.rosterLocks??={};doc.eventReleases??={};doc.audit??=[];ensureCertificateNumbers(doc);
   const revision=eventId=>{const event=snapshot.events.find(e=>e.id===eventId),key=event&&eventKey(event);return JSON.stringify({teams:snapshot.config.teamNumbers,draw:snapshot.config.groupDraw?.assignments?.[key],tieOrder:snapshot.config.roster?.[key],joint:snapshot.config.jointTeams?.[key],matches:snapshot.matches.filter(m=>m.eventId===eventId||event&&eventKey(m)===key).map(m=>({id:m.id,home:m.home,away:m.away,homeScore:m.homeScore,awayScore:m.awayScore,scoreSets:m.scoreSets,tieWinner:m.tieWinner})).sort((a,b)=>a.id.localeCompare(b.id))});};
   const stale=async c=>Boolean(c.resultHash&&c.resultHash!==await hash(revision(c.eventId)));
   const eventInfo=e=>({...e,key:eventKey(e),limit:rosterLimit(e),schoolNumbers:schools(snapshot.config).filter(s=>eligible(snapshot,s.number,e)).map(s=>s.number)});
   const participation=async(r,withTemplate=false)=>{
    const event=snapshot.events.find(e=>e.id===r.eventId);
-   if(!event||!eligible(snapshot,r.schoolNumber,event)||snapshot.config.teamNumbers[r.schoolNumber]!==r.schoolName)throw Error('รายการหรือโรงเรียนเปลี่ยน กรุณาตรวจรายชื่อใหม่');
+   if(!event||event.sport==='athletics'||!eligible(snapshot,r.schoolNumber,event)||snapshot.config.teamNumbers[r.schoolNumber]!==r.schoolName)throw Error('รายการหรือโรงเรียนเปลี่ยน กรุณาตรวจรายชื่อใหม่');
    const name=r.prefix+r.first+' '+r.last,checksum=(await hash(JSON.stringify([r.id,name,r.schoolName,r.eventId]))).slice(0,16);
    const settings={...doc.settings,template:undefined,issueDate:doc.settings.issueDate||new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())};
    return {id:'participation:'+r.id,registrationId:r.id,eventId:r.eventId,schoolNumber:r.schoolNumber,schoolName:r.schoolName,name,event:{sport:r.sport,level:r.level,type:r.type},kind:'participation',place:null,award:'เข้าร่วมการแข่งขัน',virtual:true,serial:doc.certificateNumbers[r.id],code:'NK3-P-'+r.id+'-'+checksum,issuedAt:r.createdAt,settings,...(withTemplate?{template:doc.settings.template}:{}),revokedAt:null};
@@ -158,6 +161,7 @@ export function createHandler(store){return async req=>{
    }
    const applications=new Set(selectedRows.map(r=>r.applicationId).filter(Boolean));
    if(doc.registrations.some(r=>applications.has(r.applicationId)&&!selectedIds.has(r.id)))throw Error('กรุณาดำเนินการพร้อมกันทั้งใบสมัคร');
+   if(input.action==='submit'||input.action==='review'&&input.status==='approved')validateRelaySubmission(selectedRows,doc.registrations);
    for(const id of selectedIds){
     const r=doc.registrations.find(r=>r.id===id);if(!r||!(isTeamTransition?canReadRegistration(r):canSee(r)))throw Error('ไม่พบรายชื่อในโรงเรียนของคุณ');
     const issued=doc.certificates.some(c=>c.registrationId===id&&!c.revokedAt);
@@ -176,6 +180,7 @@ export function createHandler(store){return async req=>{
    if(!rows.length)throw Error('ยังไม่มีรายชื่อ');
    if(input.action==='confirmRoster'){
     validateQuotas(doc,snapshot,new Set([k]));
+    validateRelaySubmission(rows,doc.registrations);
     for(const r of rows){validateRegistration(r,snapshot,r.schoolNumber);r.status='approved';r.updatedAt=now;}
     doc.rosterLocks[k]={eventId:event.id,schools:jointFor(eventKey(event),schoolNumber)?.members||[...new Set(rows.map(r=>r.schoolNumber))],confirmedAt:now,count:rows.length};
    }else{
