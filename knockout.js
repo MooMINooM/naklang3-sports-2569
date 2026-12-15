@@ -33,7 +33,8 @@ export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc
           const round = games.filter(game => game.stage === source.stage);
           if (fullBracket) round.sort((a, b) => a.id.localeCompare(b.id, 'en', {numeric: true}));
           return 'ผู้' + dependency[1] + 'รอบ' +
-            (source.stage === 'quarter' ? ' 8 ทีม' : 'รองชนะเลิศ') + ' คู่ที่ ' + (round.indexOf(source) + 1);
+            (source.stage === 'quarter' ? ' 8 ทีม' : 'รองชนะเลิศ') + ' คู่ที่ ' + (fullBracket && source.stage === 'quarter' && event.sport === 'football' && event.level === 'kg'
+              ? quarterSlot(round.indexOf(source), event.type === 'girls' ? 0 : 2) : round.indexOf(source) + 1);
         }
       }
       return schoolName(name);
@@ -63,13 +64,18 @@ export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc
       (pendingTie ? '<p class="knockout-pending">รอกรรมการตัดสินอันดับที่สถิติเท่ากัน</p>' : '') +
       '<div class="knockout-grid' + (visibleStages?.length === 1 ? ' single-round' : '') + '">' + Object.entries(stages).filter(([stage]) => (stage!=='quarter'||quarterFormat)&&(stage!=='semi'||!leagueFormat)&&(!visibleStages || visibleStages.includes(stage))).map(([stage, title]) => {
         const rows = games.filter(match => match.stage === stage);
-        const byeTeam=games.find(match=>['FKB-08','FKG-07'].includes(match.id))?.home;
+        const byeLabel = event.type === 'boys' ? 'อันดับ 1 สาย C' : 'อันดับ 1 สาย A';
+        const byeTeam = event.sport === 'football' && event.level === 'kg' && semi.flatMap(match =>
+          ['home', 'away'].filter(side => (match[side === 'home' ? 'rawHome' : 'rawAway'] ?? match[side]) === byeLabel)
+            .map(side => match[side]))[0];
         const bye=quarterFormat&&stage==='quarter'&&byeTeam?'<article class="knockout-match"><div class="knockout-teams"><strong>'+schoolName(byeTeam)+'</strong><span class="knockout-score">ชนะบาย</span></div></article>':'';
         return '<section class="knockout-round"><h3>' + title + '</h3>' +
           (rows.length ? rows.map(card).join('')+bye : '<p class="empty">ยังไม่มีคู่ที่เผยแพร่</p>') + '</section>';
       }).join('') + '</div></section>';
   }).join('');
 }
+
+const quarterSlot = (index, byeIndex) => index + 1 + Number(byeIndex !== -1 && index >= byeIndex);
 
 function fullBracketMarkup(event, games, matches, schoolName, participant) {
   const ids = (a, b) => a.id.localeCompare(b.id, 'en', {numeric: true});
@@ -98,8 +104,10 @@ function fullBracketMarkup(event, games, matches, schoolName, participant) {
     if (game) seeds.set(seed, [game, side === 0 ? 'home' : 'away']);
   }));
   const byeSeed = quarter.length && (kgBoys || kgGirls) ? (kgBoys ? 'C1' : 'A1') : '';
-  const byeMatch = semi.find(match => match.id === prefix + (kgBoys ? '-08' : '-07'));
-  if (byeSeed && byeMatch) seeds.set(byeSeed, [byeMatch, 'home']);
+  const byeIndex = byeSeed ? (kgGirls ? 0 : 2) : -1;
+  const byeMatch = byeSeed && semi[0];
+  const byeSide = kgBoys ? 'away' : 'home';
+  if (byeMatch) seeds.set(byeSeed, [byeMatch, byeSide]);
 
   const groupGames = ordered(matches.filter(match => ['group','league'].includes(match.stage)));
   const groups = league ? [''] : [...new Set([...groupGames.map(match => match.group), ...pairing.flat().map(seed => seed[0])])].sort();
@@ -187,7 +195,7 @@ function fullBracketMarkup(event, games, matches, schoolName, participant) {
     if (from && to) links.set(from.id, [...(links.get(from.id) || []), targetKey(to, side)]);
   };
   if (quarter.length) {
-    const semifinalFeeds = kgGirls ? [[null,0],[1,2]] : kgBoys ? [[0,1],[null,2]] : [[0,2],[1,3]];
+    const semifinalFeeds = kgGirls ? [[null,1],[0,2]] : kgBoys ? [[0,null],[1,2]] : [[0,2],[1,3]];
     semifinalFeeds.forEach((pair, index) => pair.forEach((source, side) => {
       if (source !== null) connect(firstGames[source], semi[index], side === 0 ? 'home' : 'away');
     }));
@@ -215,16 +223,16 @@ function fullBracketMarkup(event, games, matches, schoolName, participant) {
   const slot = (row, html) => '<div class="kg-bracket-slot" style="grid-row:' + row + ' / span 2">' + html + '</div>';
   const column = (title, cards) => '<section class="kg-bracket-round"><h3>' + title +
     '</h3><div class="kg-bracket-rows">' + cards.join('') + '</div></section>';
-  const bye = byeSeed ? card('<small>ได้บายเข้ารอบรองฯ</small><strong>' +
+  const bye = byeSeed ? card('<h4>ช่องที่ ' + (byeIndex + 1) + '</h4><small>ได้บายเข้ารอบรองฯ</small><strong>' +
     (rankedName(byeSeed) ? schoolName(rankedName(byeSeed)) : byeSeed) + '</strong>',
-    slotAttr('bye-' + byeSeed) + (byeMatch ? feedAttr([targetKey(byeMatch, 'home')]) : '')) : '';
-  const quarterCards = firstGames.map((match, index) => matchCard(match, quarter.length === 4 ? 'คู่ที่ ' + (index + 1) : ''));
-  if (bye) quarterCards.splice(kgGirls ? 0 : 2, 0, bye);
+    slotAttr('bye-' + byeSeed) + (byeMatch ? feedAttr([targetKey(byeMatch, byeSide)]) : '')) : '';
+  const quarterCards = firstGames.map((match, index) => matchCard(match, quarter.length ? 'ช่องที่ ' + quarterSlot(index, byeIndex) : ''));
+  if (bye) quarterCards.splice(byeIndex, 0, bye);
 
   const groupColumns = column(league ? 'รอบพบกันหมด' : 'รอบแบ่งกลุ่ม', groups.map((group, i) => slot(1 + i * 2, groupCard(group)))) +
     column(league ? 'ผลการจัดอันดับ' : 'ผลการจัดอันดับกลุ่ม', groups.map((group, i) => slot(1 + i * 2, rankingCard(group))));
   const eliminationColumns = (quarter.length ? column('รอบ 8 ทีม', quarterCards.map((html, i) => slot(1 + i * 2, html))) : '') +
-    (semi.length ? column('รอบรองชนะเลิศ', semi.map((match, i) => slot(2 + i * 4, matchCard(match, quarter.length === 4 ? 'คู่ที่ ' + (i + 1) : '')))) : '') +
+    (semi.length ? column('รอบรองชนะเลิศ', semi.map((match, i) => slot(2 + i * 4, matchCard(match, quarter.length ? 'คู่ที่ ' + (i + 1) : '')))) : '') +
     column('รอบชิง', finals.map((match, i) => slot((league ? 1 : 2) + i * 4, matchCard(match, stages[match.stage]))));
   const eliminationCount = 1 + Number(quarter.length > 0) + Number(semi.length > 0);
 
