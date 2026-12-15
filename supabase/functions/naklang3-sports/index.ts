@@ -55,7 +55,7 @@ function output(snapshot, canEdit) {
     ...(canEdit ? {teamNumbers: config.teamNumbers, middleSchoolNumbers: config.middleSchoolNumbers || [], groupDraw: config.groupDraw || null, jointTeams: config.jointTeams || {}, events: snapshot.events, groupPreview: groupPreview(snapshot.events,config), scheduleTeams: config.scheduleTeams || {}} : {})};
 }
 
-function saveMatch(snapshot, input) {
+function saveMatch(snapshot, input, overrideSchedule) {
   if (!input || typeof input !== 'object') throw new Error('ข้อมูลคู่แข่งขันไม่ถูกต้อง');
   const before = snapshot.matches;
   const prior = before.find(match => match.id === input.id);
@@ -88,7 +88,7 @@ function saveMatch(snapshot, input) {
   const oldDraw = numberedRoster_(before, draw, snapshot.config.teamNumbers, snapshot.config.middleSchoolNumbers, snapshot.config.jointTeams, snapshot.config.scheduleTeams);
   const nextDraw = numberedRoster_(after, draw, snapshot.config.teamNumbers, snapshot.config.middleSchoolNumbers, snapshot.config.jointTeams, snapshot.config.scheduleTeams);
   if (scheduleChanged) {
-    const error = check(match, after, FIELDS, snapshot.config.settings, scheduleParticipants(after,nextDraw,snapshot.config));
+    const error = check(match, after, FIELDS, snapshot.config.settings, scheduleParticipants(after,nextDraw,snapshot.config), {overrideSchedule});
     if (error) throw new Error(error);
   }
   const derived = competition_(after, nextDraw, true).matches.find(row => row.id === match.id);
@@ -259,7 +259,7 @@ Deno.serve(async request => {
     if (!canEdit) return Response.json({error: 'ต้องใช้รหัสผู้จัดที่ถูกต้อง'}, {status: 401, headers: cors});
     if (message.expectedVersion !== snapshot.version) throw new Error('ข้อมูลมีการเปลี่ยนแปลง กรุณาโหลดข้อมูลใหม่ก่อนบันทึก');
     let value;
-    if (message.action === 'save') value = saveMatch(snapshot, message.match);
+    if (message.action === 'save') value = saveMatch(snapshot, message.match, message.overrideSchedule === true);
     if (message.action === 'saveDraw') value = saveDraw(snapshot, message.draw);
     if (message.action === 'saveTeamNumbers') value = saveNumbers(snapshot, message.teams);
     if (message.action === 'saveMiddleSchools') value = saveMiddleSchools(snapshot, message.middleSchools);

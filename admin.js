@@ -1,12 +1,12 @@
 import './button-choices.js?v=20261207-buttons';
-import {mountEntries} from './entries-ui.js?v=20261214-athletics';
+import {mountEntries} from './entries-ui.js?v=20261208-background';
 import {organizerOverview} from './admin-overview.js?v=20261203-primary-petanque';
 import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261207-buttons';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261203-primary-petanque';
 import {jointTeamFor} from './supabase/functions/naklang3-sports/team-numbering.js?v=20261201-joint';
 import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261203-primary-petanque';
-import {readSports, saveMatch, saveDraw, saveTeamNumbers, saveMiddleSchools, saveJointTeam, randomizeGroups} from './sports-api.js?v=20261202-manual';
+import {readSports, saveMatch, saveDraw, saveTeamNumbers, saveMiddleSchools, saveJointTeam, randomizeGroups} from './sports-api.js?v=20261215-schedule-override';
 import {
   SPORTS, LEVELS, levelName,scheduled,scheduleText, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
   minutes, clock, ordered, fieldName, options, blank, usesSets, setResult,
@@ -310,6 +310,8 @@ form.addEventListener('submit', async event => {
   if (busy || !key || (scoreOnly && editing.ready === false)) return;
   if(scoreOnly&&!validScoreDraft()){updateScoreHint();return;}
   const continueNext=event.submitter?.id==='save-next';
+  const overrideSchedule=!scoreOnly && event.submitter?.id==='save-schedule-override';
+  if (overrideSchedule && !window.confirm('ยืนยันบันทึกคู่นี้โดยข้ามเงื่อนไขเวลา สนาม เวลาพัก และคิวชนหรือไม่?')) return;
   const values=new FormData(form);
   const match=Object.fromEntries(values);
   if (scoreOnly) {
@@ -359,7 +361,7 @@ form.addEventListener('submit', async event => {
   form.inert=true;form.setAttribute('aria-busy','true');
   status('form-status', 'กำลังบันทึกผลการแข่งขัน…');
   try {
-    await saveMatch(key, match);
+    await saveMatch(key, match, {overrideSchedule});
     data = await readSports(key);
     const wasScoreOnly=scoreOnly;lastSavedId=match.id;dialog.close();render();
     const next=continueNext?nextUnscored(filterResultMatches(data,{...activeFilters(),status:''}),match.id):null;
@@ -440,6 +442,9 @@ function validScoreDraft() {
 function updateSaveAvailability() {
   const valid=!scoreOnly||validScoreDraft();
   byId('save-match').disabled=busy||!valid;
+  const overrideButton=byId('save-schedule-override');
+  overrideButton.hidden=scoreOnly;
+  overrideButton.disabled=busy||scoreOnly;
   byId('save-next').hidden=!scoreOnly;
   byId('save-next').disabled=busy||!valid;
 }
