@@ -3,16 +3,24 @@ import {sportTeamNumbers} from '../naklang3-sports/team-numbering.js';
 import {competition_,numberedRoster_} from '../naklang3-sports/rules.js';
 export const defaults={registrationOpen:true,tournament:certificateTournament,issuer:certificateIssuer,issueDate:'',signer:'',position:''};
 export function initialize(value={}) {return {registrations:[],certificates:[],access:{},...value,settings:{...defaults,...value.settings}};}
-export const eventKey=e=>[e.sport,e.level,e.type,e.discipline].filter(Boolean).join(':');
-export const athleticsEvents = ['kg', 'lower', 'upper', 'middle'].flatMap(level =>
-  ['relay', 'sprint'].flatMap(discipline => ['boys', 'girls'].map(type => {
-    const distance = level === 'kg' ? 50 : discipline === 'relay' ? 100 : 80;
-    return {
-      id: ['ATH', level, discipline, type].join('-'),
-      sport: 'athletics', level, discipline, type,
-      disciplineLabel: discipline === 'relay' ? 'วิ่งผลัด 4×' + distance + ' เมตร' : 'วิ่งทางตรง ' + distance + ' เมตร',
-    };
-  }))
+export const eventKey=e=>[e.sport,e.level,e.type,e.discipline,e.variant].filter(Boolean).join(':');
+const athleticsDistances = {
+  kg: {sprint: [50], relay: [20]},
+  lower: {sprint: [100], relay: [100]},
+  upper: {sprint: [100], relay: [100]},
+  middle: {sprint: [100, 200], relay: [100, 200]},
+};
+export const athleticsEvents = Object.entries(athleticsDistances).flatMap(([level, races]) =>
+  Object.entries(races).flatMap(([discipline, distances]) =>
+    distances.flatMap((distance, index) => ['boys', 'girls'].map(type => {
+      const variant = index ? String(distance) : undefined;
+      return {
+        id: ['ATH', level, discipline, type, variant].filter(Boolean).join('-'),
+        sport: 'athletics', level, discipline, type, variant,
+        disciplineLabel: discipline === 'relay' ? 'วิ่งผลัด 4×' + distance + ' เมตร' : 'วิ่งทางตรง ' + distance + ' เมตร',
+      };
+    }))
+  )
 );
 export const nameKey=(first,last)=>(first+' '+last).normalize('NFC').replace(/\s+/g,'').toLocaleLowerCase('th');
 export function schools(config) {return Object.entries(config.teamNumbers||{}).filter(([,name])=>name).map(([number,name])=>({number,name}));}
