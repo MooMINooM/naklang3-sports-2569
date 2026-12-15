@@ -187,7 +187,7 @@ function fullBracketMarkup(event, games, matches, schoolName, participant) {
     if (from && to) links.set(from.id, [...(links.get(from.id) || []), targetKey(to, side)]);
   };
   if (quarter.length) {
-    const semifinalFeeds = kgGirls ? [[null,0],[1,2]] : kgBoys ? [[0,1],[null,2]] : [[0,1],[2,3]];
+    const semifinalFeeds = kgGirls ? [[null,0],[1,2]] : kgBoys ? [[0,1],[null,2]] : [[0,2],[1,3]];
     semifinalFeeds.forEach((pair, index) => pair.forEach((source, side) => {
       if (source !== null) connect(firstGames[source], semi[index], side === 0 ? 'home' : 'away');
     }));
@@ -218,13 +218,13 @@ function fullBracketMarkup(event, games, matches, schoolName, participant) {
   const bye = byeSeed ? card('<small>ได้บายเข้ารอบรองฯ</small><strong>' +
     (rankedName(byeSeed) ? schoolName(rankedName(byeSeed)) : byeSeed) + '</strong>',
     slotAttr('bye-' + byeSeed) + (byeMatch ? feedAttr([targetKey(byeMatch, 'home')]) : '')) : '';
-  const quarterCards = firstGames.map(match => matchCard(match));
+  const quarterCards = firstGames.map((match, index) => matchCard(match, quarter.length === 4 ? 'คู่ที่ ' + (index + 1) : ''));
   if (bye) quarterCards.splice(kgGirls ? 0 : 2, 0, bye);
 
   const groupColumns = column(league ? 'รอบพบกันหมด' : 'รอบแบ่งกลุ่ม', groups.map((group, i) => slot(1 + i * 2, groupCard(group)))) +
     column(league ? 'ผลการจัดอันดับ' : 'ผลการจัดอันดับกลุ่ม', groups.map((group, i) => slot(1 + i * 2, rankingCard(group))));
   const eliminationColumns = (quarter.length ? column('รอบ 8 ทีม', quarterCards.map((html, i) => slot(1 + i * 2, html))) : '') +
-    (semi.length ? column('รอบรองชนะเลิศ', semi.map((match, i) => slot(2 + i * 4, matchCard(match)))) : '') +
+    (semi.length ? column('รอบรองชนะเลิศ', semi.map((match, i) => slot(2 + i * 4, matchCard(match, quarter.length === 4 ? 'คู่ที่ ' + (i + 1) : '')))) : '') +
     column('รอบชิง', finals.map((match, i) => slot((league ? 1 : 2) + i * 4, matchCard(match, stages[match.stage]))));
   const eliminationCount = 1 + Number(quarter.length > 0) + Number(semi.length > 0);
 
