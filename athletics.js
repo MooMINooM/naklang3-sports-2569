@@ -23,6 +23,7 @@ export function createAthleticsView() {
   let root;
   let key = '';
   let selected = '';
+  let division;
   let data;
   let pending = false;
   let generation = 0;
@@ -36,7 +37,8 @@ export function createAthleticsView() {
 
   function render() {
     if (!root) return;
-    const events = data?.events || [];
+    const events = (data?.events || []).filter(event =>
+      !division || (event.level === division.level && event.type === division.type));
     const race = events.find(event => event.id === selected) || events[0];
     selected = race?.id || selected;
     const admin = data?.role === 'admin';
@@ -129,11 +131,12 @@ export function createAthleticsView() {
     data = undefined;
   }
 
-  function open(container, organizerKey = '') {
+  function open(container, organizerKey = '', selection) {
     if (container === root && organizerKey === key) return;
     close();
     root = container;
     key = organizerKey;
+    division = selection;
     root.addEventListener('change', onChange);
     root.addEventListener('click', onClick);
     root.addEventListener('submit', onSubmit);

@@ -1,4 +1,4 @@
-import {createAthleticsView} from './athletics.js?v=3';
+import {createAthleticsView} from './athletics.js?v=4';
 import {assignReferees} from './referees.js?v=20261217-4';
 import {matchReport, scheduleCsv} from './competition-report.js?v=20261217-referees';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
@@ -15,10 +15,11 @@ const search = document.getElementById('team-search');
 const status = document.getElementById('sync');
 const error = document.getElementById('connection-error');
 const sports = Object.keys(SPORTS);
+const sportTitle = sport => sport === 'athletics' ? 'กรีฑา' : SPORTS[sport];
 const athletics = createAthleticsView();
 const routes = ['home', 'schedule', 'results', 'standings', 'knockout', 'schools', 'venues'];
 const sportTabs = {schedule: 'โปรแกรมแข่ง', results: 'ผลการแข่งขัน', teams: 'ทีมและสาย', knockout: 'รอบ 4 ทีมและรอบชิง'};
-const icons = {football: '⚽', volleyball: '🏐', takraw: '', petanque: ''};
+const icons = {football: '⚽', volleyball: '🏐', takraw: '', petanque: '', athletics: '🏃'};
 let data;
 let refereeAssignments = new Map();
 
@@ -197,9 +198,9 @@ function eventPicker(route) {
   const tab = route.page === 'sport' ? route.tab : ({standings:'teams'}[route.page] || route.page);
   if (!route.sport) return heading({schedule:'โปรแกรม ผล และตารางคะแนน',results:'ดูผลการแข่งขัน',standings:'ดูตารางคะแนน',knockout:'รอบรองฯ และรอบชิง'}[route.page] || 'เลือกกีฬา', 'เลือกกีฬาที่ต้องการดู') + sportNav('',tab) +
     (['schedule','results'].includes(route.page) ? '<a class="button related-link" href="' + esc(link(route.page,{...route,viewAll:true})) + '">ดู' + (route.page === 'schedule' ? 'โปรแกรมรวมทุกกีฬา' : 'ผลรวมทุกกีฬา') + ' →</a>' : '');
-  return heading(SPORTS[route.sport], 'เลือกรุ่นและประเภทที่ต้องการติดตาม') + '<div class="event-grid">' + Object.entries(LEVELS).map(([level]) => {
+  return heading(sportTitle(route.sport), 'เลือกรุ่นและประเภทที่ต้องการติดตาม') + '<div class="event-grid">' + Object.entries(LEVELS).map(([level]) => {
     const label=levelName(level,route.sport);
-    const types = Object.keys(TYPES).filter(type => data.matches.some(m => m.sport === route.sport && m.level === level && m.type === type));
+    const types = Object.keys(TYPES).filter(type => route.sport === 'athletics' || data.matches.some(m => m.sport === route.sport && m.level === level && m.type === type));
     return types.length ? '<section class="event-choice"><h2>' + label + '</h2><div>' + types.map(type => '<a class="button" href="' + esc(link('sport',{sport:route.sport,level,type,tab,dedicated:true})) + '">' + TYPES[type] + ' →</a>').join('') + '</div></section>' : '';
   }).join('') + '</div><a class="button related-link" href="' + esc(link(route.page === 'sport' ? 'schedule' : route.page)) + '">← เปลี่ยนกีฬา</a>';
 }
@@ -283,9 +284,9 @@ function knockoutPage(route) {
 }
 
 function sportPage(route) {
-  if (route.sport === 'athletics') return sportNav('athletics') + heading('กรีฑา') + '<div id="athletics-viewer"></div>';
   if (!route.dedicated) return eventPicker(route);
-  const header = '<a class="button back-link" href="' + esc(link('sport',{sport:route.sport,tab:route.tab})) + '">← เปลี่ยนรุ่น / ประเภท</a><div class="sport-heading ' + route.sport + '">' + sportIcon(route.sport) + '<div><p>' + SPORTS[route.sport] + '</p><h1>' + levelName(route.level,route.sport) + ' · ' + TYPES[route.type] + '</h1></div></div>';
+  const header = '<a class="button back-link" href="' + esc(link('sport',{sport:route.sport,tab:route.tab})) + '">← เปลี่ยนรุ่น / ประเภท</a><div class="sport-heading ' + route.sport + '">' + sportIcon(route.sport) + '<div><p>' + sportTitle(route.sport) + '</p><h1>' + levelName(route.level,route.sport) + ' · ' + TYPES[route.type] + '</h1></div></div>';
+  if (route.sport === 'athletics') return header + '<div id="athletics-viewer"></div>';
   if (usesUnifiedBracket(route)) return header + knockoutPage(route) + reportTools(filtered(route).length);
   return header + '<nav class="sport-tabs" aria-label="ข้อมูลรายการ">' + Object.entries({...sportTabs,teams:'ตารางคะแนน',knockout:'รอบรองฯ / ชิง'}).map(([tab,label]) => '<a href="' + esc(link('sport',{...route,tab,day:tab === 'results' ? '0' : '1',pageNumber:1})) + '"' + (tab === route.tab ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>' + {schedule,results,teams:teamPage,knockout:knockoutPage}[route.tab](route);
 }
@@ -346,8 +347,17 @@ function render(syncSearch = true) {
     else item.removeAttribute('aria-current');
   });
   if (athleticsPage) {
-    if (!content.querySelector('#athletics-viewer')) content.innerHTML = sportPage(route);
-    athletics.open(content.querySelector('#athletics-viewer'));
+    if (!route.dedicated) {
+      athletics.close();
+      content.innerHTML = eventPicker(route);
+    } else {
+      const division = route.level + ':' + route.type;
+      if (content.dataset.athleticsDivision !== division || !content.querySelector('#athletics-viewer')) {
+        content.innerHTML = sportPage(route);
+        content.dataset.athleticsDivision = division;
+      }
+      athletics.open(content.querySelector('#athletics-viewer'), '', {level: route.level, type: route.type});
+    }
   } else if (data) {
     content.innerHTML = {home: homepage, schedule, results, standings: teamPage, knockout: knockoutPage, schools: schoolsPage, venues, sport: sportPage}[route.page](route);
     connectGroupSlots();
