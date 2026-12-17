@@ -1,6 +1,6 @@
-import {affiliations, pools, possible, preferred} from './referee-data.js?v=20261217-1';
+import {affiliations, pools, preferred, volleyballScreenCount} from './referee-data.js?v=20261217-2';
 
-const laterRounds = new Set(['semi', 'third', 'final']);
+const laterRounds = new Set(['quarter', 'semi', 'third', 'final']);
 const municipality = 'อบต.โนนเมือง';
 const preferenceKey = names => [...names].sort().join('|');
 
@@ -19,7 +19,6 @@ function candidates(match) {
 }
 
 function schoolsFor(match) {
-  if (match.ready === false) return possible[match.id] || [];
   return [match.home, match.away].flatMap(team => team.split(/และ(?=โรงเรียน)/));
 }
 
@@ -37,14 +36,16 @@ export function assignReferees(matches, duration) {
     if (!options.length) return [];
     const external = options[0].label === municipality;
     const later = laterRounds.has(match.stage);
-    if (later && match.ready === false) {
-      if (external) result.set(match.id, {...options[0], status: 'รายชื่อคณะกรรมการ · รอทีมเข้ารอบ'});
+    if (match.ready === false) {
+      result.set(match.id, {names: [], status: 'รอทีมเข้ารอบเพื่อจัดกรรมการ'});
       return [];
     }
-    if (match.ready === false && !possible[match.id]?.length) return [];
     const schools = schoolsFor(match);
-    const neutral = options.filter(option => option.names.every(name =>
-      !(affiliations[name] || []).some(school => schools.includes(school))));
+    const neutral = options.filter(option => {
+      const checked = match.sport === 'football' ? option.names :
+        option.names.slice(0, match.sport === 'volleyball' ? volleyballScreenCount : 1);
+      return checked.every(name => !(affiliations[name] || []).some(school => schools.includes(school)));
+    });
     const saved = preferred[match.id];
     if (saved) {
       const key = preferenceKey(saved.names);
@@ -69,11 +70,11 @@ export function assignReferees(matches, duration) {
         if (!busy.has(name)) busy.set(name, []);
         busy.get(name).push({day: match.day, start, end});
       }
-      result.set(match.id, {...chosen, status: match.ready === false ? 'สำรอง' : later ? 'จัดอัตโนมัติ' : ''});
+      result.set(match.id, {...chosen, status: later ? 'จัดอัตโนมัติ' : ''});
     } else if (external) {
       result.set(match.id, {...options[0], status: 'คณะกรรมการมีคิวพร้อมกัน · รอยืนยันผู้ลงสนาม'});
     } else {
-      result.set(match.id, {names: [], status: match.ready === false ? 'รอยืนยันทีมเข้ารอบและกรรมการ' : 'รอจัดกรรมการ'});
+      result.set(match.id, {names: [], status: 'รอจัดกรรมการ'});
     }
   }
   return result;
