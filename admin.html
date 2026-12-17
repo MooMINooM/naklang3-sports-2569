@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ศูนย์จัดการแข่งขัน · นากลาง 3</title>
   <link rel="stylesheet" href="admin.css?v=20261201-auto-draw">
-  <script type="module" src="admin.js?v=20261215-schedule-override"></script>
+  <link rel="stylesheet" href="athletics.css?v=2">
+  <script type="module" src="admin.js?v=20261217-athletics-inline"></script>
   <link rel="stylesheet" href="school-label.css?v=20261130-logos">
   <link rel="stylesheet" href="competition-report.css?v=20261130-workflow">
   <link rel="stylesheet" href="entries.css?v=20261203-roster-overview">
@@ -40,7 +41,6 @@
 <span class="nav-label">การแข่งขัน</span>
 <button type="button" data-workspace="overview" aria-pressed="true">⌂ ภาพรวม</button>
 <button type="button" data-workspace="results" aria-pressed="false">✎ บันทึกผล</button>
-<a class="viewer-link" href="athletics.html?manage">บันทึกผลกรีฑา</a>
 <button type="button" data-workspace="schedule" aria-pressed="false">▦ โปรแกรมและสนาม</button>
 <button type="button" id="open-knockout" data-workspace="knockout" aria-pressed="false">🏆 รอบรองฯ / รอบชิง</button>
 <span class="nav-label">โรงเรียนและนักกีฬา</span>
@@ -114,10 +114,13 @@
       </div>
       <section id="results-view" hidden aria-labelledby="results-title">
         <div class="results-title"><div><h2 id="results-title">เลือกคู่แข่งขันเพื่อกรอกผล</h2><p id="list-summary"></p></div><button type="button" id="reset-filters" class="text-button">ล้างตัวกรอง</button></div>
-        <section class="pastel-report"><h3>พิมพ์และส่งออก</h3><div class="report-toolbar"><div class="list-display" role="group" aria-label="รูปแบบรายการ"><button type="button" data-list-layout="cards" aria-pressed="true">การ์ดกรอกผล</button><button type="button" data-list-layout="report" aria-pressed="false">รายงานกระชับ</button></div><div class="report-tools"><button type="button" id="print-schedule">พิมพ์รายการที่กรอง</button><button type="button" id="export-schedule">ดาวน์โหลด CSV</button></div></div></section>
+        <section id="ball-report" class="pastel-report"><h3>พิมพ์และส่งออก</h3><div class="report-toolbar"><div class="list-display" role="group" aria-label="รูปแบบรายการ"><button type="button" data-list-layout="cards" aria-pressed="true">การ์ดกรอกผล</button><button type="button" data-list-layout="report" aria-pressed="false">รายงานกระชับ</button></div><div class="report-tools"><button type="button" id="print-schedule">พิมพ์รายการที่กรอง</button><button type="button" id="export-schedule">ดาวน์โหลด CSV</button></div></div></section>
         <div class="sport-tabs" role="group" aria-label="เลือกชนิดกีฬา">
           <button type="button" data-sport-filter="" aria-pressed="true">ทุกกีฬา</button><button type="button" class="football" data-sport-filter="football" aria-pressed="false"><span aria-hidden="true">⚽</span> ฟุตบอล</button><button type="button" class="volleyball" data-sport-filter="volleyball" aria-pressed="false"><span aria-hidden="true">🏐</span> วอลเลย์บอล</button><button type="button" class="takraw" data-sport-filter="takraw" aria-pressed="false"><span class="sport-ball" aria-hidden="true"></span> ตะกร้อ</button><button type="button" class="petanque" data-sport-filter="petanque" aria-pressed="false"><span class="sport-ball" aria-hidden="true"></span> เปตอง</button>
+          <button type="button" class="athletics" data-workspace="athletics" aria-pressed="false"><span aria-hidden="true">🏃</span> กรีฑา</button>
         </div>
+        <div id="athletics-admin" hidden></div>
+        <div id="ball-results">
         <select id="sport-filter" aria-label="ชนิดกีฬา" hidden></select>
         <div class="filter-panel">
           <label class="match-search">ค้นหาคู่แข่งขัน<input type="search" id="match-search" placeholder="ชื่อโรงเรียน หรือรหัสคู่ เช่น FUB-01" autocomplete="off"></label>
@@ -130,6 +133,7 @@
           <section class="extra-filters direct-section"><h3>ตัวกรองการเผยแพร่</h3><label>การเผยแพร่<select id="published-filter"><option value="">ทั้งหมด</option><option value="published">เผยแพร่แล้ว</option><option value="draft">ฉบับร่าง</option></select></label></section>
         </div>
         <div id="matches"></div><nav id="list-pagination" class="list-pagination" aria-label="หน้ารายการ"></nav>
+        </div>
       </section>
     </section>
   </main>

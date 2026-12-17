@@ -1,5 +1,49 @@
 import {eligible} from './domain.js';
 
+const schoolLanes = [
+  [/โนนเมือง/, 4, 2, 5, 4],
+  [/ภูพระ/, 6, 6, 10, 2],
+  [/หนองก[ุร]+งศรี/, 7, 9, 2, 3],
+  [/โนนม่วง/, 9, 7, 6, 1],
+  [/โนนไหม/, 5, 4, 7],
+  [/โนนสวรรค์/, 2, 1, 3],
+  [/โนนสวาท/, 3, 5, 4],
+  [/หนองด้วง/, 1, 10, 8],
+  [/ท่าอุทัย/, 10, 8, 1],
+  [/ซำขอนแก่น/, 8, 3, 9],
+];
+const laneColumn = {kg: 1, lower: 2, upper: 3, middle: 4};
+
+function groupSlots(event, entrants, snapshot) {
+  const groups = [[], []];
+  const lanes = new Map();
+  for (const school of Object.values(snapshot.config.teamNumbers || {})) {
+    const lane = schoolLanes.find(([name]) => name.test(school))?.[laneColumn[event.level]];
+    if (!lane || lanes.has(school) || (event.level === 'middle' &&
+      !snapshot.config.middleSchoolNumbers?.some(number => snapshot.config.teamNumbers[number] === school))) continue;
+    const group = lane <= (event.level === 'middle' ? 2 : 5) ? 0 : 1;
+    const slot = {lane, school};
+    lanes.set(school, {slot, group});
+    groups[group].push(slot);
+  }
+  let unmatched = 0;
+  for (const entry of entrants) {
+    const lane = lanes.get(entry.school);
+    if (!lane) {
+      unmatched++;
+    } else if (!lane.slot.entry) {
+      lane.slot.entry = entry;
+    } else if (event.level === 'middle' && event.discipline !== 'relay' &&
+      !groups[1 - lane.group].some(slot => slot.lane === lane.slot.lane)) {
+      groups[1 - lane.group].push({lane: lane.slot.lane, school: entry.school, entry});
+    } else {
+      unmatched++;
+    }
+  }
+  groups.forEach(group => group.sort((a, b) => a.lane - b.lane));
+  return {groups, unmatched};
+}
+
 function entrantsFor(event, registrations, snapshot) {
   const rows = registrations.filter(row => row.eventId === event.id && row.status === 'approved' &&
     eligible(snapshot, row.schoolNumber, event) && snapshot.config.teamNumbers[row.schoolNumber] === row.schoolName);
@@ -35,25 +79,31 @@ function buildRound(key, entrants, saved) {
 function buildRace(event, doc, snapshot) {
   const entrants = entrantsFor(event, doc.registrations, snapshot);
   const saved = doc.athleticsResults?.[event.id] || {};
-  const overCapacity = entrants.length > 10;
-  const groups = ['A', 'B'].map((key, parity) =>
-    buildRound(key, overCapacity ? [] : entrants.filter((_, index) => index % 2 === parity), saved[key]));
-  const ready = !overCapacity && entrants.length > 0 &&
+  const {groups: slots, unmatched} = groupSlots(event, entrants, snapshot);
+  const blocked = unmatched > 0 || slots.some(group => group.length > 5);
+  const groups = ['A', 'B'].map((key, index) => ({
+    ...buildRound(key, slots[index].flatMap(slot => slot.entry ? [slot.entry] : []), saved[key]),
+    slots: slots[index],
+  }));
+  const ready = !blocked && entrants.length > 0 &&
     groups.every(group => group.order.length === group.entrants.length);
   const finalists = ready ? groups.flatMap(group => group.order.slice(0, 2)
     .map(id => group.entrants.find(entry => entry.id === id))) : [];
-  return {groups, final: buildRound('final', finalists, saved.final), ready, count: entrants.length, overCapacity};
+  const final = {
+    ...buildRound('final', finalists, saved.final),
+    slots: finalists.map((entry, index) => ({lane: index + 1, school: entry.school, entry})),
+  };
+  return {groups, final, ready, count: entrants.length, blocked};
 }
 
 export function athleticsView(events, doc, snapshot, admin = false) {
   function viewRound(round) {
     return {
       key: round.key,
-      rows: round.entrants.map((entry, index) => ({
-        lane: index + 1,
-        school: entry.school,
-        place: round.order.indexOf(entry.id) + 1 || null,
-        ...(admin ? {id: entry.id, names: entry.names} : {}),
+      rows: round.slots.map(({lane, school, entry}) => ({
+        lane, school, registered: Boolean(entry),
+        place: entry ? round.order.indexOf(entry.id) + 1 || null : null,
+        ...(admin && entry ? {id: entry.id, names: entry.names} : {}),
       })),
     };
   }
@@ -61,7 +111,7 @@ export function athleticsView(events, doc, snapshot, admin = false) {
     const race = buildRace(event, doc, snapshot);
     return {
       id: event.id, level: event.level, discipline: event.discipline, disciplineLabel: event.disciplineLabel, type: event.type,
-      count: race.count, overCapacity: race.overCapacity, finalReady: race.ready,
+      count: race.count, blocked: race.blocked, finalReady: race.ready,
       groups: race.groups.map(viewRound), final: viewRound(race.final),
     };
   });
@@ -71,7 +121,7 @@ export function saveAthleticsResult(event, input, doc, snapshot) {
   if (!event || event.sport !== 'athletics') throw Error('ไม่พบรายการกรีฑา');
   const race = buildRace(event, doc, snapshot);
   const round = [...race.groups, race.final].find(item => item.key === input.round);
-  if (!round || race.overCapacity || !round.entrants.length) throw Error('รอบนี้ยังไม่มีรายชื่อพร้อมลงผล');
+  if (!round || race.blocked || !round.entrants.length) throw Error('รอบนี้ยังไม่มีรายชื่อพร้อมลงผล');
   const {order} = input;
   if (!Array.isArray(order) || order.length !== round.entrants.length ||
     new Set(order).size !== order.length || !round.entrants.every(entry => order.includes(entry.id))) {

@@ -1,3 +1,4 @@
+import {createAthleticsView} from './athletics.js?v=2';
 import {assignReferees} from './referees.js?v=20261217-4';
 import {matchReport, scheduleCsv} from './competition-report.js?v=20261217-referees';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
@@ -14,6 +15,7 @@ const search = document.getElementById('team-search');
 const status = document.getElementById('sync');
 const error = document.getElementById('connection-error');
 const sports = Object.keys(SPORTS);
+const athletics = createAthleticsView();
 const routes = ['home', 'schedule', 'results', 'standings', 'knockout', 'schools', 'venues'];
 const sportTabs = {schedule: 'โปรแกรมแข่ง', results: 'ผลการแข่งขัน', teams: 'ทีมและสาย', knockout: 'รอบ 4 ทีมและรอบชิง'};
 const icons = {football: '⚽', volleyball: '🏐', takraw: '', petanque: ''};
@@ -34,9 +36,10 @@ function readRoute() {
   const params = new URLSearchParams(query);
   const dedicated = page === 'sport' && Object.hasOwn(LEVELS, subsection) && Object.hasOwn(TYPES, division);
   const tab = dedicated ? divisionTab : subsection;
+  const validSport = sports.includes(sport) || sport === 'athletics';
   return {
-    page: page === 'sport' && sports.includes(sport) ? 'sport' : routes.includes(page) ? page : 'home',
-    sport: sports.includes(sport) ? sport : sports.includes(params.get('sport')) ? params.get('sport') : '',
+    page: page === 'sport' && validSport ? 'sport' : routes.includes(page) ? page : 'home',
+    sport: validSport ? sport : sports.includes(params.get('sport')) ? params.get('sport') : '',
     tab: Object.hasOwn(sportTabs, tab) ? tab : 'schedule',
     pageNumber: Math.max(1, Math.min(9999, Number(params.get('p')) || 1)),
     group: params.get('group') || '', round: params.get('round') || 'semi',
@@ -75,7 +78,9 @@ function sportNav(active = '', tab = 'schedule') {
     '<a class="sport-link ' + sport + '" href="' + esc(link('sport', {sport, tab})) + '"' +
     (active === sport ? ' aria-current="page"' : '') + '>' + sportIcon(sport) +
     '<span>' + SPORTS[sport] + '</span><span class="arrow" aria-hidden="true">›</span></a>').join('') +
-    '<a class="sport-link athletics" href="athletics.html"><span class="sport-icon" aria-hidden="true">🏃</span><span>กรีฑา</span><span class="arrow" aria-hidden="true">›</span></a></nav>';
+    '<a class="sport-link athletics" href="#sport/athletics/schedule"' +
+    (active === 'athletics' ? ' aria-current="page"' : '') +
+    '><span class="sport-icon" aria-hidden="true">🏃</span><span>กรีฑา</span><span class="arrow" aria-hidden="true">›</span></a></nav>';
 }
 
 function dayNav(route, all = false) {
@@ -278,6 +283,7 @@ function knockoutPage(route) {
 }
 
 function sportPage(route) {
+  if (route.sport === 'athletics') return sportNav('athletics') + heading('กรีฑา') + '<div id="athletics-viewer"></div>';
   if (!route.dedicated) return eventPicker(route);
   const header = '<a class="button back-link" href="' + esc(link('sport',{sport:route.sport,tab:route.tab})) + '">← เปลี่ยนรุ่น / ประเภท</a><div class="sport-heading ' + route.sport + '">' + sportIcon(route.sport) + '<div><p>' + SPORTS[route.sport] + '</p><h1>' + levelName(route.level,route.sport) + ' · ' + TYPES[route.type] + '</h1></div></div>';
   if (usesUnifiedBracket(route)) return header + knockoutPage(route) + reportTools(filtered(route).length);
@@ -329,6 +335,8 @@ function venues() {
 function render(syncSearch = true) {
   showSimulationNotice(data, content);
   const route = readRoute();
+  const athleticsPage = route.page === 'sport' && route.sport === 'athletics';
+  if (!athleticsPage) athletics.close();
   document.body.dataset.page = route.page;
   document.body.classList.toggle('kg-bracket-page', Boolean(data && usesUnifiedBracket(route)));
   if (syncSearch) search.elements.query.value = route.query;
@@ -337,7 +345,10 @@ function render(syncSearch = true) {
     if (item.hash.split('?')[0] === '#' + menuPage) item.setAttribute('aria-current', 'page');
     else item.removeAttribute('aria-current');
   });
-  if (data) {
+  if (athleticsPage) {
+    if (!content.querySelector('#athletics-viewer')) content.innerHTML = sportPage(route);
+    athletics.open(content.querySelector('#athletics-viewer'));
+  } else if (data) {
     content.innerHTML = {home: homepage, schedule, results, standings: teamPage, knockout: knockoutPage, schools: schoolsPage, venues, sport: sportPage}[route.page](route);
     connectGroupSlots();
   }
@@ -383,6 +394,7 @@ function connectGroupSlots() {
 }
 
 async function refresh() {
+  if (readRoute().sport === 'athletics') athletics.refresh({quiet:true});
   if (pending) return;
   pending = true;
   try {

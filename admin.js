@@ -1,3 +1,4 @@
+import {createAthleticsView} from './athletics.js?v=2';
 import './button-choices.js?v=20261207-buttons';
 import {mountEntries} from './entries-ui.js?v=20261208-background';
 import {organizerOverview} from './admin-overview.js?v=20261203-primary-petanque';
@@ -14,6 +15,7 @@ import {
 
 const byId = id => document.getElementById(id);
 const enrollment = mountEntries(byId('enrollment-view'));
+const athletics = createAthleticsView();
 const login = byId('login-form');
 const loginPanel = byId('login-panel');
 const workspace = byId('workspace');
@@ -82,7 +84,7 @@ function render() {
   if (!key) {document.body.classList.remove('organizer-signed-in');return;}
   showSimulationNotice(data, document.querySelector('#workspace .workspace-header'));
   document.body.classList.toggle('organizer-signed-in', Boolean(key));
-  byId('workspace-title').textContent = ({overview:'ภาพรวมการแข่งขัน',results:'บันทึกผลการแข่งขัน',schedule:'โปรแกรมและสนาม',knockout:'รอบรองฯ และรอบชิง',settings:'โรงเรียนและทีม',registrations:'ลงทะเบียนนักกีฬา',certificates:'เกียรติบัตร', 'school-access':'รหัสเข้าใช้งานโรงเรียน','entry-settings':'ตั้งค่ารับสมัครและผู้ออกเกียรติบัตร','certificate-template':'แม่แบบเกียรติบัตร'})[workspaceView];
+  byId('workspace-title').textContent = ({athletics:'บันทึกผลกรีฑา',overview:'ภาพรวมการแข่งขัน',results:'บันทึกผลการแข่งขัน',schedule:'โปรแกรมและสนาม',knockout:'รอบรองฯ และรอบชิง',settings:'โรงเรียนและทีม',registrations:'ลงทะเบียนนักกีฬา',certificates:'เกียรติบัตร', 'school-access':'รหัสเข้าใช้งานโรงเรียน','entry-settings':'ตั้งค่ารับสมัครและผู้ออกเกียรติบัตร','certificate-template':'แม่แบบเกียรติบัตร'})[workspaceView];
   byId('organizer-overview').hidden = workspaceView !== 'overview';
   byId('enrollment-view').hidden = !['registrations','certificates','school-access','entry-settings','certificate-template'].includes(workspaceView);
   if(['registrations','certificates','school-access','entry-settings','certificate-template'].includes(workspaceView))enrollment.open(workspaceView,key);
@@ -99,18 +101,23 @@ function render() {
   byId('summary').textContent = data.matches.length + ' คู่ · เผยแพร่แล้ว ' + publishedCount + ' คู่';
   byId('settings-view').hidden = workspaceView !== 'settings';
   byId('results-view').hidden = ['settings','overview','registrations','certificates','school-access','entry-settings','certificate-template'].includes(workspaceView);
-  byId('results-overview').hidden = ['settings','overview','schedule','registrations','certificates','school-access','entry-settings','certificate-template'].includes(workspaceView);
-  byId('results-title').textContent = workspaceView === 'schedule' ? 'โปรแกรมการแข่งขันและสนาม' : workspaceView === 'knockout' ? 'คู่รอบรองฯ และรอบชิง' : 'เลือกคู่แข่งขันเพื่อกรอกผล';
+  byId('results-overview').hidden = ['athletics','settings','overview','schedule','registrations','certificates','school-access','entry-settings','certificate-template'].includes(workspaceView);
+  const athleticsActive = workspaceView === 'athletics';
+  byId('athletics-admin').hidden = !athleticsActive;
+  for (const id of ['ball-report','ball-results','reset-filters']) byId(id).hidden = athleticsActive;
+  if (athleticsActive) athletics.open(byId('athletics-admin'), key);
+  else athletics.close();
+  byId('results-title').textContent = athleticsActive ? 'เลือกประเภทและบันทึกอันดับ' : workspaceView === 'schedule' ? 'โปรแกรมการแข่งขันและสนาม' : workspaceView === 'knockout' ? 'คู่รอบรองฯ และรอบชิง' : 'เลือกคู่แข่งขันเพื่อกรอกผล';
   scoreStatusFilter.closest('label').hidden=true;
   dayFilter.closest('label').hidden=!data.matches.some(match=>match.day!=null);
   document.querySelectorAll('[data-workspace]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.workspace === workspaceView)));
-  document.querySelectorAll('[data-sport-filter]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.sportFilter === sportFilter.value)));
+  document.querySelectorAll('[data-sport-filter]').forEach(button => button.setAttribute('aria-pressed', String(!athleticsActive && button.dataset.sportFilter === sportFilter.value)));
   const base = filterResultMatches(data, {...activeFilters(), status: ''});
   for (const state of ['pending','completed','waiting']) byId('metric-'+state).textContent = base.filter(m => resultState(m) === state).length;
   byId('metric-total').textContent = base.length;
   document.querySelectorAll('[data-status-filter]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.statusFilter === scoreStatusFilter.value)));
   const matches = visibleMatches();
-  byId('list-summary').textContent = 'แสดง '+matches.length+' คู่'+(scoreStatusFilter.value ? ' · '+({pending:'พร้อมบันทึกผล',completed:'บันทึกผลแล้ว',waiting:'รอระบุคู่แข่งขัน'})[scoreStatusFilter.value] : '');
+  byId('list-summary').textContent = athleticsActive ? '' : 'แสดง '+matches.length+' คู่'+(scoreStatusFilter.value ? ' · '+({pending:'พร้อมบันทึกผล',completed:'บันทึกผลแล้ว',waiting:'รอระบุคู่แข่งขัน'})[scoreStatusFilter.value] : '');
   const page=pageWindow(matches,listPage);listPage=page.page;
   const report=workspaceView==='schedule'||listLayout==='report';
   list.innerHTML = report ? matchReport(page.items,data.fields,{logos:data.schoolLogos,admin:true}) : resultCards(page.items, data);
@@ -125,7 +132,7 @@ function activeFilters() {
 }
 function visibleMatches() { return filterResultMatches(data,{...activeFilters(),...(workspaceView==='schedule'?{status:''}:{})}); }
 function selectWorkspace(view) {
-  if(!['overview','results','schedule','knockout','settings','registrations','certificates','school-access','entry-settings','certificate-template'].includes(view))return;
+  if(!['athletics','overview','results','schedule','knockout','settings','registrations','certificates','school-access','entry-settings','certificate-template'].includes(view))return;
   const previousView=workspaceView;
   workspaceView=view;listPage=1;
   if(view==='results' && previousView!=='results') scoreStatusFilter.value='pending';
@@ -147,6 +154,7 @@ function resetFilters() {
 function endSession(message = '') {
   key = '';
   enrollment.reset();
+  athletics.close();
   numbersDirty = middleDirty = false;
   workspaceView = 'overview';
   data = blank;
@@ -275,6 +283,7 @@ login.addEventListener('submit', async event => {
     if (!result.canEdit) throw new Error('รหัสผู้จัดไม่ถูกต้อง');
     key = input;
     data = result;
+    if (location.hash === '#athletics') workspaceView = 'athletics';
     login.reset();
     status('login-status', '');
     status('workspace-status', '');
@@ -382,7 +391,7 @@ byId('refresh').addEventListener('click', refresh);
 byId('open-knockout').addEventListener('click',()=>{if(!busy)selectWorkspace('knockout');});
 document.querySelectorAll('[data-workspace]:not(#open-knockout)').forEach(button=>button.addEventListener('click',()=>{if(!busy)selectWorkspace(button.dataset.workspace);}));
 document.querySelectorAll('[data-status-filter]').forEach(button=>button.addEventListener('click',()=>{scoreStatusFilter.value=button.dataset.statusFilter;workspaceView='results';listPage=1;render();}));
-document.querySelectorAll('[data-sport-filter]').forEach(button=>button.addEventListener('click',()=>{sportFilter.value=button.dataset.sportFilter;listPage=1;render();}));
+document.querySelectorAll('[data-sport-filter]').forEach(button=>button.addEventListener('click',()=>{sportFilter.value=button.dataset.sportFilter;listPage=1;if(workspaceView==='athletics')selectWorkspace('results');else render();}));
 byId('reset-filters').addEventListener('click',resetFilters);matchSearch.addEventListener('input',()=>{listPage=1;render();});
 byId('new-match').addEventListener('click', () => edit());
 for (const filter of [dayFilter, sportFilter, publishedFilter, roundFilter, levelFilter, typeFilter, scoreStatusFilter]) filter.addEventListener('change', ()=>{listPage=1;render();});

@@ -4,34 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>กรีฑา · สมิงดงเกมส์ 2569</title>
-  <link rel="stylesheet" href="athletics.css?v=1">
-  <script type="module" src="athletics.js?v=1"></script>
+  <script>
+    location.replace(new URLSearchParams(location.search).has('manage') ?
+      'admin.html#athletics' : './#sport/athletics/schedule');
+  </script>
 </head>
-<body>
-  <header class="site-bar">
-    <nav aria-label="เมนูหลัก">
-      <a href="./">สมิงดงเกมส์ 2569</a>
-      <a href="registration.html">ลงทะเบียน</a>
-    </nav>
-  </header>
-  <main>
-    <h1>กรีฑา</h1>
-    <p>รอบคัดเลือก 2 สาย รับสายละ 5 ช่องวิ่ง อันดับ 1–2 ของแต่ละสายเข้าชิงอันดับ 1–4</p>
-    <details id="organizer">
-      <summary>บันทึกผลสำหรับผู้จัด</summary>
-      <form id="login">
-        <label for="organizer-key">รหัสผู้จัด</label>
-        <input id="organizer-key" type="password" maxlength="256" required>
-        <button>เข้าสู่ระบบ</button>
-      </form>
-      <button id="logout" type="button" hidden>ออกจากระบบผู้จัด</button>
-    </details>
-    <div class="controls">
-      <div><label for="discipline">รายการแข่งขัน</label><select id="discipline" disabled></select></div>
-      <button id="reload-athletics" type="button">โหลดข้อมูลใหม่</button>
-    </div>
-    <p id="status" role="status"></p>
-    <div id="race"></div>
-  </main>
-</body>
+<body><a href="./#sport/athletics/schedule">กรีฑา · สมิงดงเกมส์ 2569</a></body>
 </html>

@@ -1,116 +1,140 @@
 import {entriesRequest} from './entries-api.js';
 import {escapeHtml as esc, registrationEventLabel} from './sports-data.js?v=20261217-athletics';
 
-const byId = id => document.getElementById(id);
-const select = byId('discipline');
-const status = byId('status');
-const login = byId('login');
-let data = {events: []};
-let key = '';
-let busy = false;
-
-function note(message, error = false) {
-  status.textContent = message;
-  status.toggleAttribute('data-error', error);
-}
-
-function roundMarkup(round, size, heading, final = false) {
-  const admin = data.role === 'admin' && round.rows.length > 0;
-  const rows = Array.from({length: size}, (_, index) => round.rows[index]);
-  return '<section class="round' + (final ? ' final' : '') + '"><h2>' + heading + '</h2>' +
-    (admin ? '<form data-round="' + esc(round.key) + '">' : '') +
-    '<table><thead><tr><th scope="col">ช่องวิ่ง</th><th scope="col">โรงเรียน</th><th scope="col">อันดับ</th></tr></thead><tbody>' +
+function roundMarkup(round, heading, admin, final = false) {
+  const available = round.rows.filter(row => row.registered).length;
+  const editable = admin && available > 0;
+  const rows = [...round.rows, ...Array(Math.max(0, (final ? 4 : 5) - round.rows.length)).fill(null)];
+  return '<section class="athletics-round' + (final ? ' athletics-final' : '') + '"><h2>' + heading + '</h2>' +
+    (editable ? '<form data-athletics-round="' + esc(round.key) + '">' : '') +
+    '<table><thead><tr><th scope="col">ลู่</th><th scope="col">โรงเรียน</th><th scope="col">อันดับ</th></tr></thead><tbody>' +
     rows.map((row, index) => '<tr' + (row?.place && row.place <= 2 && !final ? ' data-qualified' : '') + '><td>' +
-      (index + 1) + '</td><td>' + esc(row?.school || '—') +
-      (row?.names ? '<small>' + row.names.map(esc).join(' · ') + '</small>' : '') +
-      '</td><td>' + (admin && row ? '<input type="number" name="lane-' + index + '" min="1" max="' +
-        round.rows.length + '" step="1" required aria-label="อันดับช่องวิ่ง ' + (index + 1) + '" value="' +
+      (row?.lane || '—') + '</td><td>' + esc(row?.school || '—') +
+      (row?.names ? '<small>' + row.names.map(esc).join(' · ') + '</small>' :
+        row && !row.registered ? '<small>รอยืนยันรายชื่อ</small>' : '') +
+      '</td><td>' + (editable && row?.registered ? '<input type="number" name="lane-' + index + '" min="1" max="' +
+        available + '" step="1" required aria-label="อันดับลู่ ' + row.lane + '" value="' +
         (row.place || '') + '">' : (row?.place || '—')) + '</td></tr>').join('') +
-    '</tbody></table>' + (admin ? '<button>บันทึกอันดับ</button></form>' : '') + '</section>';
+    '</tbody></table>' + (editable ? '<button>บันทึกอันดับ</button></form>' : '') + '</section>';
 }
 
-function render() {
-  const selected = select.value;
-  select.replaceChildren(...data.events.map(event => new Option(registrationEventLabel(event), event.id)));
-  if (data.events.some(event => event.id === selected)) select.value = selected;
-  else if (data.events.some(event => event.id === location.hash.slice(1))) select.value = location.hash.slice(1);
-  select.disabled = data.events.length === 0;
-  const event = data.events.find(item => item.id === select.value);
-  const race = byId('race');
-  if (!event) {
-    race.textContent = 'ยังไม่พบรายการแข่งขัน';
-  } else if (event.overCapacity) {
-    race.textContent = 'รายการนี้มีผู้ผ่านการตรวจรายชื่อ ' + event.count + ' ราย เกิน 10 ช่องวิ่ง ให้ผู้จัดตรวจจำนวนผู้เข้าแข่งขันก่อนลงผล';
-  } else {
-    const relay = event.discipline === 'relay';
-    race.innerHTML = '<p>' + (event.count ? 'ผ่านการตรวจรายชื่อ ' + event.count + (relay ? ' ทีม' : ' คน') :
-      'รอรายชื่อที่ผู้จัดตรวจแล้ว') + '</p><div class="heats">' +
-      event.groups.map(group => roundMarkup(group, 5, 'สาย ' + group.key)).join('') + '</div>' +
-      (event.finalReady ? '' : '<p>รอผลรอบคัดเลือกเพื่อระบุผู้เข้ารอบชิง</p>') +
-      roundMarkup(event.final, 4, 'รอบชิงอันดับ 1–4', true);
+export function createAthleticsView() {
+  let root;
+  let key = '';
+  let selected = '';
+  let data;
+  let pending = false;
+  let generation = 0;
+
+  function note(message, error = false) {
+    const status = root?.querySelector('[data-athletics-status]');
+    if (!status) return;
+    status.textContent = message;
+    status.toggleAttribute('data-error', error);
   }
-  login.hidden = data.role === 'admin';
-  byId('logout').hidden = !login.hidden;
-}
 
-async function refresh(nextKey = key, silent = false) {
-  if (busy) return;
-  busy = true;
-  try {
-    data = await entriesRequest('athletics', {key: nextKey});
-    key = nextKey;
+  function render() {
+    if (!root) return;
+    const events = data?.events || [];
+    const race = events.find(event => event.id === selected) || events[0];
+    selected = race?.id || selected;
+    const admin = data?.role === 'admin';
+    root.innerHTML = '<section class="athletics-page"><p class="athletics-date"><strong>25 ธันวาคม 2569 · 08:00–11:00 น.</strong></p>' +
+      '<div class="athletics-controls"><label>รายการแข่งขัน<select data-athletics-event' + (race ? '' : ' disabled') + '>' +
+      events.map(event => '<option value="' + esc(event.id) + '"' + (event.id === selected ? ' selected' : '') +
+        '>' + esc(registrationEventLabel(event)) + '</option>').join('') + '</select></label>' +
+      '<button type="button" data-athletics-reload>โหลดข้อมูลใหม่</button></div>' +
+      '<p data-athletics-status role="status"></p>' + (race ?
+        (race.blocked ? '<p>ผู้จัดต้องตรวจสอบรายชื่อที่ยังจัดลู่ไม่ได้ก่อนบันทึกผล</p>' : '') +
+        '<div class="athletics-heats">' + race.groups.map(group => roundMarkup(group, 'สาย ' + group.key, admin && !race.blocked)).join('') + '</div>' +
+        (race.finalReady ? '' : '<p>อันดับ 1–2 ของแต่ละสายเข้ารอบชิงเมื่อบันทึกผลรอบคัดเลือกครบ</p>') +
+        roundMarkup(race.final, 'รอบชิงอันดับ 1–4', admin && !race.blocked, true)
+        : '<p>' + (data ? 'ยังไม่พบรายการแข่งขัน' : 'กำลังโหลดรายการกรีฑา…') + '</p>') + '</section>';
+  }
+
+  async function refresh({quiet = false} = {}) {
+    if (!root || pending) return;
+    const request = generation;
+    pending = true;
+    try {
+      const next = await entriesRequest('athletics', {key});
+      if (request !== generation) return;
+      if (!quiet || JSON.stringify(data) !== JSON.stringify(next)) {
+        data = next;
+        render();
+      }
+    } catch (error) {
+      if (request === generation && !quiet) note(error.message, true);
+    } finally {
+      if (request === generation) pending = false;
+    }
+  }
+
+  function onChange(event) {
+    if (!event.target.matches('[data-athletics-event]')) return;
+    selected = event.target.value;
     render();
-    if (!silent) note('');
-  } catch (error) {
-    if (!silent) note(error.message, true);
-  } finally {
-    busy = false;
+    root.querySelector('[data-athletics-event]')?.focus();
   }
-}
 
-select.addEventListener('change', () => {
-  history.replaceState(null, '', '#' + select.value);
-  render();
-});
-login.addEventListener('submit', async event => {
-  event.preventDefault();
-  const input = byId('organizer-key');
-  await refresh(input.value);
-  input.value = '';
-});
-byId('logout').addEventListener('click', () => {
-  if (busy) return;
-  key = '';
-  data = {events: []};
-  render();
-  refresh();
-});
-byId('reload-athletics').addEventListener('click', () => refresh());
-byId('race').addEventListener('submit', async event => {
-  event.preventDefault();
-  if (busy || data.role !== 'admin') return;
-  const form = event.target;
-  const race = data.events.find(item => item.id === select.value);
-  const round = [...race.groups, race.final].find(item => item.key === form.dataset.round);
-  const ranks = round.rows.map((row, index) => ({id: row.id, rank: form.elements['lane-' + index].valueAsNumber}));
-  if (new Set(ranks.map(row => row.rank)).size !== ranks.length) {
-    note('อันดับในรอบเดียวกันต้องไม่ซ้ำกัน', true);
-    return;
+  function onClick(event) {
+    if (event.target.closest('[data-athletics-reload]')) refresh();
   }
-  const save = form.querySelector('button');
-  busy = save.disabled = true;
-  try {
-    const order = ranks.sort((a, b) => a.rank - b.rank).map(row => row.id);
-    data = await entriesRequest('saveAthleticsResult', {key, version: data.version, eventId: race.id, round: round.key, order});
+
+  async function onSubmit(event) {
+    const form = event.target.closest('[data-athletics-round]');
+    if (!form) return;
+    event.preventDefault();
+    if (pending || data?.role !== 'admin') return;
+    const race = data.events.find(item => item.id === selected);
+    const round = [...race.groups, race.final].find(item => item.key === form.dataset.athleticsRound);
+    const ranks = round.rows.flatMap((row, index) => row.registered ?
+      [{id: row.id, rank: form.elements['lane-' + index].valueAsNumber}] : []);
+    if (new Set(ranks.map(row => row.rank)).size !== ranks.length) {
+      note('อันดับในรอบเดียวกันต้องไม่ซ้ำกัน', true);
+      return;
+    }
+    const save = form.querySelector('button');
+    const request = generation;
+    pending = save.disabled = true;
+    try {
+      const order = ranks.sort((a, b) => a.rank - b.rank).map(row => row.id);
+      const next = await entriesRequest('saveAthleticsResult', {key, version: data.version, eventId: race.id, round: round.key, order});
+      if (request !== generation) return;
+      data = next;
+      render();
+      note('บันทึกผลแล้ว');
+    } catch (error) {
+      if (request === generation) note(error.message, true);
+    } finally {
+      if (request === generation) pending = false;
+      save.disabled = false;
+    }
+  }
+
+  function close() {
+    generation++;
+    pending = false;
+    root?.removeEventListener('change', onChange);
+    root?.removeEventListener('click', onClick);
+    root?.removeEventListener('submit', onSubmit);
+    root?.replaceChildren();
+    root = undefined;
+    key = '';
+    data = undefined;
+  }
+
+  function open(container, organizerKey = '') {
+    if (container === root && organizerKey === key) return;
+    close();
+    root = container;
+    key = organizerKey;
+    root.addEventListener('change', onChange);
+    root.addEventListener('click', onClick);
+    root.addEventListener('submit', onSubmit);
     render();
-    note('บันทึกผลแล้ว');
-  } catch (error) {
-    note(error.message, true);
-  } finally {
-    busy = save.disabled = false;
+    refresh();
   }
-});
 
-if (new URLSearchParams(location.search).has('manage')) byId('organizer').open = true;
-refresh();
-setInterval(() => {if (!key && !document.hidden) refresh('', true);}, 25000);
+  return {open, close, refresh};
+}
