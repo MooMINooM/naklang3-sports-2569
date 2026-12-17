@@ -2,10 +2,11 @@ import {entriesRequest} from './entries-api.js';
 import {escapeHtml as esc, registrationEventLabel} from './sports-data.js?v=20261217-athletics';
 
 function roundMarkup(round, heading, admin, final = false) {
+  const qualifierNote = final ? '' : '<p class="athletics-advance">อันดับ 1–2 เข้ารอบชิง</p>';
   const available = round.rows.filter(row => row.registered).length;
   const editable = admin && available > 0;
   const rows = [...round.rows, ...Array(Math.max(0, (final ? 4 : 5) - round.rows.length)).fill(null)];
-  return '<section class="athletics-round' + (final ? ' athletics-final' : '') + '"><h2>' + heading + '</h2>' +
+  return '<section class="athletics-round' + (final ? ' athletics-final' : '') + '"><h2>' + heading + '</h2>' + qualifierNote +
     (editable ? '<form data-athletics-round="' + esc(round.key) + '">' : '') +
     '<table><thead><tr><th scope="col">ลู่</th><th scope="col">โรงเรียน</th><th scope="col">อันดับ</th></tr></thead><tbody>' +
     rows.map((row, index) => '<tr' + (row?.place && row.place <= 2 && !final ? ' data-qualified' : '') + '><td>' +
@@ -46,9 +47,13 @@ export function createAthleticsView() {
       '<button type="button" data-athletics-reload>โหลดข้อมูลใหม่</button></div>' +
       '<p data-athletics-status role="status"></p>' + (race ?
         (race.blocked ? '<p>ผู้จัดต้องตรวจสอบรายชื่อที่ยังจัดลู่ไม่ได้ก่อนบันทึกผล</p>' : '') +
-        '<div class="athletics-heats">' + race.groups.map(group => roundMarkup(group, 'สาย ' + group.key, admin && !race.blocked)).join('') + '</div>' +
-        (race.finalReady ? '' : '<p>อันดับ 1–2 ของแต่ละสายเข้ารอบชิงเมื่อบันทึกผลรอบคัดเลือกครบ</p>') +
-        roundMarkup(race.final, 'รอบชิงอันดับ 1–4', admin && !race.blocked, true)
+        '<div class="athletics-bracket-scroll" tabindex="0" role="region" aria-label="ผังกรีฑา สาย A และ B ส่งอันดับ 1–2 เข้ารอบชิง">' +
+        '<div class="athletics-bracket"><h2 class="athletics-heat-heading">รอบคัดเลือก</h2>' +
+        race.groups.map(group => '<div class="athletics-heat">' +
+          roundMarkup(group, 'สาย ' + esc(group.key), admin && !race.blocked) + '</div>' +
+          '<span class="athletics-connector" aria-hidden="true"></span>').join('') +
+        '<div class="athletics-championship">' +
+        roundMarkup(race.final, 'รอบชิงอันดับ 1–4', admin && !race.blocked, true) + '</div></div></div>'
         : '<p>' + (data ? 'ยังไม่พบรายการแข่งขัน' : 'กำลังโหลดรายการกรีฑา…') + '</p>') + '</section>';
   }
 
