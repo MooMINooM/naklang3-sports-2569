@@ -1,4 +1,4 @@
-import {assignReferees} from './referees.js?v=20261217-2';
+import {assignReferees} from './referees.js?v=20261217-3';
 import {matchReport, scheduleCsv} from './competition-report.js?v=20261217-referees';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, handleSchoolLogoError, splitSchoolNames} from './school-label.js?v=20261203-primary-petanque';
