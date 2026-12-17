@@ -9,7 +9,7 @@ const grades={kg:['อ.1','อ.2','อ.3'],lower:['ป.1','ป.2','ป.3'],upper
 export function parseAthleteLines(text){return text.split(/\r?\n/).filter(s=>s.trim()).map(line=>{const [first,last,grade,shirt,...extra]=line.split(line.includes('\t')?'\t':',').map(s=>s.trim());if(!first||!last||extra.length)throw Error('แต่ละบรรทัดใช้ ชื่อ,นามสกุล,ชั้น,เลขเสื้อ (ไม่ใส่คำนำหน้า)');return {first,last,grade,shirt};});}
 
 export {parseRosterCsv} from './roster-csv.js?v=20261203-roster-certs';
-import {parseRosterCsv,csvHeaders} from './roster-csv.js?v=20261203-roster-certs';
+import {parseRosterCsv,downloadRosterCsv} from './roster-csv.js?v=20261217-prefilled';
 export function mountEntries(root){
  let athleteEdit='',applicationEdit='',csvRows=[],overview={sport:'football',state:'all',query:''},detailOpen=false;
  let data,key='',mode='registrations',busy=false,page=1,selected=new Set(),editing=null,filter={school:'',event:'',status:'',query:''},message='',failed=false,issuedCode='';
@@ -34,7 +34,7 @@ export function mountEntries(root){
 
  function applicationMarkup(){
   const schoolOptions=Object.fromEntries(data.schools.map(s=>[s.number,s.name]));
-  const csvForm='<section class="entry-add"><h3>นำเข้ารายชื่อแยกรายการกีฬา</h3><p>เลือกโรงเรียนและรายการก่อน ไฟล์ใหม่จะแทนรายชื่อเดิมของโรงเรียนในรายการนั้น</p><button type="button" data-action="csv-template">ดาวน์โหลดแม่แบบ CSV</button><form data-csv-form><div class="entry-form-grid">'+choose('โรงเรียน','schoolNumber',schoolOptions,filter.school,'เลือกโรงเรียน')+choose('รายการแข่งขัน','eventId',Object.fromEntries(data.events.map(e=>[e.id,title(e)+' · สูงสุด '+e.limit+' คน'])),filter.event,'เลือกรายการ')+'<label>ผู้ฝึกสอน<input name="coach" maxlength="100"></label><label>ไฟล์ CSV<input type="file" accept=".csv,text/csv" data-csv-file required></label></div><div data-csv-preview aria-live="polite"></div><button type="submit" class="primary" disabled>บันทึกรายชื่อฉบับร่าง</button></form></section>';
+  const csvForm='<section class="entry-add"><h3>นำเข้ารายชื่อแยกรายการกีฬา</h3><p>เลือกโรงเรียนและรายการก่อน ไฟล์ใหม่จะแทนรายชื่อเดิมของโรงเรียนในรายการนั้น</p><button type="button" data-action="csv-template">ดาวน์โหลดแม่แบบ CSV พร้อมรายชื่อเดิม</button><form data-csv-form><div class="entry-form-grid">'+choose('โรงเรียน','schoolNumber',schoolOptions,filter.school,'เลือกโรงเรียน')+choose('รายการแข่งขัน','eventId',Object.fromEntries(data.events.map(e=>[e.id,title(e)+' · สูงสุด '+e.limit+' คน'])),filter.event,'เลือกรายการ')+'<label>ผู้ฝึกสอน<input name="coach" maxlength="100"></label><label>ไฟล์ CSV<input type="file" accept=".csv,text/csv" data-csv-file required></label></div><div data-csv-preview aria-live="polite"></div><button type="submit" class="primary" disabled>บันทึกรายชื่อฉบับร่าง</button></form></section>';
   const keys=new Set(current().map(r=>r.eventId+':'+r.teamName)),groups=new Map();
   for(const r of data.registrations){const key=r.eventId+':'+r.teamName;if(!keys.has(key))continue;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);}
   return csvForm+'<div class="entry-list">'+([...groups].map(([key,rows])=>{
@@ -89,8 +89,11 @@ export function mountEntries(root){
    await request(review?'review':op,{ids,status:op==='approve'?'approved':'rejected',note:noteText});return;
   }
   if(action==='csv-template'){
-   const url=URL.createObjectURL(new Blob(['\uFEFF'+csvHeaders.join(',')+'\r\n'],{type:'text/csv;charset=utf-8'}));
-   const link=document.createElement('a');link.href=url;link.download='naklang3-athletes.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;
+   const fields=new FormData(root.querySelector('[data-csv-form]'));
+   const schoolNumber=fields.get('schoolNumber'),eventId=fields.get('eventId');
+   if(!schoolNumber||!eventId){note('เลือกโรงเรียนและรายการแข่งขันก่อนดาวน์โหลดแม่แบบ',true);return;}
+   const rows=data.registrations.filter(row=>row.schoolNumber===schoolNumber&&row.eventId===eventId);
+   downloadRosterCsv(rows,eventId+'-โรงเรียน-'+schoolNumber+'.csv');return;
   }
   if(action==='cancel-edit'){editing=null;render();return;}if(action==='edit'){editing=data.registrations.find(r=>r.id===id);render();root.querySelector('[data-entry-form]').scrollIntoView({block:'start'});return;}
   if(action==='copy-code'){try{await navigator.clipboard.writeText(issuedCode);note('คัดลอกรหัสแล้ว');}catch{note('เลือกและคัดลอกรหัสจากช่องข้อความได้เลย');}return;}
