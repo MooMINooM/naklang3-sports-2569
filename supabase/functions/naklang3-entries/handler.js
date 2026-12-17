@@ -1,3 +1,4 @@
+import {athleticsView, saveAthleticsResult} from './athletics.js';
 import {rosterLimit,rosterKey,assertUnlocked,validateQuotas,validateRelaySubmission,validateTemplate,awardText} from './policy.js';
 import {jointTeamFor} from '../naklang3-sports/team-numbering.js';
 import {defaults,initialize,schools,eventKey,athleticsEvents,eligible,validateRegistration,clean,placement,nameKey} from './domain.js';
@@ -38,11 +39,24 @@ export function createHandler(store){return async req=>{
    if(!c){const id=/^NK3-P-(.+)-[a-f0-9]{16}$/.exec(code)?.[1],r=doc.registrations.find(r=>r.id===id);if(r){try{const candidate=await participation(r);if(candidate.code===code)c=candidate;}catch{}}}
    return Response.json({value:c?{valid:!c.revokedAt&&!await stale(c),serial:c.serial,name:c.name,schoolName:c.schoolName,event:c.event,kind:c.kind,place:c.place,award:c.award||awardText(c.place),issuedAt:c.issuedAt,revokedAt:c.revokedAt||null}:null},{headers:cors});
   }
+  if(input.action==='athletics'&&!input.key) {
+   return Response.json({value:{events:athleticsView(snapshot.events,doc,snapshot)}},{headers:cors});
+  }
   const key=typeof input.key==='string'&&input.key.length<=256?input.key:'';
   if(!key)throw Error('กรอกรหัสเข้าใช้งาน');const digest=await hash(key);
   const admin=equal(digest,snapshot.admin_key_hash);
   const access=!admin&&Object.values(doc.access).find(a=>equal(a.hash,digest));
   if(!admin&&(!access||snapshot.config.teamNumbers[access.number]!==access.name))return Response.json({error:'รหัสไม่ถูกต้องหรือถูกเปลี่ยนแล้ว'},{status:401,headers:cors});
+  if(['athletics','saveAthleticsResult'].includes(input.action)){
+   if(!admin)return Response.json({error:'เฉพาะผู้จัดการแข่งขัน'},{status:403,headers:cors});
+   if(input.action==='saveAthleticsResult'){
+    if(input.expectedVersion!==state.version)throw Error('ข้อมูลเปลี่ยนแล้ว กรุณาโหลดข้อมูลใหม่ก่อนบันทึก');
+    saveAthleticsResult(snapshot.events.find(e=>e.id===input.eventId),input,doc,snapshot);
+    if(!await store.commit(state.version,doc))throw Error('มีการบันทึกพร้อมกัน กรุณาโหลดข้อมูลใหม่');
+    state.version++;
+   }
+   return Response.json({value:{role:'admin',version:state.version,events:athleticsView(snapshot.events,doc,snapshot,true)}},{headers:cors});
+  }
   const owner=admin?'':access.name;
   const canSee=r=>admin||r.schoolName===owner;
   const jointFor=(event,number)=>{

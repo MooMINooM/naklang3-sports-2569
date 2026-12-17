@@ -74,7 +74,8 @@ function sportNav(active = '', tab = 'schedule') {
   return '<nav class="sport-nav" aria-label="เลือกชนิดกีฬา">' + sports.map(sport =>
     '<a class="sport-link ' + sport + '" href="' + esc(link('sport', {sport, tab})) + '"' +
     (active === sport ? ' aria-current="page"' : '') + '>' + sportIcon(sport) +
-    '<span>' + SPORTS[sport] + '</span><span class="arrow" aria-hidden="true">›</span></a>').join('') + '</nav>';
+    '<span>' + SPORTS[sport] + '</span><span class="arrow" aria-hidden="true">›</span></a>').join('') +
+    '<a class="sport-link athletics" href="athletics.html"><span class="sport-icon" aria-hidden="true">🏃</span><span>กรีฑา</span><span class="arrow" aria-hidden="true">›</span></a></nav>';
 }
 
 function dayNav(route, all = false) {
