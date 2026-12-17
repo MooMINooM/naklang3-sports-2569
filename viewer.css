@@ -105,3 +105,5 @@ body[data-page="home"] .competition {margin-top:24px;}
 html{scrollbar-gutter:stable;scroll-padding-top:var(--viewer-header-height,160px)}
 .sports-public .site-header{position:sticky;top:0;z-index:30}
 .sports-public .main-nav a,.sports-public .main-nav a[aria-current=page]{font-weight:750}
+
+.match-referees { margin: .3rem 0 0; font-size: .75rem; line-height: 1.4; overflow-wrap: anywhere; }

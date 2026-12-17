@@ -2,7 +2,7 @@ import {SPORTS, LEVELS, levelName,scheduled,scheduleText, TYPES, DAYS, escapeHtm
 
 const stages = {quarter: 'รอบ 8 ทีม', semi: 'รอบรองชนะเลิศ · 4 ทีม', final: 'ชิงชนะเลิศ', third: 'ชิงอันดับ 3'};
 
-export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc, qualifiers = [], visibleStages = null, fullBracket = false} = {}) {
+export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc, qualifiers = [], visibleStages = null, fullBracket = false, refereeMarkup = () => ''} = {}) {
   const events = new Map();
   for (const match of ordered(matches).filter(match => Object.hasOwn(stages, match.stage))) {
     const key = [match.sport, match.level, match.type].join(':');
@@ -52,12 +52,12 @@ export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc
         (admin && !match.published ? ' · ฉบับร่าง' : '') + '</p>' +
         (scored && match.homeScore === match.awayScore && match.winnerSide ? '<p>ชนะในการตัดสิน · ' +
           schoolName(match[match.winnerSide]) + '</p>' : '') +
-        (admin ? '<div class="row-actions"><button type="button" class="primary" data-score="' + esc(match.id) + '"' +
+        refereeMarkup(match) + (admin ? '<div class="row-actions"><button type="button" class="primary" data-score="' + esc(match.id) + '"' +
           (match.ready === false ? ' disabled' : '') + '>' + (scored ? 'แก้ผล' : 'ลงผล') +
           '</button><button type="button" data-edit="' + esc(match.id) + '">แก้ไขคิว</button></div>' : '') + '</article>';
     }
     if (fullBracket) {
-      return fullBracketMarkup(event, games, matches, schoolName, participant);
+      return fullBracketMarkup(event, games, matches, schoolName, participant, refereeMarkup);
     }
     return '<section class="knockout-event"><h2>' + esc(SPORTS[event.sport] + ' · ' + levelName(event.level,event.sport) + TYPES[event.type]) +
       '</h2>' + (event.level==='middle'&&semi.length?'<p class="knockout-rule">อันดับ 1 สาย A พบอันดับ 2 สาย B · อันดับ 1 สาย B พบอันดับ 2 สาย A</p>':quarterFormat||leagueFormat?'':'<p class="knockout-rule">แชมป์สาย A, B, C และรองแชมป์สายผลงานดีที่สุดเข้ารอบ 4 ทีม</p>') +
@@ -77,7 +77,7 @@ export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc
 
 const quarterSlot = (index, byeIndex) => index + 1 + Number(byeIndex !== -1 && index >= byeIndex);
 
-function fullBracketMarkup(event, games, matches, schoolName, participant) {
+function fullBracketMarkup(event, games, matches, schoolName, participant, refereeMarkup) {
   const ids = (a, b) => a.id.localeCompare(b.id, 'en', {numeric: true});
   const byStage = stage => games.filter(game => game.stage === stage).sort(ids);
   const quarter = byStage('quarter'), semi = byStage('semi');
@@ -145,7 +145,7 @@ function fullBracketMarkup(event, games, matches, schoolName, participant) {
           ? '<small>แต้มรายเซต ' + match.scoreSets.map(([home, away]) => esc(home) + '–' + esc(away)).join(' / ') + '</small>'
           : '';
         return '<li><small>' + esc(scheduleText(match)) + (scored && usesSets(event.sport) ? ' · ผลเป็นเซต' : '') +
-          '</small><div class="kg-fixture-teams">' + team('home', 'away') + team('away', 'home') + '</div>' + sets + '</li>';
+          '</small><div class="kg-fixture-teams">' + team('home', 'away') + team('away', 'home') + '</div>' + sets + refereeMarkup(match) + '</li>';
       }).join('');
       return card('<h4>' + groupTitle(group) + '</h4><ul class="kg-fixture-list">' + results + '</ul>',
         feedAttr([groupKey(group)]));
@@ -217,7 +217,7 @@ function fullBracketMarkup(event, games, matches, schoolName, participant) {
       ? '<small>แต้มรายเซต ' + match.scoreSets.map(([home, away]) => esc(home) + '–' + esc(away)).join(' / ') + '</small>' : '';
     return card((title ? '<h4>' + title + '</h4>' : '') + '<div class="kg-bracket-meta"><span>' +
       esc(scheduleText(match)) + '</span><span>' + (scored ? (usesSets(event.sport) ? 'ผลเป็นเซต' : 'จบการแข่งขัน') : match.ready === false ? 'รอทีม' : 'รอแข่งขัน') +
-      '</span></div>' + rows + sets, ' aria-label="' + esc(match.id) + '"' + feedAttr(links.get(match.id) || []));
+      '</span></div>' + rows + sets + refereeMarkup(match), ' aria-label="' + esc(match.id) + '"' + feedAttr(links.get(match.id) || []));
   }
 
   const slot = (row, html) => '<div class="kg-bracket-slot" style="grid-row:' + row + ' / span 2">' + html + '</div>';
