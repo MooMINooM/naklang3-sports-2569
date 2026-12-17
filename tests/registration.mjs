@@ -34,6 +34,12 @@ assert.equal((await call('save',{rows:[{...row,first:'ใหม่',schoolNumber
 await call('access',{schoolNumber:'1'});assert.equal((await call('read',{},code1)).status,401);
 assert(!JSON.stringify((await call('read')).value).includes('"hash"'));
 assert.throws(()=>validateRegistration({...row,prefix:'เด็กหญิง'},snapshot,'1'));
-assert.throws(()=>validateRegistration({...row,grade:'ม.1'},snapshot,'1'));
+assert.equal(validateRegistration({...row,grade:'ป.3'},snapshot,'1').grade,'ป.3');
+assert.throws(()=>validateRegistration({...row,grade:'ป.7'},snapshot,'1'));
+const crossGrade={...row,first:'ข้ามรุ่น',prefix:'เด็กหญิง',grade:'ป.6'};
+const imported=await call('saveApplication',{schoolNumber:'1',eventId:'E2',csvRows:[crossGrade]});
+assert.equal(imported.status,200);
+assert.equal(imported.value.registrations.find(r=>r.eventId==='E2').grade,'ป.6');
+assert.equal((await call('confirmRoster',{schoolNumber:'1',eventId:'E2'})).status,200);
 const pdf=imagePdf(new Uint8Array([255,216,255,217]),1,1);const pdfText=new TextDecoder().decode(pdf);assert(pdfText.startsWith('%PDF-1.4'));assert(pdfText.includes('/DCTDecode'));assert(pdfText.endsWith('%%EOF'));assert(commits>8);
 console.log('PASS: school-scoped registration, batch atomicity, review and locking, middle-school eligibility, closed admissions, certificate issue/revoke/verification, simulated-award blocking, rotated access, optimistic concurrency and PDF structure');
