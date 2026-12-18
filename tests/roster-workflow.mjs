@@ -25,14 +25,36 @@ await good('reopenRoster',{eventId:'V',schoolNumber:'1',note:'ตรวจชื
 await good('saveApplication',{eventId:'V',csvRows:[row(5)]},code1);await good('confirmRoster',{eventId:'V',schoolNumber:'1'});
 // Limits cover individual/legacy API and all applications as well.
 assert.equal((await call('save',{rows:Array.from({length:11},(_,i)=>({...row(i,'อ.3'),eventId:'K'}))},code1)).status,400);
-// Shared team quota is combined, both schools can see it, confirmation locks both.
+// Shared team quota is combined, both schools can see it, submission and confirmation are independent.
 await good('reopenRoster',{eventId:'V',schoolNumber:'1',note:'จัดทีมร่วม'});
 snapshot.config.jointTeams['volleyball:upper:boys']={members:['1','2'],coordinator:'1',name:'โรงเรียนหนึ่งและโรงเรียนสอง'};
 await good('saveApplication',{eventId:'V',csvRows:Array.from({length:8},(_,i)=>row(i))},code1);
 assert.equal((await call('saveApplication',{eventId:'V',csvRows:Array.from({length:5},(_,i)=>row(i+30))},code2)).status,400);
 await good('saveApplication',{eventId:'V',csvRows:Array.from({length:4},(_,i)=>row(i+30))},code2);
 assert.equal((await good('read',{},code2)).registrations.length,12);
-await good('confirmRoster',{eventId:'V',schoolNumber:'2'});assert.equal((await call('saveApplication',{eventId:'V',csvRows:[row(99)]},code1)).status,400);
+const ownIds=number=>persisted.document.registrations.filter(r=>r.schoolNumber===number).map(r=>r.id);
+// Either school may submit without waiting for the other school.
+await good('submit',{ids:ownIds('2')},code2);
+assert(persisted.document.registrations.filter(r=>r.schoolNumber==='1').every(r=>r.status==='draft'));
+assert.equal((await call('withdraw',{ids:ownIds('2')},code1)).status,400);
+await good('confirmRoster',{eventId:'V',schoolNumber:'2'});
+assert(persisted.document.registrations.filter(r=>r.schoolNumber==='1').every(r=>r.status==='draft'));
+await good('saveApplication',{eventId:'V',csvRows:[row(99)]},code1);
+await good('submit',{ids:ownIds('1')},code1);
+assert.equal((await call('saveApplication',{eventId:'V',csvRows:[row(88)]},code2)).status,400);
+await good('confirmRoster',{eventId:'V',schoolNumber:'1'});
+await good('reopenRoster',{eventId:'V',schoolNumber:'1',note:'แก้ไขเฉพาะโรงเรียนหนึ่ง'});
+assert(persisted.document.registrations.filter(r=>r.schoolNumber==='2').every(r=>r.status==='approved'));
+assert.equal((await call('saveApplication',{eventId:'V',csvRows:[row(88)]},code2)).status,400);
+// Older shared locks keep both confirmations but can be reopened independently.
+persisted.document.rosterLocks={'V:โรงเรียนหนึ่งและโรงเรียนสอง':{eventId:'V',schools:['1','2'],count:5}};
+await good('reopenRoster',{eventId:'V',schoolNumber:'1',note:'แยกล็อกเดิม'});
+assert.equal(Object.values(persisted.document.rosterLocks).length,1);
+assert.deepEqual(Object.values(persisted.document.rosterLocks)[0].schools,['2']);
+await good('saveApplication',{eventId:'V',csvRows:[row(99)]},code1);
+await good('reopenRoster',{eventId:'V',schoolNumber:'2',note:'ทดสอบการส่งไม่รออีกโรงเรียน'});
+await good('delete',{ids:ownIds('1')},code1);
+await good('submit',{ids:ownIds('2')},code2);
 // Fresh five-team event covers every certificate outcome and exact stored templates.
 snapshot.config.jointTeams={};persisted={version:persisted.version+1,document:{access:persisted.document.access}};
 const settings={registrationOpen:true,tournament:'กีฬาทดสอบ',issuer:'เครือข่าย',issueDate:'2026-12-25',signer:'ผู้อำนวยการ',position:'ประธานจัดการแข่งขัน'};

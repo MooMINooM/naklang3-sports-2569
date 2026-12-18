@@ -1,5 +1,5 @@
 import {athleticsView, saveAthleticsResult} from './athletics.js';
-import {rosterLimit,rosterKey,assertUnlocked,validateQuotas,validateRelaySubmission,validateTemplate,awardText} from './policy.js';
+import {rosterLimit,rosterKey,schoolRosterKey,normalizeRosterLocks,assertUnlocked,validateQuotas,validateRelaySubmission,validateTemplate,awardText} from './policy.js';
 import {jointTeamFor} from '../naklang3-sports/team-numbering.js';
 import {defaults,initialize,schools,eventKey,athleticsEvents,eligible,validateRegistration,clean,placement,nameKey} from './domain.js';
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'content-type,apikey,authorization','Access-Control-Allow-Methods':'POST,OPTIONS','Cache-Control':'no-store','Content-Type':'application/json'};
@@ -22,7 +22,7 @@ export function createHandler(store){return async req=>{
   const snapshot={...competition,events:[...competition.events,...athleticsEvents.filter(event =>
     !competition.events.some(existing => existing.id === event.id))]};
   const doc=initialize(state.document);
-  doc.templates??={};doc.rosterLocks??={};doc.eventReleases??={};doc.audit??=[];ensureCertificateNumbers(doc);
+  doc.templates??={};normalizeRosterLocks(doc,snapshot);doc.eventReleases??={};doc.audit??=[];ensureCertificateNumbers(doc);
   const revision=eventId=>{const event=snapshot.events.find(e=>e.id===eventId),key=event&&eventKey(event);return JSON.stringify({teams:snapshot.config.teamNumbers,draw:snapshot.config.groupDraw?.assignments?.[key],tieOrder:snapshot.config.roster?.[key],joint:snapshot.config.jointTeams?.[key],matches:snapshot.matches.filter(m=>m.eventId===eventId||event&&eventKey(m)===key).map(m=>({id:m.id,home:m.home,away:m.away,homeScore:m.homeScore,awayScore:m.awayScore,scoreSets:m.scoreSets,tieWinner:m.tieWinner})).sort((a,b)=>a.id.localeCompare(b.id))});};
   const stale=async c=>Boolean(c.resultHash&&c.resultHash!==await hash(revision(c.eventId)));
   const eventInfo=e=>({...e,key:eventKey(e),limit:rosterLimit(e),schoolNumbers:schools(snapshot.config).filter(s=>eligible(snapshot,s.number,e)).map(s=>s.number)});
@@ -160,19 +160,10 @@ export function createHandler(store){return async req=>{
    const selectedIds=new Set(ids);
    const selectedRows=doc.registrations.filter(r=>selectedIds.has(r.id));
    if(input.action!=='review')assertUnlocked(doc,snapshot,selectedRows);
-   if(input.action==='review'&&selectedRows.some(r=>doc.rosterLocks[rosterKey(snapshot,r)]))throw Error('รายชื่อยืนยันแล้ว ให้ใช้เปิดแก้ไขรายชื่อก่อน');
+   if(input.action==='review'&&selectedRows.some(r=>doc.rosterLocks[schoolRosterKey(snapshot,r)]))throw Error('รายชื่อยืนยันแล้ว ให้ใช้เปิดแก้ไขรายชื่อก่อน');
    if(selectedRows.length!==selectedIds.size||selectedRows.some(r=>!canReadRegistration(r)))throw Error('ไม่พบใบสมัครที่เลือก');
    const isTeamTransition=input.action!=='delete';
-   const jointRows=selectedRows.filter(r=>r.applicationId&&jointFor(r.eventKey,r.schoolNumber));
-   if(isTeamTransition&&jointRows.length){
-    const first=jointRows[0],joint=jointFor(first.eventKey,first.schoolNumber);
-    if(jointRows.length!==selectedRows.length||jointRows.some(r=>r.eventId!==first.eventId))throw Error('เลือกทีมร่วมทีละรายการ');
-    if(!admin&&joint.coordinator!==access.number)throw Error('ให้โรงเรียนผู้ประสานงานส่งหรือถอนใบสมัครทีมร่วม');
-    const roster=doc.registrations.filter(r=>r.eventId===first.eventId&&r.applicationId&&joint.members.includes(r.schoolNumber));
-    if(input.action==='submit'&&joint.members.some(number=>!roster.some(r=>r.schoolNumber===number)))throw Error('รอรายชื่อนักกีฬาจากทุกโรงเรียนสมาชิกก่อนส่งตรวจ');
-    selectedIds.clear();
-    for(const r of roster)selectedIds.add(r.id);
-   }
+   if(!admin&&selectedRows.some(r=>!canSee(r)))throw Error('ดำเนินการได้เฉพาะรายชื่อของโรงเรียนตนเอง');
    const applications=new Set(selectedRows.map(r=>r.applicationId).filter(Boolean));
    if(doc.registrations.some(r=>applications.has(r.applicationId)&&!selectedIds.has(r.id)))throw Error('กรุณาดำเนินการพร้อมกันทั้งใบสมัคร');
    if(input.action==='submit'||input.action==='review'&&input.status==='approved')validateRelaySubmission(selectedRows,doc.registrations);
@@ -189,14 +180,14 @@ export function createHandler(store){return async req=>{
    if(!admin)throw Error('เฉพาะผู้จัดการแข่งขัน');
    const event=snapshot.events.find(e=>e.id===input.eventId),schoolNumber=String(input.schoolNumber);
    if(!event||!eligible(snapshot,schoolNumber,event))throw Error('ไม่พบรายการหรือโรงเรียน');
-   const k=rosterKey(snapshot,{...event,eventId:event.id,schoolNumber});
-   const rows=doc.registrations.filter(r=>rosterKey(snapshot,r)===k);
+   const k=schoolRosterKey(snapshot,{...event,eventId:event.id,schoolNumber});
+   const rows=doc.registrations.filter(r=>schoolRosterKey(snapshot,r)===k);
    if(!rows.length)throw Error('ยังไม่มีรายชื่อ');
    if(input.action==='confirmRoster'){
-    validateQuotas(doc,snapshot,new Set([k]));
+    validateQuotas(doc,snapshot,new Set(rows.map(r=>rosterKey(snapshot,r))));
     validateRelaySubmission(rows,doc.registrations);
     for(const r of rows){validateRegistration(r,snapshot,r.schoolNumber);r.status='approved';r.updatedAt=now;}
-    doc.rosterLocks[k]={eventId:event.id,schools:jointFor(eventKey(event),schoolNumber)?.members||[...new Set(rows.map(r=>r.schoolNumber))],confirmedAt:now,count:rows.length};
+    doc.rosterLocks[k]={eventId:event.id,schools:[schoolNumber],confirmedAt:now,count:rows.length};
    }else{
     const reason=clean(input.note,300,true);
     if(doc.certificates.some(c=>c.eventId===event.id&&rows.some(r=>r.id===c.registrationId)&&!c.revokedAt))throw Error('เพิกถอนเกียรติบัตรของทีมนี้ก่อนเปิดแก้ไข');
@@ -215,7 +206,7 @@ export function createHandler(store){return async req=>{
     if(!list.length||new Set(list.map(r=>r.eventId)).size!==1)throw Error('เลือกออกรายการเดียวต่อครั้ง');eventId=list[0].eventId;
    }
    const rows=doc.registrations.filter(r=>r.eventId===eventId);
-   if(!rows.length||rows.some(r=>r.status!=='approved'||!doc.rosterLocks[rosterKey(snapshot,r)]))throw Error('ยืนยันรายชื่อทุกทีมในรายการนี้ก่อน');
+   if(!rows.length||rows.some(r=>r.status!=='approved'||!doc.rosterLocks[schoolRosterKey(snapshot,r)]))throw Error('ยืนยันรายชื่อทุกทีมในรายการนี้ก่อน');
    const resultHash=await hash(revision(eventId)),templateId=await hash(JSON.stringify(doc.settings.template));doc.templates[templateId]=doc.settings.template;
    const results=rows.map(r=>{if(snapshot.config.teamNumbers[r.schoolNumber]!==r.schoolName)throw Error('ชื่อโรงเรียนเปลี่ยน กรุณาตรวจรายชื่อก่อน');validateRegistration(r,snapshot,r.schoolNumber);return {r,place:placement(snapshot,r)};});
    for(const {r,place} of results){
