@@ -1,4 +1,4 @@
-import {SPORTS, LEVELS, levelName,scheduled,scheduleText, TYPES, DAYS, escapeHtml as esc, hasScore, ordered, fieldName, usesSets, standings} from './sports-data.js?v=20261203-primary-petanque';
+import {SPORTS, LEVELS, levelName,scheduled,scheduleText, TYPES, DAYS, escapeHtml as esc, hasScore, ordered, fieldName, usesSets, standings, displayedScore, penaltyWinner} from './sports-data.js?v=20261222-match-results';
 
 const stages = {quarter: 'รอบ 8 ทีม', semi: 'รอบรองชนะเลิศ · 4 ทีม', final: 'ชิงชนะเลิศ', third: 'ชิงอันดับ 3'};
 
@@ -41,7 +41,7 @@ export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc
     }
     function card(match) {
       const scored = hasScore(match);
-      const score = scored ? esc(match.homeScore) + '–' + esc(match.awayScore) + (usesSets(match.sport) ? ' เซต' : '') : 'พบ';
+      const score = scored ? esc(displayedScore(match, 'home')) + '–' + esc(displayedScore(match, 'away')) + (usesSets(match.sport) ? ' เซต' : '') : 'พบ';
       const state = scored ? 'จบการแข่งขัน' : match.ready === false ? 'รอทีมจากรอบก่อนหน้า' : 'รอแข่งขัน';
       return '<article class="knockout-match"><div class="knockout-meta"><span>' + esc(match.id) + '</span><span>' +
         esc(scheduleText(match)) + '</span></div><div class="knockout-teams">' +
@@ -50,7 +50,7 @@ export function knockoutMarkup(matches, fields, {admin = false, schoolName = esc
         (match.winnerSide === 'away' ? 'knockout-winner' : '') + '">' + participant(match, 'away') + '</strong></div>' +
         '<p class="knockout-status">' + state + ' · ' + esc(fieldName(fields, match.field)) +
         (admin && !match.published ? ' · ฉบับร่าง' : '') + '</p>' +
-        (scored && match.homeScore === match.awayScore && match.winnerSide ? '<p>ชนะในการตัดสิน · ' +
+        (scored && match.homeScore === match.awayScore && match.winnerSide ? '<p>' + (penaltyWinner(match) ? 'ชนะจุดโทษ' : 'ชนะในการตัดสิน') + ' · ' +
           schoolName(match[match.winnerSide]) + '</p>' : '') +
         refereeMarkup(match) + (admin ? '<div class="row-actions"><button type="button" class="primary" data-score="' + esc(match.id) + '"' +
           (match.ready === false ? ' disabled' : '') + '>' + (scored ? 'แก้ผล' : 'ลงผล') +
@@ -137,9 +137,9 @@ function fullBracketMarkup(event, games, matches, schoolName, participant, refer
       const results = fixtures.map(match => {
         const scored = hasScore(match);
         const team = (side, other) => {
-          const won = scored && Number(match[side + 'Score']) > Number(match[other + 'Score']);
+          const won = scored && (match.winnerSide === side || Number(match[side + 'Score']) > Number(match[other + 'Score']));
           return '<span' + (won ? ' class="kg-fixture-winner"' : '') + '>' + schoolName(match[side]) +
-            '</span><strong class="kg-bracket-score">' + (scored ? esc(match[side + 'Score']) : '–') + '</strong>';
+            '</span><strong class="kg-bracket-score">' + (scored ? esc(displayedScore(match, side)) : '–') + '</strong>';
         };
         const sets = scored && usesSets(event.sport) && match.scoreSets?.length
           ? '<small>แต้มรายเซต ' + match.scoreSets.map(([home, away]) => esc(home) + '–' + esc(away)).join(' / ') + '</small>'
@@ -210,7 +210,7 @@ function fullBracketMarkup(event, games, matches, schoolName, participant, refer
       const lost = scored && match.winnerSide && !won;
       return '<div class="kg-bracket-team' + (lost ? ' kg-bracket-lost' : '') + '"' +
         slotAttr(targetKey(match, side)) + '><strong>' + participant(match, side) +
-        '</strong><span class="kg-bracket-score">' + (scored ? esc(match[side + 'Score']) : '–') +
+        '</strong><span class="kg-bracket-score">' + (scored ? esc(displayedScore(match, side)) : '–') +
         '</span><span>' + (won ? '<span aria-label="ชนะ">◀</span>' : '') + '</span></div>';
     }).join('');
     const sets = scored && usesSets(event.sport) && match.scoreSets?.length

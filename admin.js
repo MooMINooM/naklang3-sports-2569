@@ -2,16 +2,16 @@ import {createAthleticsView} from './athletics.js?v=3';
 import './button-choices.js?v=20261207-buttons';
 import {mountEntries} from './entries-ui.js?v=20261218-school-submit';
 import {organizerOverview} from './admin-overview.js?v=20261203-primary-petanque';
-import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261207-buttons';
+import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261222-match-results';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261203-primary-petanque';
 import {jointTeamFor} from './supabase/functions/naklang3-sports/team-numbering.js?v=20261201-joint';
-import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261203-primary-petanque';
+import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261222-match-results';
 import {readSports, saveMatch, saveDraw, saveTeamNumbers, saveMiddleSchools, saveJointTeam, randomizeGroups} from './sports-api.js?v=20261215-schedule-override';
 import {
   SPORTS, LEVELS, levelName,scheduled,scheduleText, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
-  minutes, clock, ordered, fieldName, options, blank, usesSets, setResult,
-} from './sports-data.js?v=20261203-primary-petanque';
+  minutes, clock, ordered, fieldName, options, blank, usesSets, setResult, displayedScore,
+} from './sports-data.js?v=20261222-match-results';
 
 const byId = id => document.getElementById(id);
 const enrollment = mountEntries(byId('enrollment-view'));
@@ -225,7 +225,7 @@ function edit(match, resultsOnly = false) {
   dialog.dataset.mode = scoreOnly ? 'score' : 'schedule';
   dialog.showModal();
   draftAtOpen = scoreDraftSignature();
-  const focus = scoreOnly ? usesSets(match.sport) ? setFields.find(field => !field.disabled) : fields.homeScore : fields.start;
+  const focus = scoreOnly ? scoreInputs()[0] : fields.start;
   if (!focus?.disabled) focus?.focus({preventScroll:true});
 }
 
@@ -301,12 +301,16 @@ byId('clear-result').addEventListener('click', () => {
 });
 form.addEventListener('click', event => {
   const button=event.target.closest('[data-score-step]');if(!button||busy||editing?.ready===false)return;
-  const [name,step]=button.dataset.scoreStep.split(':');fields[name].value=Math.max(0,Math.min(999,Number(fields[name].value||0)+Number(step)));updateScoreHint();
+  const [name, step] = button.dataset.scoreStep.split(':');
+  const input = fields[name];
+  input.value = Math.max(0, Math.min(Number(input.max), Number(input.value || 0) + Number(step)));
+  updateScoreHint();
 });
 form.addEventListener('input',event=>{if(['homeScore','awayScore'].includes(event.target.name))updateScoreHint();});
 form.addEventListener('keydown',event=>{
   if(event.key!=='Enter'||event.ctrlKey||event.metaKey||!scoreOnly||event.target.tagName!=='INPUT')return;
-  event.preventDefault();const inputs=usesSets(fields.sport.value)?setFields.filter(field=>!field.disabled):[fields.homeScore,fields.awayScore];
+  event.preventDefault();
+  const inputs = scoreInputs();
   (inputs[inputs.indexOf(event.target)+1]||byId('save-match')).focus();
 });
 setGrid.addEventListener('input', () => updateScoreHint());
@@ -346,6 +350,12 @@ form.addEventListener('submit', async event => {
     match.awayScore = editing.awayScore;
     match.tieWinner = editing.tieWinner;
   } else if (usesSets(match.sport)) {
+    const volleyballTotals = match.sport === 'volleyball' && !fields.homeScore.disabled &&
+      match.homeScore !== '' && match.awayScore !== '';
+    if (volleyballTotals && data.formatVersion < 8) {
+      status('form-status', 'ระบบยังไม่พร้อมบันทึกเฉพาะจำนวนเซต กรุณาลองใหม่หลังอัปเดตระบบ', true);
+      return;
+    }
     if (data.formatVersion < 5) {
       status('form-status', 'กรุณาโหลดหน้าใหม่หลังระบบเปิดบันทึกแต้มรายเซต', true);
       return;
@@ -353,7 +363,7 @@ form.addEventListener('submit', async event => {
     try {
       const sets = enteredSets();
       if (sets.length && !setResult(sets).finished) throw new Error('กรอกผลจนทีมหนึ่งชนะครบ 2 เซต');
-      if (sets.length || clearSets || editing?.scoreSets?.length) match.scoreSets = sets;
+      if (sets.length || volleyballTotals || clearSets || editing?.scoreSets?.length) match.scoreSets = sets;
       else if (editing && editing.sport === match.sport) {
         match.homeScore = editing.homeScore;
         match.awayScore = editing.awayScore;
@@ -362,6 +372,12 @@ form.addEventListener('submit', async event => {
       status('form-status', error.message, true);
       return;
     }
+  }
+
+  if (match.sport === 'football' && match.homeScore === 0 && match.awayScore === 0 &&
+      ['group','league'].includes(match.stage) && match.tieWinner && data.formatVersion < 8) {
+    status('form-status', 'ระบบยังไม่พร้อมบันทึกผลจุดโทษรอบนี้ กรุณาลองใหม่หลังอัปเดตระบบ', true);
+    return;
   }
 
   const save = byId('save-match');
@@ -415,10 +431,22 @@ byId('assign-from-score').addEventListener('click', () => {
   focusSchoolRegistry();
 });
 
+function scoreInputs() {
+  return [fields.homeScore, fields.awayScore, ...setFields, fields.tieWinner].filter(field => !field.matches(':disabled'));
+}
+
+function volleyballSetTotals(home, away) {
+  if (home === '' || away === '') return false;
+  const h = Number(home), a = Number(away);
+  return h === 2 && [0, 1].includes(a) || a === 2 && [0, 1].includes(h);
+}
+
 function enteredSets() {
   const sets = [];
   for (let i = 0; i < setFields.length; i += 2) {
-    const pair = setFields.slice(i, i + 2).map(field => field.value);
+    const inputs = setFields.slice(i, i + 2);
+    if (inputs.some(field => field.validity.badInput)) throw new Error('กรอกแต้มเป็นจำนวนเต็ม 0–999');
+    const pair = inputs.map(field => field.value);
     if (pair.every(score => score === '')) continue;
     if (sets.length !== i / 2 || pair.some(score => score === '')) throw new Error('กรอกแต้มทั้งสองทีมตามลำดับเซต');
     sets.push(pair.map(Number));
@@ -440,6 +468,11 @@ function syncThirdSet() {
 }
 function validScoreDraft() {
   if(editing?.ready===false)return false;
+  if (fields.sport.value === 'volleyball' && !fields.homeScore.disabled) {
+    const h = fields.homeScore.value, a = fields.awayScore.value;
+    if (fields.homeScore.validity.badInput || fields.awayScore.validity.badInput) return false;
+    return volleyballSetTotals(h, a) || h === '' && a === '' && clearSets && editing && hasScore(editing);
+  }
   if(usesSets(fields.sport.value)) {
     try {const sets=enteredSets();return sets.length?setResult(sets).finished:Boolean(clearSets&&editing&&hasScore(editing))||Boolean(editing&&hasScore(editing)&&!editing.scoreSets?.length&&!clearSets);}catch{return false;}
   }
@@ -458,7 +491,8 @@ function updateSaveAvailability() {
   byId('save-next').disabled=busy||!valid;
 }
 function updateScoreHint(tieWinner=fields.tieWinner.value) {
-  const setSport=usesSets(fields.sport.value),unresolved=editing?.ready===false;
+  const sport = fields.sport.value;
+  const setSport = usesSets(sport), volleyball = sport === 'volleyball', unresolved = editing?.ready === false;
   const names=[fields.home.value||'ทีมที่ 1',fields.away.value||'ทีมที่ 2'];
   const preview=byId('score-preview');
   if(editing&&!scoreOnly) {
@@ -467,12 +501,21 @@ function updateScoreHint(tieWinner=fields.tieWinner.value) {
     fields.tieWinner.required=false;preview.hidden=true;byId('clear-result').hidden=true;status('score-hint','');updateSaveAvailability();return;
   }
   preview.hidden=false;byId('clear-result').hidden=!editing||!hasScore(editing);
-  const unit=fields.sport.value==='football'?'ประตู':'แต้ม';
+  const unit = volleyball ? 'จำนวนเซตที่ชนะ' : sport === 'football' ? 'ประตู' : 'แต้ม';
   document.querySelector('#single-home span').textContent=unit+'ทีมที่ 1';document.querySelector('#single-away span').textContent=unit+'ทีมที่ 2';
   fields.homeScore.setAttribute('aria-label',unit+' '+names[0]);fields.awayScore.setAttribute('aria-label',unit+' '+names[1]);
-  byId('single-scores').hidden=setSport;fields.homeScore.disabled=fields.awayScore.disabled=setSport||unresolved;
-  byId('set-scores').hidden=!setSport;byId('set-scores').disabled=unresolved;
-  document.querySelectorAll('[data-score-step]').forEach(button=>button.disabled=unresolved||busy);
+  const enteringSetPoints = setSport && setFields.some(field => field.value !== '' || field.validity.badInput);
+  const hideTotals = setSport && !volleyball;
+  byId('single-scores').hidden = hideTotals || volleyball && enteringSetPoints;
+  fields.homeScore.disabled = fields.awayScore.disabled = byId('single-scores').hidden || unresolved;
+  fields.homeScore.max = fields.awayScore.max = volleyball ? 2 : 999;
+  byId('set-scores').hidden = !setSport;
+  byId('set-scores').disabled = !setSport || unresolved;
+  document.querySelectorAll('[data-score-step]').forEach(button => button.disabled = fields.homeScore.disabled || busy);
+  byId('set-legend').textContent = volleyball ? 'แต้มรายเซต (ถ้าทราบ)' : 'แต้มรายเซต';
+  byId('set-help').textContent = volleyball
+    ? 'กรอกเฉพาะจำนวนเซตที่ชนะได้ หากกรอกแต้มรายเซต ระบบจะนับเซตให้'
+    : 'ชนะ 2 ใน 3 เซต · ระบบรวมเซตและระบุผู้ชนะให้';
   let message='',error=false,title='ผลที่จะเผยแพร่',score='–',detail='กรอกคะแนนเพื่อดูสรุปผล',winner='';
   if(unresolved){message=['group','league'].includes(fields.stage.value)?'กำหนดโรงเรียนให้ครบก่อนกรอกผล':'รอผลรอบก่อนหน้าเพื่อยืนยันคู่แข่งขัน';detail=message;}
   if(setSport) {
@@ -482,18 +525,45 @@ function updateScoreHint(tieWinner=fields.tieWinner.value) {
     try {
       const sets=enteredSets(),result=setResult(sets),legacy=editing&&hasScore(editing)&&!editing.scoreSets?.length&&!clearSets;
       if(!unresolved&&sets.length){score=result.wins.join(' – ');title='ผลรวมเซต';detail='แต้มรวม '+result.points.join(' – ');if(result.finished)winner=names[result.wins[0]===2?0:1];else message='กรอกผลให้ครบจนทีมหนึ่งชนะ 2 เซต';}
-      else if(!unresolved&&legacy){score=editing.homeScore+' – '+editing.awayScore;detail='ผลเดิมยังไม่มีแต้มรายเซต';}
+      else if (!unresolved && volleyball && (fields.homeScore.value !== '' || fields.awayScore.value !== '' ||
+          fields.homeScore.validity.badInput || fields.awayScore.validity.badInput)) {
+        const h = fields.homeScore.value, a = fields.awayScore.value;
+        title = 'ผลรวมเซต';
+        score = (h || '–') + ' – ' + (a || '–');
+        detail = 'บันทึกเฉพาะจำนวนเซต';
+        if (volleyballSetTotals(h, a)) winner = names[Number(h) === 2 ? 0 : 1];
+        else message = 'กรอกผล 2–0 หรือ 2–1 ตามฝั่งผู้ชนะ';
+      }
+      else if(!unresolved&&legacy&&!volleyball){score=editing.homeScore+' – '+editing.awayScore;detail='ผลเดิมยังไม่มีแต้มรายเซต';}
       else if(!unresolved&&clearSets){message='ผลคู่นี้จะถูกล้างเมื่อกดบันทึก';detail='เตรียมล้างผลการแข่งขัน';}
-      else if(!unresolved)message='กรอกแต้มทั้งสองทีมในแต่ละเซต';
+      else if(!unresolved)message=volleyball?'กรอกจำนวนเซตที่ชนะของทั้งสองทีม':'กรอกแต้มทั้งสองทีมในแต่ละเซต';
     }catch(failure){message=failure.message;error=true;detail='กรอกแต้มให้ครบตามลำดับเซต';}
   }else{
     const h=fields.homeScore.value,a=fields.awayScore.value,complete=h!==''&&a!=='';
-    const tied=complete&&Number(h)===Number(a),needsWinner=tied&&['quarter','semi','third','final'].includes(fields.stage.value)&&!unresolved;
-    fields.tieWinner.innerHTML=options({home:names[0],away:names[1]},tieWinner,'เลือกโรงเรียนผู้ชนะ');
-    fields.tieWinner.disabled=!needsWinner;fields.tieWinner.required=needsWinner;byId('tie-field').hidden=!needsWinner;
+    const tied = complete && Number(h) === Number(a);
+    const shootout = tied && sport === 'football' && Number(h) === 0;
+    const needsWinner = tied && ['quarter','semi','third','final'].includes(fields.stage.value);
+    const canChooseWinner = !unresolved && (shootout || needsWinner);
+    byId('tie-label').textContent = shootout ? 'ผู้ชนะการยิงจุดโทษ' : 'ผู้ชนะกรณีตัดสินเมื่อคะแนนเท่ากัน';
+    fields.tieWinner.innerHTML = options({home:names[0],away:names[1]}, canChooseWinner ? tieWinner : '',
+      shootout && !needsWinner ? 'ยังไม่มีผลจุดโทษ' : 'เลือกโรงเรียนผู้ชนะ');
+    fields.tieWinner.disabled = !canChooseWinner;
+    fields.tieWinner.required = canChooseWinner && needsWinner;
+    byId('tie-field').hidden = !canChooseWinner;
     if(!unresolved&&complete){
       if([h,a].some(x=>!Number.isInteger(Number(x))||Number(x)<0||Number(x)>999)){message='กรอกคะแนนเป็นจำนวนเต็ม 0–999';error=true;}
-      else{score=h+' – '+a;detail=unit;if(needsWinner){winner=fields.tieWinner.value?names[fields.tieWinner.value==='home'?0:1]:'';message=winner?'ผู้ชนะตามผลการตัดสิน':'เลือกผู้ชนะตามผลการตัดสินก่อนบันทึก';}else if(tied)detail='เสมอ';else winner=Number(h)>Number(a)?names[0]:names[1];}
+      else {
+        const winnerSide = fields.tieWinner.value;
+        const result = {sport, homeScore:Number(h), awayScore:Number(a), winnerSide};
+        score = displayedScore(result, 'home') + ' – ' + displayedScore(result, 'away');
+        detail = tied ? 'เสมอ' : unit;
+        if (canChooseWinner && winnerSide) {
+          winner = names[winnerSide === 'home' ? 0 : 1];
+          detail = shootout ? 'ชนะจุดโทษ' : 'ชนะในการตัดสิน';
+        } else if (canChooseWinner) {
+          message = needsWinner ? 'เลือกผู้ชนะก่อนบันทึก' : 'เลือกผู้ชนะเมื่อทราบผลจุดโทษ';
+        } else if (!tied) winner = Number(h) > Number(a) ? names[0] : names[1];
+      }
     }else if(!unresolved)message=clearSets?'ผลคู่นี้จะถูกล้างเมื่อกดบันทึก':'กรอก'+unit+'ให้ครบทั้งสองทีม';
   }
   preview.dataset.complete=String(Boolean(winner||detail==='เสมอ'));

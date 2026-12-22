@@ -2,7 +2,7 @@ import {catalogGroupPlans, groupPreview, scheduleParticipants} from './schedule.
 import {jointTeamFor, sportTeamNumbers} from './team-numbering.js';
 import {createGroupDraw} from './group-draw.js';
 import {
-  groupDrawPlans, check, scoreMatch_, scored_, managed_, eventKey_, competition_, numberedRoster_,
+  groupDrawPlans, check, scoreMatch_, scored_, managed_, tieResult_, eventKey_, competition_, numberedRoster_,
   validateTeamName_, checkDependencies_, TEAM_NUMBERS, COLUMNS, FIELDS, slots_,
 } from './rules.js';
 
@@ -50,7 +50,7 @@ function output(snapshot, canEdit) {
   const competition = competition_(matches.filter(match => canEdit || match.published), draw, canEdit);
   return {...competition, fields: FIELDS, schools: config.schools, settings: config.settings,
     simulationInfo: config.scoreSimulation?.active ? {active: true, startedAt: config.scoreSimulation.startedAt, stage: config.scoreSimulation.stage} : null,
-    schoolLogos: config.schoolLogos, canEdit, formatVersion: 7, version, middleSchoolsConfigured: config.middleSchoolNumbers?.length === 4,
+    schoolLogos: config.schoolLogos, canEdit, formatVersion: 8, version, middleSchoolsConfigured: config.middleSchoolNumbers?.length === 4,
     groupDrawInfo: config.groupDraw ? {seed: config.groupDraw.seed, createdAt: config.groupDraw.createdAt, events: config.groupDraw.events, after: config.groupDraw.after} : null,
     ...(canEdit ? {teamNumbers: config.teamNumbers, middleSchoolNumbers: config.middleSchoolNumbers || [], groupDraw: config.groupDraw || null, jointTeams: config.jointTeams || {}, events: snapshot.events, groupPreview: groupPreview(snapshot.events,config), scheduleTeams: config.scheduleTeams || {}} : {})};
 }
@@ -75,9 +75,7 @@ function saveMatch(snapshot, input, overrideSchedule) {
       [match.homeScore, match.awayScore].some(score => score !== '' && !(Number.isInteger(score) && score >= 0 && score <= 999))) {
     throw new Error('กรอกคะแนนทั้งสองทีมเป็นจำนวนเต็ม 0–999');
   }
-  const tied = scored_(match) && match.homeScore === match.awayScore && ['quarter','semi','third','final'].includes(match.stage);
-  if (tied && !['home','away'].includes(match.tieWinner)) throw new Error('เลือกผู้ชนะจากการตัดสิน');
-  if (!tied) match.tieWinner = '';
+  match.tieWinner = tieResult_(match);
   const scheduleChanged = !prior || ['day','start','sport','level','type','field','stage','group','home','away'].some(name => match[name] !== prior[name]);
   match.id ||= 'M'+crypto.randomUUID().replaceAll('-','').toUpperCase()+'-1';
   const event = snapshot.events.find(event => event.sport === match.sport && event.level === match.level && event.type === match.type);

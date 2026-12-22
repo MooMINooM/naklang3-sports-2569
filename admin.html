@@ -6,7 +6,7 @@
   <title>ศูนย์จัดการแข่งขัน · นากลาง 3</title>
   <link rel="stylesheet" href="admin.css?v=20261201-auto-draw">
   <link rel="stylesheet" href="athletics.css?v=3">
-  <script type="module" src="admin.js?v=20261218-school-submit"></script>
+  <script type="module" src="admin.js?v=20261222-match-results"></script>
   <link rel="stylesheet" href="school-label.css?v=20261130-logos">
   <link rel="stylesheet" href="competition-report.css?v=20261130-workflow">
   <link rel="stylesheet" href="entries.css?v=20261203-roster-overview">
@@ -163,11 +163,11 @@
         <div class="single-score-control"><label for="away-score" id="single-away"><span>ประตูทีมที่ 2</span></label><div class="score-stepper"><button type="button" data-score-step="awayScore:-1" aria-label="ลดคะแนนทีมที่ 2">−</button><input id="away-score" name="awayScore" type="number" inputmode="numeric" min="0" max="999" step="1"><button type="button" data-score-step="awayScore:1" aria-label="เพิ่มคะแนนทีมที่ 2">+</button></div></div>
       </div>
       <fieldset id="set-scores" hidden>
-        <legend>แต้มรายเซต</legend><p class="set-help">ชนะ 2 ใน 3 เซต · ระบบรวมเซตและระบุผู้ชนะให้</p>
+        <legend id="set-legend">แต้มรายเซต</legend><p class="set-help" id="set-help">ชนะ 2 ใน 3 เซต · ระบบรวมเซตและระบุผู้ชนะให้</p>
         <div class="set-grid" id="set-grid"></div>
         <p class="keyboard-hint">กด Enter เพื่อไปช่องถัดไป</p>
       </fieldset>
-      <div id="tie-field" hidden><label>ผู้ชนะกรณีตัดสินเมื่อคะแนนเท่ากัน <select name="tieWinner"></select></label></div>
+      <div id="tie-field" hidden><label><span id="tie-label">ผู้ชนะกรณีตัดสินเมื่อคะแนนเท่ากัน</span> <select name="tieWinner"></select></label></div>
       <div id="score-preview" class="score-preview" aria-live="polite"></div>
       <p id="score-hint" class="status" role="status"></p>
       <button type="button" id="clear-result" class="text-button danger">ล้างผลคู่นี้</button>

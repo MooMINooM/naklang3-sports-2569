@@ -106,6 +106,14 @@ function scoreMatch_(m,input,prior){
  const result=setResult_(sets);
  if(sets.length&&!result.finished)throw new Error('บันทึกผลเมื่อทีมใดทีมหนึ่งชนะครบ 2 เซต');
  m.scoreSets=sets;
+ if (!sets.length && m.sport === 'volleyball') {
+   const [home, away] = [m.homeScore, m.awayScore];
+   if (home === '' && away === '') return;
+   if (!(home === 2 && [0, 1].includes(away) || away === 2 && [0, 1].includes(home))) {
+     throw new Error('กรอกผลวอลเลย์บอลเป็น 2–0 หรือ 2–1 ตามฝั่งผู้ชนะ');
+   }
+   return;
+ }
  m.homeScore=sets.length?result.wins[0]:'';
  m.awayScore=sets.length?result.wins[1]:'';
 }
@@ -136,6 +144,16 @@ function managed_(m){
 
 function scored_(m){
  return m.homeScore!==''&&m.awayScore!=='';
+}
+
+function tieResult_(m) {
+ const tied = scored_(m) && m.homeScore === m.awayScore;
+ const required = tied && ['quarter','semi','third','final'].includes(m.stage);
+ const shootout = tied && m.sport === 'football' && m.homeScore === 0;
+ if (!required && !shootout) return '';
+ if (['home','away'].includes(m.tieWinner)) return m.tieWinner;
+ if (required || m.tieWinner) throw new Error(shootout ? 'เลือกผู้ชนะการยิงจุดโทษ' : 'เลือกผู้ชนะจากการตัดสิน');
+ return '';
 }
 
 function resultSide_(m){
@@ -303,5 +321,5 @@ function checkDependencies_(before,after,priorRoster,nextRoster){
  }
 }
 
-export { duration, minutes, clock, groupDrawPlans, check, scoreMatch_, scored_, managed_, resultSide_, eventKey_, slots_, competition_, numberedRoster_, validateTeamName_, checkDependencies_, TEAM_NUMBERS, COLUMNS, FIELDS, SCHOOLS };
+export { duration, minutes, clock, groupDrawPlans, check, scoreMatch_, scored_, managed_, tieResult_, resultSide_, eventKey_, slots_, competition_, numberedRoster_, validateTeamName_, checkDependencies_, TEAM_NUMBERS, COLUMNS, FIELDS, SCHOOLS };
 

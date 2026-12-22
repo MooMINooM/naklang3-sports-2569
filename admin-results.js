@@ -1,5 +1,5 @@
 import {schoolNameMarkup} from './school-label.js?v=20261203-primary-petanque';
-import {SPORTS,LEVELS, levelName,scheduled,scheduleText,TYPES,STAGES,DAYS,escapeHtml as esc,hasScore,usesSets,setResult,ordered,clock,minutes,duration,fieldName} from './sports-data.js?v=20261203-primary-petanque';
+import {SPORTS,LEVELS, levelName,scheduled,scheduleText,TYPES,STAGES,DAYS,escapeHtml as esc,hasScore,usesSets,displayedScore,ordered,clock,minutes,duration,fieldName} from './sports-data.js?v=20261222-match-results';
 
 export function resultState(match) {
   return hasScore(match) ? 'completed' : match.ready === false ? 'waiting' : 'pending';
@@ -30,7 +30,7 @@ export function resultCards(matches, data) {
   function card(m) {
     const state=resultState(m),setSport=usesSets(m.sport),scored=hasScore(m);
     const label=state==='completed'?'บันทึกแล้ว':state==='waiting'?'รอคู่แข่งขัน':'รอลงผล';
-    const score=scored?'<span class="score-number home-number">'+esc(m.homeScore)+'</span><span class="score-separator">–</span><span class="score-number away-number">'+esc(m.awayScore)+'</span>':'<span class="versus">พบ</span>';
+    const score=scored?'<span class="score-number home-number">'+esc(displayedScore(m,'home'))+'</span><span class="score-separator">–</span><span class="score-number away-number">'+esc(displayedScore(m,'away'))+'</span>':'<span class="versus">พบ</span>';
     const scoreSets=m.scoreSets?.length?'<p class="card-set-scores">'+m.scoreSets.map((pair,i)=>'<span>เซต '+(i+1)+' <b>'+pair.map(esc).join('–')+'</b></span>').join('')+'</p>':'';
     const unit=scored?(setSport?'เซต':m.sport==='football'?'ประตู':'แต้ม'):'';
     const pendingTie=data.qualifiers?.some(q=>q.pendingTie&&q.sport===m.sport&&q.level===m.level&&q.type===m.type);
