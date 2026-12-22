@@ -1,5 +1,5 @@
 import {schoolNameMarkup} from './school-label.js?v=20261203-primary-petanque';
-import {SPORTS,LEVELS, levelName,scheduled,scheduleText,TYPES,STAGES,DAYS,escapeHtml as esc,hasScore,usesSets,displayedScore,ordered,clock,minutes,duration,fieldName} from './sports-data.js?v=20261222-match-results';
+import {SPORTS,LEVELS, levelName,scheduled,scheduleText,TYPES,STAGES,DAYS,escapeHtml as esc,hasScore,usesSets,displayedScore,ordered,clock,minutes,duration,fieldName} from './sports-data.js?v=20261222-football-shootouts';
 
 export function resultState(match) {
   return hasScore(match) ? 'completed' : match.ready === false ? 'waiting' : 'pending';

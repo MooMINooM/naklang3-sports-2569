@@ -26,8 +26,19 @@ for (const [side,score] of [['home','P 0–0'],['away','0–0 P']]) {
 }
 assert.throws(()=>tieResult_({...goalless,stage:'final'}),/ยิงจุดโทษ/);
 assert.equal(tieResult_({...goalless,stage:'final',tieWinner:'away'}),'away');
-assert.equal(tieResult_({...goalless,homeScore:1,awayScore:1,tieWinner:'away'}),'');
-assert(matchReport([{...goalless,homeScore:1,awayScore:1,winnerSide:'away',stage:'final'}],fields).includes('ชนะในการตัดสิน'));
+for (const [stage,goals] of [['group',1],['league',2],['final',3]]) {
+  const draw={...base,stage,homeScore:goals,awayScore:goals};
+  for (const winnerSide of ['home','away']) {
+    const match={...draw,tieWinner:winnerSide};
+    match.tieWinner=tieResult_(match);
+    assert.equal(match.tieWinner,winnerSide);
+    const [published]=competition_([match],new Map(),false).matches;
+    const score=goals+'–'+goals;
+    assert(matchReport([published],fields).includes(winnerSide==='home'?'P '+score:score+' P'));
+  }
+}
+assert.equal(tieResult_({...base,homeScore:2,awayScore:1,tieWinner:'away'}),'');
+assert(matchReport([{...goalless,sport:'petanque',homeScore:1,awayScore:1,winnerSide:'away',stage:'final'}],fields).includes('ชนะในการตัดสิน'));
 const csv=scheduleCsv([{...base,home:'=HYPERLINK("https://x")',away:'ชื่อ,มีจุลภาค',homeScore:0,awayScore:0}],fields);
 assert(csv.startsWith('\ufeff'));assert(csv.includes("\"'=HYPERLINK(\"\"https://x\"\")\""));assert(csv.includes('"ชื่อ,มีจุลภาค"'));assert(csv.includes('"0","0","จบการแข่งขัน"'));
 const p=pageWindow(Array.from({length:21},(_,i)=>i),99);assert.equal(p.page,3);assert.equal(p.items.length,1);assert.equal(pageWindow([],0).pages,1);

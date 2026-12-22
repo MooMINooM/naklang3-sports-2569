@@ -50,7 +50,7 @@ function output(snapshot, canEdit) {
   const competition = competition_(matches.filter(match => canEdit || match.published), draw, canEdit);
   return {...competition, fields: FIELDS, schools: config.schools, settings: config.settings,
     simulationInfo: config.scoreSimulation?.active ? {active: true, startedAt: config.scoreSimulation.startedAt, stage: config.scoreSimulation.stage} : null,
-    schoolLogos: config.schoolLogos, canEdit, formatVersion: 8, version, middleSchoolsConfigured: config.middleSchoolNumbers?.length === 4,
+    schoolLogos: config.schoolLogos, canEdit, formatVersion: 9, version, middleSchoolsConfigured: config.middleSchoolNumbers?.length === 4,
     groupDrawInfo: config.groupDraw ? {seed: config.groupDraw.seed, createdAt: config.groupDraw.createdAt, events: config.groupDraw.events, after: config.groupDraw.after} : null,
     ...(canEdit ? {teamNumbers: config.teamNumbers, middleSchoolNumbers: config.middleSchoolNumbers || [], groupDraw: config.groupDraw || null, jointTeams: config.jointTeams || {}, events: snapshot.events, groupPreview: groupPreview(snapshot.events,config), scheduleTeams: config.scheduleTeams || {}} : {})};
 }

@@ -34,7 +34,7 @@ try {
     }
     return route.fulfill({json:{value:{
       ...blank, ...competition_(matches,draw,Boolean(input.key)), events, fields:FIELDS,
-      formatVersion:8, version:1, canEdit:Boolean(input.key), schools:[base.home,base.away],
+      formatVersion:9, version:1, canEdit:Boolean(input.key), schools:[base.home,base.away],
     }}});
   });
 
@@ -65,8 +65,8 @@ try {
   assert.equal(matches[0].tieWinner,'');
 
   await open('FUB-02');
-  await home.fill('0');
-  await away.fill('0');
+  await home.fill('2');
+  await away.fill('2');
   assert(await save.isDisabled());
   await tie.selectOption('away');
   await saveResult();
@@ -76,7 +76,7 @@ try {
   await page.locator('.report-score').first().waitFor();
   const scores = await page.locator('.report-score').allTextContents();
   assert(scores.includes('0–0'));
-  assert(scores.includes('0–0 P'));
+  assert(scores.includes('2–2 P'));
   assert.equal(await page.locator('.report-sets').count(),0);
 
   await page.goto(root + '/admin.html');
@@ -87,13 +87,15 @@ try {
   await page.locator('[data-workspace=results]').click();
   await page.locator('[data-status-filter=completed]').click();
   await open('FUB-01');
+  await home.fill('1');
+  await away.fill('1');
   await tie.selectOption('home');
-  assert.match(await page.locator('.preview-score').textContent(),/^P 0/);
+  assert.match(await page.locator('.preview-score').textContent(),/^P 1/);
   await saveResult();
 
   await page.goto(root + '/#results?day=1');
   await page.locator('.report-score').first().waitFor();
-  assert((await page.locator('.report-score').allTextContents()).includes('P 0–0'));
+  assert((await page.locator('.report-score').allTextContents()).includes('P 1–1'));
   assert.deepEqual(errors,[]);
 } finally {
   await browser.close();

@@ -35,7 +35,7 @@ export function setResult(sets) {
 export const hasScore = match => match.homeScore !== '' && match.awayScore !== '';
 
 export function penaltyWinner(match) {
-  return match.sport === 'football' && match.homeScore === 0 && match.awayScore === 0
+  return match.sport === 'football' && Number.isInteger(match.homeScore) && match.homeScore === match.awayScore
     ? match.winnerSide || '' : '';
 }
 

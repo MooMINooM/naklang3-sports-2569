@@ -2,16 +2,16 @@ import {createAthleticsView} from './athletics.js?v=3';
 import './button-choices.js?v=20261207-buttons';
 import {mountEntries} from './entries-ui.js?v=20261218-school-submit';
 import {organizerOverview} from './admin-overview.js?v=20261203-primary-petanque';
-import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261222-match-results';
+import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261222-football-shootouts';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261203-primary-petanque';
 import {jointTeamFor} from './supabase/functions/naklang3-sports/team-numbering.js?v=20261201-joint';
-import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261222-match-results';
+import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261222-football-shootouts';
 import {readSports, saveMatch, saveDraw, saveTeamNumbers, saveMiddleSchools, saveJointTeam, randomizeGroups} from './sports-api.js?v=20261215-schedule-override';
 import {
   SPORTS, LEVELS, levelName,scheduled,scheduleText, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
   minutes, clock, ordered, fieldName, options, blank, usesSets, setResult, displayedScore,
-} from './sports-data.js?v=20261222-match-results';
+} from './sports-data.js?v=20261222-football-shootouts';
 
 const byId = id => document.getElementById(id);
 const enrollment = mountEntries(byId('enrollment-view'));
@@ -364,8 +364,8 @@ form.addEventListener('submit', async event => {
     }
   }
 
-  if (match.sport === 'football' && match.homeScore === 0 && match.awayScore === 0 &&
-      ['group','league'].includes(match.stage) && match.tieWinner && data.formatVersion < 8) {
+  if (match.sport === 'football' && match.tieWinner && ['group','league'].includes(match.stage) &&
+      data.formatVersion < (match.homeScore === 0 ? 8 : 9)) {
     status('form-status', 'ระบบยังไม่พร้อมบันทึกผลจุดโทษรอบนี้ กรุณาลองใหม่หลังอัปเดตระบบ', true);
     return;
   }
@@ -496,7 +496,7 @@ function updateScoreHint(tieWinner=fields.tieWinner.value) {
   }else{
     const h=fields.homeScore.value,a=fields.awayScore.value,complete=h!==''&&a!=='';
     const tied = complete && Number(h) === Number(a);
-    const shootout = tied && sport === 'football' && Number(h) === 0;
+    const shootout = tied && sport === 'football';
     const needsWinner = tied && ['quarter','semi','third','final'].includes(fields.stage.value);
     const canChooseWinner = !unresolved && (shootout || needsWinner);
     byId('tie-label').textContent = shootout ? 'ผู้ชนะการยิงจุดโทษ' : 'ผู้ชนะกรณีตัดสินเมื่อคะแนนเท่ากัน';
