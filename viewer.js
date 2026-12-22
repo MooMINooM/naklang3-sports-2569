@@ -1,13 +1,13 @@
 import {createAthleticsView} from './athletics.js?v=4';
-import {matchReport, scheduleCsv} from './competition-report.js?v=20261217-referees';
+import {matchReport, scheduleCsv} from './competition-report.js?v=20261222-match-results';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, handleSchoolLogoError, splitSchoolNames} from './school-label.js?v=20261203-primary-petanque';
-import {knockoutMarkup} from './knockout.js?v=20261217-referees';
+import {knockoutMarkup} from './knockout.js?v=20261222-match-results';
 import {readSports} from './sports-api.js?v=20261123-random-draw';
 import {
-  SPORTS, LEVELS, levelName, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
+  SPORTS, LEVELS, levelName, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration, displayedScore, penaltyWinner,
   minutes, clock, ordered, fieldName, standings, usesSets,
-} from './sports-data.js?v=20261203-primary-petanque';
+} from './sports-data.js?v=20261222-match-results';
 
 const content = document.getElementById('competition-content');
 const search = document.getElementById('team-search');
@@ -111,8 +111,10 @@ function schoolName(name) {
 }
 
 function matchup(match, scored) {
+  const shootout = penaltyWinner(match);
+  const penaltyLabel = shootout ? ' ชนะจุดโทษ ' + esc(match[shootout]) : '';
   const scores = scored ? '<span class="score" role="img" aria-label="คะแนน ' + esc(match.homeScore) + ' ต่อ ' +
-    esc(match.awayScore) + '">' + esc(match.homeScore) + '<span aria-hidden="true">–</span>' + esc(match.awayScore) + (usesSets(match.sport) ? '<small aria-hidden="true">เซต</small>' : '') + '</span>' :
+    esc(match.awayScore) + penaltyLabel + '">' + esc(displayedScore(match, 'home')) + '<span aria-hidden="true">–</span>' + esc(displayedScore(match, 'away')) + (usesSets(match.sport) ? '<small aria-hidden="true">เซต</small>' : '') + '</span>' :
     '<span class="versus">พบ</span>';
   return '<div class="matchup"><strong class="team' + (match.winnerSide === 'home' ? ' winner' : '') +
     '">' + schoolName(match.home) + '</strong>' + scores + '<strong class="team' +

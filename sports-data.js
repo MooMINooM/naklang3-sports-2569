@@ -33,6 +33,17 @@ export function setResult(sets) {
 }
 
 export const hasScore = match => match.homeScore !== '' && match.awayScore !== '';
+
+export function penaltyWinner(match) {
+  return match.sport === 'football' && match.homeScore === 0 && match.awayScore === 0
+    ? match.winnerSide || '' : '';
+}
+
+export function displayedScore(match, side) {
+  const score = String(match[side + 'Score']);
+  if (penaltyWinner(match) !== side) return score;
+  return side === 'home' ? 'P ' + score : score + ' P';
+}
 export function duration({sport, level, durationMinutes}) {
   if (Number.isInteger(durationMinutes) && durationMinutes > 0) return durationMinutes;
   return sport === 'football' ? durations.football[level] : durations[sport];

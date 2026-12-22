@@ -138,6 +138,16 @@ function scored_(m){
  return m.homeScore!==''&&m.awayScore!=='';
 }
 
+function tieResult_(m) {
+ const tied = scored_(m) && m.homeScore === m.awayScore;
+ const required = tied && ['quarter','semi','third','final'].includes(m.stage);
+ const shootout = tied && m.sport === 'football' && m.homeScore === 0;
+ if (!required && !shootout) return '';
+ if (['home','away'].includes(m.tieWinner)) return m.tieWinner;
+ if (required || m.tieWinner) throw new Error(shootout ? 'เลือกผู้ชนะการยิงจุดโทษ' : 'เลือกผู้ชนะจากการตัดสิน');
+ return '';
+}
+
 function resultSide_(m){
  if(!scored_(m))return '';
  if(m.homeScore>m.awayScore)return 'home';
@@ -303,5 +313,5 @@ function checkDependencies_(before,after,priorRoster,nextRoster){
  }
 }
 
-export { duration, minutes, clock, groupDrawPlans, check, scoreMatch_, scored_, managed_, resultSide_, eventKey_, slots_, competition_, numberedRoster_, validateTeamName_, checkDependencies_, TEAM_NUMBERS, COLUMNS, FIELDS, SCHOOLS };
+export { duration, minutes, clock, groupDrawPlans, check, scoreMatch_, scored_, managed_, tieResult_, resultSide_, eventKey_, slots_, competition_, numberedRoster_, validateTeamName_, checkDependencies_, TEAM_NUMBERS, COLUMNS, FIELDS, SCHOOLS };
 

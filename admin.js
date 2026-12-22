@@ -2,16 +2,16 @@ import {createAthleticsView} from './athletics.js?v=3';
 import './button-choices.js?v=20261207-buttons';
 import {mountEntries} from './entries-ui.js?v=20261218-school-submit';
 import {organizerOverview} from './admin-overview.js?v=20261203-primary-petanque';
-import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261207-buttons';
+import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261222-match-results';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, schoolLogoMarkup, handleSchoolLogoError} from './school-label.js?v=20261203-primary-petanque';
 import {jointTeamFor} from './supabase/functions/naklang3-sports/team-numbering.js?v=20261201-joint';
-import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261203-primary-petanque';
+import {filterResultMatches, resultCards, resultState, nextUnscored} from './admin-results.js?v=20261222-match-results';
 import {readSports, saveMatch, saveDraw, saveTeamNumbers, saveMiddleSchools, saveJointTeam, randomizeGroups} from './sports-api.js?v=20261215-schedule-override';
 import {
   SPORTS, LEVELS, levelName,scheduled,scheduleText, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration,
-  minutes, clock, ordered, fieldName, options, blank, usesSets, setResult,
-} from './sports-data.js?v=20261203-primary-petanque';
+  minutes, clock, ordered, fieldName, options, blank, usesSets, setResult, displayedScore,
+} from './sports-data.js?v=20261222-match-results';
 
 const byId = id => document.getElementById(id);
 const enrollment = mountEntries(byId('enrollment-view'));
@@ -307,7 +307,7 @@ form.addEventListener('input',event=>{if(['homeScore','awayScore'].includes(even
 form.addEventListener('keydown',event=>{
   if(event.key!=='Enter'||event.ctrlKey||event.metaKey||!scoreOnly||event.target.tagName!=='INPUT')return;
   event.preventDefault();const inputs=usesSets(fields.sport.value)?setFields.filter(field=>!field.disabled):[fields.homeScore,fields.awayScore];
-  (inputs[inputs.indexOf(event.target)+1]||byId('save-match')).focus();
+  (inputs[inputs.indexOf(event.target)+1] || (fields.tieWinner.disabled ? byId('save-match') : fields.tieWinner)).focus();
 });
 setGrid.addEventListener('input', () => updateScoreHint());
 form.addEventListener('change', event => {
@@ -362,6 +362,12 @@ form.addEventListener('submit', async event => {
       status('form-status', error.message, true);
       return;
     }
+  }
+
+  if (match.sport === 'football' && match.homeScore === 0 && match.awayScore === 0 &&
+      ['group','league'].includes(match.stage) && match.tieWinner && data.formatVersion < 8) {
+    status('form-status', 'ระบบยังไม่พร้อมบันทึกผลจุดโทษรอบนี้ กรุณาลองใหม่หลังอัปเดตระบบ', true);
+    return;
   }
 
   const save = byId('save-match');
@@ -458,7 +464,8 @@ function updateSaveAvailability() {
   byId('save-next').disabled=busy||!valid;
 }
 function updateScoreHint(tieWinner=fields.tieWinner.value) {
-  const setSport=usesSets(fields.sport.value),unresolved=editing?.ready===false;
+  const sport = fields.sport.value;
+  const setSport=usesSets(sport),unresolved=editing?.ready===false;
   const names=[fields.home.value||'ทีมที่ 1',fields.away.value||'ทีมที่ 2'];
   const preview=byId('score-preview');
   if(editing&&!scoreOnly) {
@@ -488,12 +495,30 @@ function updateScoreHint(tieWinner=fields.tieWinner.value) {
     }catch(failure){message=failure.message;error=true;detail='กรอกแต้มให้ครบตามลำดับเซต';}
   }else{
     const h=fields.homeScore.value,a=fields.awayScore.value,complete=h!==''&&a!=='';
-    const tied=complete&&Number(h)===Number(a),needsWinner=tied&&['quarter','semi','third','final'].includes(fields.stage.value)&&!unresolved;
-    fields.tieWinner.innerHTML=options({home:names[0],away:names[1]},tieWinner,'เลือกโรงเรียนผู้ชนะ');
-    fields.tieWinner.disabled=!needsWinner;fields.tieWinner.required=needsWinner;byId('tie-field').hidden=!needsWinner;
+    const tied = complete && Number(h) === Number(a);
+    const shootout = tied && sport === 'football' && Number(h) === 0;
+    const needsWinner = tied && ['quarter','semi','third','final'].includes(fields.stage.value);
+    const canChooseWinner = !unresolved && (shootout || needsWinner);
+    byId('tie-label').textContent = shootout ? 'ผู้ชนะการยิงจุดโทษ' : 'ผู้ชนะกรณีตัดสินเมื่อคะแนนเท่ากัน';
+    fields.tieWinner.innerHTML = options({home:names[0],away:names[1]}, canChooseWinner ? tieWinner : '',
+      shootout && !needsWinner ? 'ยังไม่มีผลจุดโทษ' : 'เลือกโรงเรียนผู้ชนะ');
+    fields.tieWinner.disabled = !canChooseWinner;
+    fields.tieWinner.required = canChooseWinner && needsWinner;
+    byId('tie-field').hidden = !canChooseWinner;
     if(!unresolved&&complete){
       if([h,a].some(x=>!Number.isInteger(Number(x))||Number(x)<0||Number(x)>999)){message='กรอกคะแนนเป็นจำนวนเต็ม 0–999';error=true;}
-      else{score=h+' – '+a;detail=unit;if(needsWinner){winner=fields.tieWinner.value?names[fields.tieWinner.value==='home'?0:1]:'';message=winner?'ผู้ชนะตามผลการตัดสิน':'เลือกผู้ชนะตามผลการตัดสินก่อนบันทึก';}else if(tied)detail='เสมอ';else winner=Number(h)>Number(a)?names[0]:names[1];}
+      else {
+        const winnerSide = fields.tieWinner.value;
+        const result = {sport, homeScore:Number(h), awayScore:Number(a), winnerSide};
+        score = displayedScore(result, 'home') + ' – ' + displayedScore(result, 'away');
+        detail = tied ? 'เสมอ' : unit;
+        if (canChooseWinner && winnerSide) {
+          winner = names[winnerSide === 'home' ? 0 : 1];
+          detail = shootout ? 'ชนะจุดโทษ' : 'ชนะในการตัดสิน';
+        } else if (canChooseWinner) {
+          message = needsWinner ? 'เลือกผู้ชนะก่อนบันทึก' : 'เลือกผู้ชนะเมื่อทราบผลจุดโทษ';
+        } else if (!tied) winner = Number(h) > Number(a) ? names[0] : names[1];
+      }
     }else if(!unresolved)message=clearSets?'ผลคู่นี้จะถูกล้างเมื่อกดบันทึก':'กรอก'+unit+'ให้ครบทั้งสองทีม';
   }
   preview.dataset.complete=String(Boolean(winner||detail==='เสมอ'));
