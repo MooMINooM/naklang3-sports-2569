@@ -1,13 +1,13 @@
 import {createAthleticsView} from './athletics.js?v=4';
-import {matchReport, scheduleCsv} from './competition-report.js?v=20261222-football-shootouts';
+import {matchReport, scheduleCsv} from './competition-report.js?v=20261222-shootout-standings';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
 import {schoolNameMarkup, handleSchoolLogoError, splitSchoolNames} from './school-label.js?v=20261203-primary-petanque';
-import {knockoutMarkup} from './knockout.js?v=20261222-football-shootouts';
+import {knockoutMarkup} from './knockout.js?v=20261222-shootout-standings';
 import {readSports} from './sports-api.js?v=20261123-random-draw';
 import {
   SPORTS, LEVELS, levelName, TYPES, STAGES, DAYS, escapeHtml as esc, hasScore, duration, displayedScore, penaltyWinner,
   minutes, clock, ordered, fieldName, standings, usesSets,
-} from './sports-data.js?v=20261222-football-shootouts';
+} from './sports-data.js?v=20261222-shootout-standings';
 
 const content = document.getElementById('competition-content');
 const search = document.getElementById('team-search');

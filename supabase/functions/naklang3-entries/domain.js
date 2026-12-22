@@ -1,6 +1,7 @@
 import {certificateIssuer,certificateTournament} from './certificate-wording.js';
 import {sportTeamNumbers} from '../naklang3-sports/team-numbering.js';
 import {competition_,numberedRoster_} from '../naklang3-sports/rules.js';
+import {standingWinner, standingPoints} from '../naklang3-sports/standing-points.js';
 export const defaults={registrationOpen:true,tournament:certificateTournament,issuer:certificateIssuer,issueDate:'',signer:'',position:''};
 export function initialize(value={}) {return {registrations:[],certificates:[],access:{},...value,settings:{...defaults,...value.settings}};}
 export const eventKey=e=>[e.sport,e.level,e.type,e.discipline,e.variant].filter(Boolean).join(':');
@@ -55,9 +56,20 @@ export function placement(snapshot,registration){
  const team=teamName(snapshot,registration.schoolNumber,registration);
  const final=games.find(m=>m.stage==='final'),third=games.find(m=>m.stage==='third');
  if(final){if(!final.winnerSide)throw Error('ยังไม่ระบุผู้ชนะคู่ชิง');if(final[final.winnerSide]===team)return 1;if(final[final.winnerSide==='home'?'away':'home']===team)return 2;if(!third?.winnerSide)throw Error('ยังไม่ระบุผู้ชนะคู่ชิงที่ 3');if(third[third.winnerSide]===team)return 3;if(third[third.winnerSide==='home'?'away':'home']===team)return 4;return null;}
- // Middle school league: same scoring/ranking used by the live competition rules.
- // Compute football 3/1, other sports one point per win, followed by score difference and scores for.
- const rows=new Map();for(const m of games){for(const n of [m.home,m.away])if(!rows.has(n))rows.set(n,{name:n,points:0,diff:0,for:0});const a=rows.get(m.home),b=rows.get(m.away),x=Number(m.homeScore),y=Number(m.awayScore);a.diff+=x-y;b.diff+=y-x;a.for+=x;b.for+=y;if(x>y)a.points+=registration.sport==='football'?3:1;else if(y>x)b.points+=registration.sport==='football'?3:1;else if(registration.sport==='football'){a.points++;b.points++;}}
+ const rows = new Map();
+ for (const match of games) {
+   const winner = standingWinner(match);
+   for (const [side,name,score,opponent] of [
+     ['home',match.home,match.homeScore,match.awayScore],
+     ['away',match.away,match.awayScore,match.homeScore],
+   ]) {
+     if (!rows.has(name)) rows.set(name,{name,points:0,diff:0,for:0});
+     const row = rows.get(name);
+     row.points += standingPoints(match.sport, winner, side);
+     row.diff += Number(score) - Number(opponent);
+     row.for += Number(score);
+   }
+ }
  const ranked=[...rows.values()].sort((a,b)=>b.points-a.points||b.diff-a.diff||b.for-a.for);
  const index=ranked.findIndex(r=>r.name===team);if(index<0)throw Error('ไม่พบทีมในรายการนี้');if(index>=4)return null;const row=ranked[index];if(ranked.some((r,i)=>i!==index&&r.points===row.points&&r.diff===row.diff&&r.for===row.for))throw Error('สถิติเท่ากัน ต้องตัดสินอันดับก่อนออกเกียรติบัตรรางวัล');return index+1;
 }

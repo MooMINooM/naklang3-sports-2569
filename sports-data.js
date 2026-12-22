@@ -1,3 +1,5 @@
+import {standingWinner, standingPoints} from './supabase/functions/naklang3-sports/standing-points.js';
+
 export const SPORTS = {football: 'ฟุตบอล', volleyball: 'วอลเลย์บอล', takraw: 'ตะกร้อ', petanque: 'เปตอง'};
 export const LEVELS = {kg: 'อนุบาล', lower: 'ประถมต้น', upper: 'ประถมปลาย', middle: 'มัธยมต้น'};
 export const levelName = (level, sport) => ['volleyball','takraw','petanque'].includes(sport) && level === 'upper' ? 'ประถม' : LEVELS[level];
@@ -76,9 +78,10 @@ export function standings(matches, sport) {
     if (!groups.has(groupKey)) groups.set(groupKey, {match, teams: new Map()});
     const {teams} = groups.get(groupKey);
     const points = match.scoreSets?.length ? setResult(match.scoreSets).points : null;
+    const winner = hasScore(match) ? standingWinner(match) : '';
     const sides = [[match.home, match.homeScore, match.awayScore], [match.away, match.awayScore, match.homeScore]];
     for (const [side, [name, score, opponent]] of sides.entries()) {
-      if (!teams.has(name)) teams.set(name, {name, played: 0, wins: 0, ties: 0, losses: 0, difference: 0, goals: 0, setPoints: 0, setAgainst: 0, setMatches: 0});
+      if (!teams.has(name)) teams.set(name, {name, played: 0, wins: 0, ties: 0, losses: 0, points: 0, difference: 0, goals: 0, setPoints: 0, setAgainst: 0, setMatches: 0});
       if (!hasScore(match)) continue;
 
       const team = teams.get(name);
@@ -90,17 +93,17 @@ export function standings(matches, sport) {
       }
       team.difference += Number(score) - Number(opponent);
       team.goals += Number(score);
-      if (Number(score) > Number(opponent)) team.wins++;
-      else if (Number(score) === Number(opponent)) team.ties++;
+      const teamSide = side === 0 ? 'home' : 'away';
+      team.points += standingPoints(sport, winner, teamSide);
+      if (winner === teamSide) team.wins++;
+      else if (!winner) team.ties++;
       else team.losses++;
     }
   }
 
   const compare = (a, b) => b.points - a.points || b.difference - a.difference || b.goals - a.goals;
   return Array.from(groups.values(), ({match, teams}) => {
-    const rows = Array.from(teams.values(), row => ({
-      ...row, points: sport === 'football' ? row.wins * 3 + row.ties : row.wins,
-    })).sort((a, b) => compare(a, b) || a.name.localeCompare(b.name, 'th'));
+    const rows = Array.from(teams.values()).sort((a, b) => compare(a, b) || a.name.localeCompare(b.name, 'th'));
     return {match, rows: rows.map(row => ({...row, rank: rows.findIndex(other => compare(other, row) === 0) + 1}))};
   });
 }
