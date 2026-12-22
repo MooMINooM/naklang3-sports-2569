@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {matchReport,scheduleCsv,pageWindow} from '../competition-report.js';
 import {organizerOverview} from '../admin-overview.js';
+import {standings} from '../sports-data.js';
 import {competition_, tieResult_} from '../supabase/functions/naklang3-sports/rules.js';
 const base={id:'F-1',sport:'football',level:'upper',type:'boys',stage:'group',group:'A',field:'F1',day:1,start:'11:15',home:'โรงเรียนหนึ่ง',away:'โรงเรียนสอง',homeScore:'',awayScore:'',published:true,ready:true};
 const fields=[{id:'F1',name:'สนามหลัก'}];
@@ -39,6 +40,18 @@ for (const [stage,goals] of [['group',1],['league',2],['final',3]]) {
 }
 assert.equal(tieResult_({...base,homeScore:2,awayScore:1,tieWinner:'away'}),'');
 assert(matchReport([{...goalless,sport:'petanque',homeScore:1,awayScore:1,winnerSide:'away',stage:'final'}],fields).includes('ชนะในการตัดสิน'));
+const shootout={...base,level:'middle',stage:'league',group:'',homeScore:1,awayScore:1,tieWinner:'away'};
+const final={...shootout,id:'F-3',stage:'final',home:'อันดับ 1 พบกันหมด',away:'อันดับ 2 พบกันหมด',homeScore:'',awayScore:'',tieWinner:''};
+const ordered=competition_([shootout,final],new Map(),false).matches;
+assert.deepEqual([ordered[1].home,ordered[1].away],[base.away,base.home]);
+const stats=match=>standings([match],'football')[0].rows.map(row=>
+  [row.name,row.points,row.wins,row.ties,row.losses,row.goals,row.goals-row.difference]);
+assert.deepEqual(stats(ordered[0]),[[base.away,3,1,0,0,1,1],[base.home,0,0,0,1,1,1]]);
+for (const row of stats({...shootout,tieWinner:''})) assert.deepEqual(row.slice(1),[1,0,1,0,1,1]);
+const qualifier={...final,level:base.level,stage:'quarter',home:'อันดับ 1 สาย A',away:'อันดับ 2 สาย A'};
+const group={...shootout,level:base.level,group:'A',stage:'group'};
+const quarter=competition_([group,qualifier],new Map(),false).matches[1];
+assert.deepEqual([quarter.home,quarter.away],[base.away,base.home]);
 const csv=scheduleCsv([{...base,home:'=HYPERLINK("https://x")',away:'ชื่อ,มีจุลภาค',homeScore:0,awayScore:0}],fields);
 assert(csv.startsWith('\ufeff'));assert(csv.includes("\"'=HYPERLINK(\"\"https://x\"\")\""));assert(csv.includes('"ชื่อ,มีจุลภาค"'));assert(csv.includes('"0","0","จบการแข่งขัน"'));
 const p=pageWindow(Array.from({length:21},(_,i)=>i),99);assert.equal(p.page,3);assert.equal(p.items.length,1);assert.equal(pageWindow([],0).pages,1);

@@ -1,4 +1,5 @@
 import {sportTeamNumbers} from './team-numbering.js';
+import {standingWinner, standingPoints} from './standing-points.js';
 const SPORTS={football:'ฟุตบอล',volleyball:'วอลเลย์บอล',takraw:'ตะกร้อ',petanque:'เปตอง'};
 const LEVELS={kg:'อนุบาล',lower:'ประถมต้น',upper:'ประถมปลาย',middle:'มัธยมต้น'};
 const TYPES={boys:'ชาย',girls:'หญิง'};
@@ -174,12 +175,13 @@ function seedGroups_(matches,draw){
    if(!group.length||group.some(m=>!scored_(m)))return {};
    const rows=new Map();
    for(const m of group){
-     for(const [label,own,opp] of [[m.home,m.homeScore,m.awayScore],[m.away,m.awayScore,m.homeScore]]){
+     const winner = standingWinner(m);
+     for(const [side,label,own,opp] of [['home',m.home,m.homeScore,m.awayScore],['away',m.away,m.awayScore,m.homeScore]]){
        const name=slotOf_(label)||label;
        if(!rows.has(name))rows.set(name,{name,label,group:m.group,played:0,points:0,difference:0,goals:0});
        const row=rows.get(name);
        row.played++;
-       row.points+=own>opp?(m.sport==='football'?3:1):own===opp&&m.sport==='football'?1:0;
+       row.points += standingPoints(m.sport, winner, side);
        row.difference+=own-opp;
        row.goals+=own;
      }
@@ -260,9 +262,15 @@ function competition_(matches,roster,canEdit){
        const games=event.filter(m=>leagueRank?m.stage==='league':m.stage==='group'&&m.group===rank[2]);
        if(!games.length||games.some(m=>!scored_(m)))return '';
        const table=new Map();
-       for(const game of games)for(const [name,own,opp] of [[game.home,game.homeScore,game.awayScore],[game.away,game.awayScore,game.homeScore]]){
-         if(!table.has(name))table.set(name,{name,points:0,difference:0,goals:0});
-         const row=table.get(name);row.points+=own>opp?(game.sport==='football'?3:1):own===opp&&game.sport==='football'?1:0;row.difference+=own-opp;row.goals+=own;
+       for (const game of games) {
+         const winner = standingWinner(game);
+         for (const [side,name,own,opp] of [['home',game.home,game.homeScore,game.awayScore],['away',game.away,game.awayScore,game.homeScore]]) {
+           if (!table.has(name)) table.set(name,{name,points:0,difference:0,goals:0});
+           const row = table.get(name);
+           row.points += standingPoints(game.sport, winner, side);
+           row.difference += own - opp;
+           row.goals += own;
+         }
        }
        const order=String(draw.tieOrder||'').split(',');
        const rows=[...table.values()].sort((a,b)=>compareRank_(a,b,false));
