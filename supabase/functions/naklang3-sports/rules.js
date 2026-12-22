@@ -106,14 +106,6 @@ function scoreMatch_(m,input,prior){
  const result=setResult_(sets);
  if(sets.length&&!result.finished)throw new Error('บันทึกผลเมื่อทีมใดทีมหนึ่งชนะครบ 2 เซต');
  m.scoreSets=sets;
- if (!sets.length && m.sport === 'volleyball') {
-   const [home, away] = [m.homeScore, m.awayScore];
-   if (home === '' && away === '') return;
-   if (!(home === 2 && [0, 1].includes(away) || away === 2 && [0, 1].includes(home))) {
-     throw new Error('กรอกผลวอลเลย์บอลเป็น 2–0 หรือ 2–1 ตามฝั่งผู้ชนะ');
-   }
-   return;
- }
  m.homeScore=sets.length?result.wins[0]:'';
  m.awayScore=sets.length?result.wins[1]:'';
 }

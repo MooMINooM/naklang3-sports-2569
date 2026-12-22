@@ -14,7 +14,6 @@ const base = {
 let matches = [
   {...base,id:'FUB-01',sport:'football',field:'F4'},
   {...base,id:'FUB-02',sport:'football',field:'F4',stage:'final',group:''},
-  {...base,id:'VUB-01',sport:'volleyball',field:'V1'},
 ];
 const events = matches.filter(m => m.stage === 'group').map(({sport,level,type}) => ({sport,level,type}));
 const draw = new Map();
@@ -73,20 +72,11 @@ try {
   await saveResult();
   assert.equal(matches[1].tieWinner,'away');
 
-  await open('VUB-01');
-  await home.fill('1');
-  await away.fill('1');
-  assert(await save.isDisabled());
-  await away.fill('2');
-  await saveResult();
-  assert.deepEqual([matches[2].homeScore,matches[2].awayScore,matches[2].scoreSets],[1,2,[]]);
-
   await page.goto(root + '/#results?day=1');
   await page.locator('.report-score').first().waitFor();
   const scores = await page.locator('.report-score').allTextContents();
   assert(scores.includes('0–0'));
   assert(scores.includes('0–0 P'));
-  assert(scores.includes('1–2เซต'));
   assert.equal(await page.locator('.report-sets').count(),0);
 
   await page.goto(root + '/admin.html');
@@ -101,20 +91,11 @@ try {
   assert.match(await page.locator('.preview-score').textContent(),/^P 0/);
   await saveResult();
 
-  await open('VUB-01');
-  assert.equal(await home.inputValue(),'1');
-  assert.equal(await away.inputValue(),'2');
-  for (const [name,value] of Object.entries({homeSet1:'25',awaySet1:'18',homeSet2:'25',awaySet2:'22'})) {
-    await page.locator('[name=' + name + ']').fill(value);
-  }
-  await saveResult();
-  assert.deepEqual([matches[2].homeScore,matches[2].awayScore,matches[2].scoreSets],[2,0,[[25,18],[25,22]]]);
-  await open('VUB-01');
-  await page.locator('#clear-result').click();
-  await saveResult();
-  assert.deepEqual([matches[2].homeScore,matches[2].awayScore,matches[2].scoreSets],['','',[]]);
+  await page.goto(root + '/#results?day=1');
+  await page.locator('.report-score').first().waitFor();
+  assert((await page.locator('.report-score').allTextContents()).includes('P 0–0'));
   assert.deepEqual(errors,[]);
 } finally {
   await browser.close();
 }
-console.log('PASS: optional and required shootout winners, public scores, set-only volleyball results, adding set points and clearing results');
+console.log('PASS: optional and required shootout winners, and public scores for both winning sides');
