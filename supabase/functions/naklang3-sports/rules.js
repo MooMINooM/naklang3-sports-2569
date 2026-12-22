@@ -141,7 +141,7 @@ function scored_(m){
 function tieResult_(m) {
  const tied = scored_(m) && m.homeScore === m.awayScore;
  const required = tied && ['quarter','semi','third','final'].includes(m.stage);
- const shootout = tied && m.sport === 'football' && m.homeScore === 0;
+ const shootout = tied && m.sport === 'football';
  if (!required && !shootout) return '';
  if (['home','away'].includes(m.tieWinner)) return m.tieWinner;
  if (required || m.tieWinner) throw new Error(shootout ? 'เลือกผู้ชนะการยิงจุดโทษ' : 'เลือกผู้ชนะจากการตัดสิน');

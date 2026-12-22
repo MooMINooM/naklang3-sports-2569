@@ -1,4 +1,4 @@
-import {SPORTS,LEVELS, levelName,scheduled,scheduleText,TYPES,STAGES,DAYS,escapeHtml as esc,hasScore,clock,minutes,duration,fieldName,ordered,usesSets,displayedScore,penaltyWinner} from './sports-data.js?v=20261222-match-results';
+import {SPORTS,LEVELS, levelName,scheduled,scheduleText,TYPES,STAGES,DAYS,escapeHtml as esc,hasScore,clock,minutes,duration,fieldName,ordered,usesSets,displayedScore,penaltyWinner} from './sports-data.js?v=20261222-football-shootouts';
 import {schoolNameMarkup} from './school-label.js?v=20261203-primary-petanque';
 
 export function matchReport(matches, fields, {logos={},admin=false,refereeMarkup=()=>''}={}) {
