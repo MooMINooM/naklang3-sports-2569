@@ -1,4 +1,4 @@
-import {certificateCanvas, signedCertificateBackground} from './certificate-pdf.js?v=20261225-certificate-signature';
+import {certificateCanvas, signedCertificateBackground} from './certificate-pdf.js?v=20261225-certificate-event-names';
 import {templateFields} from './supabase/functions/naklang3-entries/template-fields.js?v=20261204-certificate-serial';
 import {options} from './sports-data.js';
 const labels={issuer:'ชื่อหน่วยงาน',intro:'ข้อความมอบเกียรติบัตร',tournament:'ชื่อการแข่งขันและปีการศึกษา',wish:'คำอวยพร',signature:'เส้นลงนาม',signer:'ชื่อผู้ลงนาม',position:'ตำแหน่งผู้ลงนาม',name:'ชื่อ–นามสกุล',schoolName:'โรงเรียน',award:'รางวัล',event:'รายการแข่งขัน',date:'วันที่'};

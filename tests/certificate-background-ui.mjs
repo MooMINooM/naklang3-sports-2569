@@ -65,5 +65,26 @@ assert.equal(await page.locator('[data-signature-layout=width]').inputValue(),'2
 await page.locator('[data-remove-signature]').click();
 await page.locator('[data-save-template]').click();
 assert(await page.evaluate(()=>!window.savedBg.editor));
+const drawnNames = await page.evaluate(async()=>{
+ const {certificateCanvas}=await import('/certificate-pdf.js');
+ const fill=CanvasRenderingContext2D.prototype.fillText;
+ const lines=[];
+ CanvasRenderingContext2D.prototype.fillText=function(text,...args){lines.push(text);return fill.call(this,text,...args);};
+ try {
+  for(const [level,type] of [['kg','girls'],['lower','boys']]) {
+   await certificateCanvas({name:'Test',schoolName:'Test',serial:'TEST',event:{sport:'football',level,type}});
+  }
+  return lines.filter(line=>line.startsWith('รายการ'));
+ } finally {
+  CanvasRenderingContext2D.prototype.fillText=fill;
+ }
+});
+assert.deepEqual(drawnNames,['รายการฟุตบอล 5 คน รุ่นอนุบาล ประเภทหญิง','รายการฟุตบอล 7 คน รุ่นประถมศึกษาตอนต้น ประเภทชาย']);
+const download=page.waitForEvent('download');
+await page.evaluate(async()=>{
+ const {downloadCertificate}=await import('/certificate-pdf.js');
+ await downloadCertificate({name:'Test',schoolName:'Test',serial:'TEST',event:{sport:'football',level:'kg',type:'girls'}});
+});
+assert.equal((await download).suggestedFilename(),'TEST-Test.pdf');
 await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
 assert.deepEqual(errors,[]);await browser.close();console.log('PASS: replace existing background, preview pixels change, save/reload preserves new image and text positions, newer upload wins, save blocked during processing, invalid input feedback and mobile layout');
