@@ -59,14 +59,22 @@ await good('submit',{ids:ownIds('2')},code2);
 snapshot.config.jointTeams={};persisted={version:persisted.version+1,document:{access:persisted.document.access}};
 const settings={registrationOpen:true,tournament:'กีฬาทดสอบ',issuer:'เครือข่าย',issueDate:'2026-12-25',signer:'ผู้อำนวยการ',position:'ประธานจัดการแข่งขัน'};
 await good('settings',{settings});
-const template={background:'data:image/jpeg;base64,/9j/2Q==',fields:templateFields};await good('template',{template});
+const template={background:'data:image/jpeg;base64,/9j/2Q==',fields:templateFields,
+ editor:{background:'data:image/png;base64,AAAA',signature:{image:'data:image/png;base64,AQID',x:50,y:82,width:16}}};
+const savedTemplate=await good('template',{template});
+assert.deepEqual(savedTemplate.settings.template.editor,template.editor);
+assert.equal((await good('read',{},code1)).settings.template,undefined);
 for(let i=1;i<=5;i++){await good('saveApplication',{schoolNumber:String(i),eventId:'V',csvRows:[row(i)]});await good('confirmRoster',{eventId:'V',schoolNumber:String(i)});}
 assert.equal((await call('releaseEvent',{eventId:'V'})).status,400);
 const base={eventId:'V',sport:'volleyball',level:'upper',type:'boys',day:null,start:'',durationMinutes:60,field:'V1',group:'',homeScore:2,awayScore:0,published:true,scoreSets:[[25,10],[25,15]]};
 snapshot.matches=[{...base,id:'V-01',stage:'group',group:'A',home:'โรงเรียนหนึ่ง',away:'โรงเรียนห้า'},{...base,id:'V-02',stage:'final',home:'โรงเรียนหนึ่ง',away:'โรงเรียนสอง'},{...base,id:'V-03',stage:'third',home:'โรงเรียนสาม',away:'โรงเรียนสี่'}];
 let out=await good('releaseEvent',{eventId:'V'});assert.equal(out.certificates.length,5);assert.deepEqual(out.certificates.map(c=>c.place),[1,2,3,4,null]);assert.deepEqual(out.certificates.map(c=>c.award),[1,2,3,4,null].map(awardText));assert(!out.certificates[0].template);assert.equal(Object.keys(persisted.document.templates).length,1);
 assert.equal((await good('releaseEvent',{eventId:'V'})).certificates.length,5);
-const cert=out.certificates[0];assert.equal((await good('certificate',{id:cert.id},code1)).template.background,template.background);assert.equal((await call('certificate',{id:cert.id},code2)).status,400);assert.equal((await good('verify',{code:cert.code},'')).valid,true);
+const cert=out.certificates[0];const schoolTemplate=(await good('certificate',{id:cert.id},code1)).template;
+assert.equal(schoolTemplate.background,template.background);
+assert.equal(schoolTemplate.signatureApplied,true);
+assert.equal(schoolTemplate.editor,undefined);
+assert.equal(Object.values(persisted.document.templates)[0].editor,undefined);assert.equal((await call('certificate',{id:cert.id},code2)).status,400);assert.equal((await good('verify',{code:cert.code},'')).valid,true);
 snapshot.matches[1].awayScore=2;snapshot.matches[1].homeScore=0;assert.equal((await good('verify',{code:cert.code},'')).valid,false);assert.equal((await call('certificate',{id:cert.id},code1)).status,400);
 snapshot.config.scoreSimulation={active:true};assert.equal((await call('releaseEvent',{eventId:'V'})).status,400);
 const snapshotDoc=JSON.stringify(persisted.document);assert.equal((await call('template',{template:{background:'https://bad',fields:{}}})).status,400);assert.equal(JSON.stringify(persisted.document),snapshotDoc);

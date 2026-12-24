@@ -23,4 +23,34 @@ export function validateRelaySubmission(rows, registrations) {
 export const awardText=place=>({1:'ชนะเลิศ',2:'รองชนะเลิศอันดับที่ 1',3:'รองชนะเลิศอันดับที่ 2',4:'รองชนะเลิศอันดับที่ 3'}[place]||'เข้าร่วมการแข่งขัน');
 import {templateFields} from './template-fields.js';
 export {templateFields} from './template-fields.js';
-export function validateTemplate(raw){if(!raw||typeof raw.background!=='string'||raw.background.length>1100000||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(raw.background))throw Error('ใช้รูป JPG PNG หรือ WebP ขนาดไม่เกิน 800 KB หลังย่อ');const fields={};for(const [name,fallback] of Object.entries(templateFields)){const v={...fallback,...raw.fields?.[name]};if(!['x','y','size','width'].every(k=>typeof v[k]==='number'&&Number.isFinite(v[k]))||v.x<0||v.x>100||v.y<0||v.y>100||v.size<.5||v.size>8||v.width<5||v.width>100||!/^#[0-9a-f]{6}$/i.test(v.color))throw Error('ตำแหน่งข้อความบนเกียรติบัตรไม่ถูกต้อง');fields[name]=v;}return {background:raw.background,fields};}
+const templateImage = (image, limit) => typeof image === 'string' && image.length <= limit &&
+ /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(image);
+
+export function validateTemplate(raw) {
+ if (!templateImage(raw?.background, 1100000)) throw Error('ใช้รูป JPG PNG หรือ WebP ขนาดไม่เกิน 800 KB หลังย่อ');
+ const fields={};
+ for (const [name,fallback] of Object.entries(templateFields)) {
+  const {x,y,size,width,color}={...fallback,...raw.fields?.[name]};
+  if (![x,y,size,width].every(Number.isFinite)||x<0||x>100||y<0||y>100||size<.5||size>8||width<5||width>100||!/^#[0-9a-f]{6}$/i.test(color)) {
+   throw Error('ตำแหน่งข้อความบนเกียรติบัตรไม่ถูกต้อง');
+  }
+  fields[name]={x,y,size,width,color};
+ }
+ const template={background:raw.background,fields};
+ if (raw.editor != null) {
+  const {background,signature} = raw.editor;
+  const {image,x,y,width} = signature || {};
+  if (!templateImage(background,1100000)||!templateImage(image,200000)||
+      ![x,y,width].every(Number.isFinite)||x<0||x>100||y<0||y>100||width<3||width>40) {
+   throw Error('รูปหรือตำแหน่งลายเซ็นไม่ถูกต้อง');
+  }
+  template.editor={background,signature:{image,x,y,width}};
+ }
+ return template;
+}
+
+export function publishedTemplate(template) {
+ if (!template?.editor) return template;
+ const {background,fields}=template;
+ return {background,fields,signatureApplied:true};
+}
