@@ -1,8 +1,8 @@
 import './button-choices.js?v=20261207-buttons';
 import {rosterOverview} from './roster-overview.js?v=20261214-athletics';
-import {mountCertificateDesigner} from './certificate-designer.js?v=20261225-certificate-signature';
+import {mountCertificateDesigner} from './certificate-designer.js?v=20261225-certificate-event-names';
 import {entriesRequest} from './entries-api.js?v=20261130-registration';
-import {downloadCertificate,certificateCanvas} from './certificate-pdf.js?v=20261225-certificate-signature';
+import {downloadCertificate,certificateCanvas} from './certificate-pdf.js?v=20261225-certificate-event-names';
 import {REGISTRATION_SPORTS as SPORTS,LEVELS,registrationEventLabel,TYPES,escapeHtml as esc,options} from './sports-data.js?v=20261214-athletics';
 const labels={draft:'แบบร่าง',submitted:'รอตรวจ',approved:'อนุมัติแล้ว',rejected:'ส่งกลับแก้ไข'};
 const grades={kg:['อ.1','อ.2','อ.3'],lower:['ป.1','ป.2','ป.3'],upper:['ป.4','ป.5','ป.6'],middle:['ม.1','ม.2','ม.3']};

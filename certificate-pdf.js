@@ -1,6 +1,6 @@
 import {templateFields} from './supabase/functions/naklang3-entries/template-fields.js?v=20261204-certificate-serial';
 import {certificateIssuer,certificateTournament,certificateIntro,certificateWish} from './supabase/functions/naklang3-entries/certificate-wording.js?v=20261203-certificate-wording';
-import {SPORTS,LEVELS, levelName,TYPES} from './sports-data.js?v=20261203-primary-petanque';
+import {SPORTS,TYPES} from './sports-data.js?v=20261203-primary-petanque';
 const encoder=new TextEncoder();
 export function imagesPdf(images) {
  const parts=[],offsets=[0];let size=0;
@@ -41,13 +41,29 @@ export async function signedCertificateBackground(background, signature) {
  throw Error('รูปพื้นหลังพร้อมลายเซ็นมีขนาดใหญ่เกินไป');
 }
 
+const certificateDivisions = {
+ kg: 'อนุบาล',
+ lower: 'ประถมศึกษาตอนต้น',
+ upper: 'ประถมศึกษาตอนปลาย',
+ middle: 'มัธยมศึกษาตอนต้น',
+};
+
+function certificateEventName({sport, level, type, disciplineLabel}) {
+ const title = sport === 'football' ? 'ฟุตบอล ' + (level === 'kg' ? 5 : 7) + ' คน'
+  : sport === 'athletics' ? (disciplineLabel || 'กรีฑา').replace(/^วิ่งทางตรง /, 'วิ่ง ').replace(/(\d)×(\d)/g, '$1 × $2')
+  : SPORTS[sport];
+ const division = level === 'upper' && ['volleyball', 'takraw', 'petanque'].includes(sport)
+  ? 'ประถมศึกษา' : certificateDivisions[level];
+ return ['รายการ' + title, 'รุ่น' + division, 'ประเภท' + TYPES[type]].join(' ');
+}
+
 export function certificateLines(c){
  const settings=c.settings||{},school=String(c.schoolName||''),award=c.award||awardText(c.place);
  const date=settings.issueDate?new Date(settings.issueDate+'T12:00:00+07:00').toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Bangkok'}):'.........................................................';
  const tournament=settings.tournament||certificateTournament;
  return {issuer:settings.issuer||certificateIssuer,intro:certificateIntro,name:c.name||'..................................................................',schoolName:'นักเรียน'+(school.startsWith('โรงเรียน')?'':'โรงเรียน')+school,
   award:[1,2,3,4].includes(c.place)?'ได้รับรางวัล'+award:'ได้เข้าร่วมการแข่งขัน',
-  event:'การแข่งขันกีฬา'+SPORTS[c.event.sport]+' ระดับ'+levelName(c.event.level,c.event.sport)+' '+TYPES[c.event.type],
+  event:certificateEventName(c.event),
   tournament:tournament.startsWith('ใน')?tournament:'ใน'+tournament,wish:certificateWish,date:'ให้ไว้ ณ วันที่ '+date,
   signature:'..................................',signer:'('+(settings.signer||'ชื่อผู้ลงนาม')+')',position:settings.position||'ตำแหน่งผู้ลงนาม',
   serial:'เลขที่ '+c.serial};
