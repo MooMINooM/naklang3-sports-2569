@@ -17,6 +17,30 @@ export function imagesPdf(images) {
 export const imagePdf=(jpeg,width,height)=>imagesPdf([{jpeg,width,height}]);
 export const awardText=place=>({1:'ชนะเลิศ',2:'รองชนะเลิศอันดับที่ 1',3:'รองชนะเลิศอันดับที่ 2',4:'รองชนะเลิศอันดับที่ 3'}[place]||'เข้าร่วมการแข่งขัน');
 async function loadBackground(src){if(!/^data:image\/(jpeg|png|webp);base64,/.test(src))throw Error('รูปพื้นหลังไม่ถูกต้อง');const img=new Image();img.src=src;await img.decode();return img;}
+async function drawSignature(canvas, signature) {
+ const image = await loadBackground(signature.image);
+ const scale = Math.min(canvas.width * signature.width / 100 / image.width, canvas.height * .14 / image.height);
+ const width = image.width * scale, height = image.height * scale;
+ canvas.getContext('2d').drawImage(image, canvas.width * signature.x / 100 - width / 2,
+  canvas.height * signature.y / 100 - height, width, height);
+}
+
+export async function signedCertificateBackground(background, signature) {
+ const canvas = document.createElement('canvas');
+ canvas.width = 2380;
+ canvas.height = 1684;
+ const context = canvas.getContext('2d');
+ context.fillStyle = '#fff';
+ context.fillRect(0, 0, canvas.width, canvas.height);
+ context.drawImage(await loadBackground(background), 0, 0, canvas.width, canvas.height);
+ await drawSignature(canvas, signature);
+ for (const quality of [.94, .86, .75, .6, .45]) {
+  const image = canvas.toDataURL('image/jpeg', quality);
+  if (image.length <= 1050000) return image;
+ }
+ throw Error('รูปพื้นหลังพร้อมลายเซ็นมีขนาดใหญ่เกินไป');
+}
+
 export function certificateLines(c){
  const settings=c.settings||{},school=String(c.schoolName||''),award=c.award||awardText(c.place);
  const date=settings.issueDate?new Date(settings.issueDate+'T12:00:00+07:00').toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Bangkok'}):'.........................................................';
@@ -35,7 +59,8 @@ export async function certificateCanvas(c) {
  if(c.template?.background){const img=await loadBackground(c.template.background);x.drawImage(img,0,0,2380,1684);}
  else {x.strokeStyle='#173d6c';x.lineWidth=16;x.strokeRect(55,55,2270,1574);x.strokeStyle='#ba9444';x.lineWidth=4;x.strokeRect(82,82,2216,1520);}
  const values=certificateLines(c),fields={...templateFields,...c.template?.fields};fields.serial={...templateFields.serial,...fields.serial,x:6,y:7};
- for(const [key,f] of Object.entries(fields)){if(!Object.hasOwn(templateFields,key))continue;let size=f.size*23.8;const text=values[key]||'';while(size>14){x.font='600 '+size+'px "Noto Sans Thai",sans-serif';if(x.measureText(text).width<=f.width*23.8)break;size--;}x.fillStyle=f.color;x.textAlign=key==='serial'?'left':'center';x.fillText(text,f.x*23.8,f.y*16.84);}
+ if(c.template?.signature) await drawSignature(canvas, c.template.signature);
+ for(const [key,f] of Object.entries(fields)){if(!Object.hasOwn(templateFields,key)||key==='signature'&&(c.template?.signature||c.template?.signatureApplied))continue;let size=f.size*23.8;const text=values[key]||'';while(size>14){x.font='600 '+size+'px "Noto Sans Thai",sans-serif';if(x.measureText(text).width<=f.width*23.8)break;size--;}x.fillStyle=f.color;x.textAlign=key==='serial'?'left':'center';x.fillText(text,f.x*23.8,f.y*16.84);}
  return canvas;
 }
 export async function downloadCertificate(c){const canvas=await certificateCanvas(c),data=atob(canvas.toDataURL('image/jpeg',.96).split(',')[1]);const bytes=Uint8Array.from(data,char=>char.charCodeAt(0));const blob=new Blob([imagePdf(bytes,canvas.width,canvas.height)],{type:'application/pdf'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=c.serial.replaceAll('/','-')+'-'+c.name.replace(/[\\/:*?"<>|]/g,'')+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}

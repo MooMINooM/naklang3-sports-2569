@@ -38,5 +38,32 @@ await page.locator('[data-save-template]').click();assert.equal(await page.evalu
 // Unsupported inputs are explained beside the picker, without erasing the valid draft.
 await page.locator('[data-background]').setInputFiles({name:'bad.txt',mimeType:'text/plain',buffer:Buffer.from('bad')});
 await page.waitForFunction(()=>document.querySelector('[data-template-note]')?.dataset.error==='true');assert(!await page.locator('[data-save-template]').isDisabled());
+const signature = Buffer.from(await page.evaluate(()=>{
+ const canvas=document.createElement('canvas');canvas.width=200;canvas.height=60;
+ const context=canvas.getContext('2d');context.fillStyle='#0000ff';context.fillRect(30,12,140,36);
+ return canvas.toDataURL('image/png').split(',')[1];
+}),'base64');
+await page.locator('[data-signature-upload]').setInputFiles({name:'signature.png',mimeType:'image/png',buffer:signature});
+await page.locator('[data-signature-layout=width]').fill('20');
+await page.locator('.template-canvas canvas').click({position:{x:300,y:350}});
+await page.locator('[data-signature-layout=x]').fill('54');
+await page.locator('[data-signature-layout=y]').fill('80');
+await page.locator('[data-save-template]').click();
+await page.waitForFunction(()=>window.savedBg.editor?.signature.width===20);
+assert.equal(await page.evaluate(()=>window.savedBg.editor.signature.x),54);
+assert(await page.evaluate(async()=>{
+ const {certificateCanvas}=await import('/certificate-pdf.js');
+ const {publishedTemplate}=await import('/supabase/functions/naklang3-entries/policy.js');
+ const template=publishedTemplate(window.savedBg);
+ if(template.editor||!template.signatureApplied)return false;
+ const canvas=await certificateCanvas({name:'Test',schoolName:'Test',serial:'TEST',event:{sport:'football',level:'upper',type:'boys'},template});
+ const pixels=canvas.getContext('2d');
+ return pixels.getImageData(1285,1276,1,1).data[2]>220 && pixels.getImageData(1070,1276,1,1).data[0]>220;
+}));
+await page.evaluate(()=>window.mountBg());
+assert.equal(await page.locator('[data-signature-layout=width]').inputValue(),'20');
+await page.locator('[data-remove-signature]').click();
+await page.locator('[data-save-template]').click();
+assert(await page.evaluate(()=>!window.savedBg.editor));
 await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
 assert.deepEqual(errors,[]);await browser.close();console.log('PASS: replace existing background, preview pixels change, save/reload preserves new image and text positions, newer upload wins, save blocked during processing, invalid input feedback and mobile layout');
