@@ -1,6 +1,6 @@
-import {createAthleticsView} from './athletics.js?v=3';
-import './button-choices.js?v=20261207-buttons';
-import {mountEntries} from './entries-ui.js?v=20261225-certificate-event-names';
+import {createAthleticsView} from './athletics.js?v=5';
+import './button-choices.js?v=20261225-native';
+import {mountEntries} from './entries-ui.js?v=20261225-winners';
 import {organizerOverview} from './admin-overview.js?v=20261203-primary-petanque';
 import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261222-football-shootouts';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
@@ -15,7 +15,7 @@ import {
 
 const byId = id => document.getElementById(id);
 const enrollment = mountEntries(byId('enrollment-view'));
-const athletics = createAthleticsView();
+const athletics = createAthleticsView(() => enrollment.reset());
 const login = byId('login-form');
 const loginPanel = byId('login-panel');
 const workspace = byId('workspace');

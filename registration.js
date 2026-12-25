@@ -1,5 +1,5 @@
-import './button-choices.js?v=20261207-buttons';
-import {mountSchoolRoster} from './school-roster.js?v=20261225-certificate-event-names';
+import './button-choices.js?v=20261225-native';
+import {mountSchoolRoster} from './school-roster.js?v=20261225-winners';
 import {entriesRequest} from './entries-api.js?v=20261130-registration';
 const app=mountSchoolRoster(document.getElementById('school-entries')),login=document.getElementById('school-login-form'),message=document.getElementById('school-login-status');let credential='',view='registrations';
 function schoolGreeting(name){

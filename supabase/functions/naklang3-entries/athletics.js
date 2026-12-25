@@ -50,7 +50,7 @@ function entrantsFor(event, registrations, snapshot) {
   rows.sort((a, b) => Number(a.schoolNumber) - Number(b.schoolNumber) || a.id.localeCompare(b.id));
   const fullName = row => row.prefix + row.first + ' ' + row.last;
   if (event.discipline !== 'relay') {
-    return rows.map(row => ({id: row.id, school: row.schoolName, names: [fullName(row)], revision: row.id}));
+    return rows.map(row => ({id: row.id, members: [row.id], school: row.schoolName, names: [fullName(row)], revision: row.id}));
   }
   const teams = new Map();
   for (const row of rows) {
@@ -60,10 +60,28 @@ function entrantsFor(event, registrations, snapshot) {
   return [...teams.entries()].filter(([, members]) => members.length === 4)
     .map(([number, members]) => ({
       id: 'relay:' + number,
+      members: members.map(row => row.id),
       school: members[0].schoolName,
       names: members.map(fullName),
       revision: members.map(row => row.id).join('|'),
     }));
+}
+
+function resolveWinners(saved, entrants) {
+  return saved.winners.map(slot => slot && entrants.find(entry =>
+    entry.id === slot.id && entry.revision === slot.revision && entry.school === slot.school));
+}
+
+export function athleticsAwards(snapshot, doc) {
+  const awards = new Map();
+  for (const event of snapshot.events) {
+    const saved = doc.athleticsResults?.[event.id];
+    if (event.sport !== 'athletics' || !saved?.winners) continue;
+    resolveWinners(saved, entrantsFor(event, doc.registrations, snapshot)).forEach((entry, index) => {
+      for (const id of entry?.members || []) awards.set(id, {place: index + 1, issuedAt: saved.savedAt});
+    });
+  }
+  return awards;
 }
 
 function buildRound(key, entrants, saved) {
@@ -93,7 +111,8 @@ function buildRace(event, doc, snapshot) {
     ...buildRound('final', finalists, saved.final),
     slots: finalists.map((entry, index) => ({lane: index + 1, school: entry.school, entry})),
   };
-  return {groups, final, ready, count: entrants.length, blocked};
+  const winners = saved.winners ? resolveWinners(saved, entrants) : null;
+  return {groups, final, ready, entrants, winners, count: entrants.length, blocked};
 }
 
 export function athleticsView(events, doc, snapshot, admin = false) {
@@ -111,8 +130,17 @@ export function athleticsView(events, doc, snapshot, admin = false) {
     const race = buildRace(event, doc, snapshot);
     return {
       id: event.id, level: event.level, discipline: event.discipline, disciplineLabel: event.disciplineLabel, type: event.type,
-      count: race.count, blocked: race.blocked, finalReady: race.ready,
-      groups: race.groups.map(viewRound), final: viewRound(race.final),
+      count: race.count, blocked: !race.winners && race.blocked, finalReady: !!race.winners || race.ready,
+      ...(admin ? {
+        entrants: race.entrants.map(({id, school, names}) => ({id, school, names})),
+        winners: race.winners?.map(entry => entry?.id || null) ?? race.final.order,
+      } : {}),
+      groups: race.groups.map(viewRound), final: race.winners ? {
+        key: 'final',
+        rows: race.winners.map((entry, index) => ({
+          lane: null, school: entry?.school, registered: !!entry, place: entry ? index + 1 : null,
+        })),
+      } : viewRound(race.final),
     };
   });
 }
@@ -120,6 +148,23 @@ export function athleticsView(events, doc, snapshot, admin = false) {
 export function saveAthleticsResult(event, input, doc, snapshot) {
   if (!event || event.sport !== 'athletics') throw Error('ไม่พบรายการกรีฑา');
   const race = buildRace(event, doc, snapshot);
+  if (input.round === 'winners') {
+    const {order} = input;
+    if (!Array.isArray(order) || order.length !== 4 ||
+        new Set(order.filter(id => id !== null)).size !== order.filter(id => id !== null).length) {
+      throw Error('กรุณาระบุอันดับ 1–4 โดยไม่ซ้ำกัน');
+    }
+    const winners = order.map(id => {
+      if (id === null) return null;
+      const entry = race.entrants.find(item => item.id === id);
+      if (!entry) throw Error('ไม่พบรายชื่อที่ยืนยันแล้วในรายการนี้');
+      return {id, revision: entry.revision, school: entry.school};
+    });
+    doc.athleticsResults ??= {};
+    doc.athleticsResults[event.id] = {...doc.athleticsResults[event.id], winners, savedAt: new Date().toISOString()};
+    return;
+  }
+  if (race.winners) throw Error('กรุณาโหลดหน้าบันทึกผลกรีฑาใหม่');
   const round = [...race.groups, race.final].find(item => item.key === input.round);
   if (!round || race.blocked || !round.entrants.length) throw Error('รอบนี้ยังไม่มีรายชื่อพร้อมลงผล');
   const {order} = input;
