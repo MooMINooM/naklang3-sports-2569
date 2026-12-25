@@ -2,7 +2,7 @@
 const mounted=new WeakMap();
 let installed=false,scheduled=false;
 export function refreshButtonChoices(root=document){
- for(const select of root.querySelectorAll('select:not([hidden]):not([multiple])')){
+ for(const select of root.querySelectorAll('select:not([data-native]):not([hidden]):not([multiple])')){
   let state=mounted.get(select);
   if(!state){
    const group=document.createElement('div');group.className='button-choices';group.setAttribute('role','group');

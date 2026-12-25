@@ -50,3 +50,16 @@
 .athletics-round tbody tr[data-qualified]{background:#eef7e8}
 .athletics-round button{margin-top:.75rem}
 .athletics-page [data-error]{color:#9b2118}
+.winner-scroll{overflow-x:auto;margin:1rem 0}
+.winner-table{width:100%;border-collapse:collapse;text-align:left}
+.winner-table th,.winner-table td{padding:.75rem;border-bottom:1px solid #dbe6ef;text-align:left;white-space:normal}
+.winner-table th{background:#eef6ff;color:#17476a}
+.winner-table th:first-child{text-align:center;width:5rem}
+.winner-table select{width:100%;min-width:10rem;background:white;color:#172b42}
+@media(max-width:640px){
+  .winner-table thead{display:none}
+  .winner-table tr{display:grid;grid-template-columns:3rem minmax(0,1fr);margin-bottom:.75rem;border:1px solid #dbe6ef;border-radius:.6rem;overflow:hidden}
+  .winner-table th:first-child{grid-row:span 2;width:auto;display:grid;place-items:center}
+  .winner-table td{padding:.5rem;min-width:0}
+  .winner-table select{min-width:0}
+}
