@@ -36,10 +36,10 @@ export function createHandler(store){return async req=>{
    if(!event||!eligible(snapshot,r.schoolNumber,event)||snapshot.config.teamNumbers[r.schoolNumber]!==r.schoolName)throw Error('รายการหรือโรงเรียนเปลี่ยน กรุณาตรวจรายชื่อใหม่');
    const track=event.sport==='athletics';
    const winner=track && (awards??=athleticsAwards(snapshot,doc)).get(r.id);
-   if(track&&!winner)throw Error('ไม่มีชื่อในตารางผู้ชนะกรีฑา');
-   const name=r.prefix+r.first+' '+r.last,checksum=(await hash(JSON.stringify([r.id,name,r.schoolName,r.eventId,...(track?[winner.place]:[])]))).slice(0,16);
+   if(track&&r.status!=='approved')throw Error('กรุณายืนยันรายชื่อนักกีฬาก่อนออกเกียรติบัตร');
+   const name=r.prefix+r.first+' '+r.last,checksum=(await hash(JSON.stringify([r.id,name,r.schoolName,r.eventId,...(track?[winner?.place??'participation']:[])]))).slice(0,16);
    const settings={...doc.settings,template:undefined,issueDate:doc.settings.issueDate||new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())};
-   return {id:'participation:'+r.id,registrationId:r.id,eventId:r.eventId,schoolNumber:r.schoolNumber,schoolName:r.schoolName,name,event:track?event:{sport:r.sport,level:r.level,type:r.type},kind:track?'award':'participation',place:winner?.place??null,award:awardText(winner?.place),virtual:true,serial:doc.certificateNumbers[r.id],code:'NK3-P-'+r.id+'-'+checksum,issuedAt:winner?.issuedAt??r.createdAt,settings,...(withTemplate?{template:publishedTemplate(doc.settings.template)}:{}),revokedAt:null};
+   return {id:'participation:'+r.id,registrationId:r.id,eventId:r.eventId,schoolNumber:r.schoolNumber,schoolName:r.schoolName,name,event:track?event:{sport:r.sport,level:r.level,type:r.type},kind:winner?'award':'participation',place:winner?.place??null,award:awardText(winner?.place),virtual:true,serial:doc.certificateNumbers[r.id],code:'NK3-P-'+r.id+'-'+checksum,issuedAt:winner?.issuedAt??r.createdAt,settings,...(withTemplate?{template:publishedTemplate(doc.settings.template)}:{}),revokedAt:null};
   };
   if(input.action==='bootstrap')return Response.json({value:{schools:schools(snapshot.config),events:snapshot.events.map(eventInfo),middleSchoolNumbers:snapshot.config.middleSchoolNumbers||[],registrationOpen:doc.settings.registrationOpen}},{headers:cors});
   if(input.action==='verify'){
