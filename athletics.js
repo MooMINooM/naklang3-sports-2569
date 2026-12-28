@@ -32,7 +32,7 @@ function winnerTable(race) {
   const schools = [...new Set(race.entrants.map(entry => entry.school))];
   if (!schools.length) return '<p>ยังไม่มีรายชื่อที่ยืนยันแล้วในรายการนี้</p>';
   return '<form data-athletics-round="winners"><h2>ผลการแข่งขัน · ' + esc(registrationEventLabel(race)) +
-    '</h2><p>เลือกโรงเรียนตามอันดับ เว้นว่างได้เฉพาะอันดับที่ยังไม่มีผล ระบบออกเกียรติบัตรเฉพาะรายชื่อที่บันทึกในตารางนี้</p>' +
+    '</h2><p>เลือกโรงเรียนตามอันดับ เว้นว่างได้เฉพาะอันดับที่ยังไม่มีผล อันดับ 1–4 ได้ใบรางวัล นักกีฬาที่ได้รับการยืนยันรายชื่อคนอื่นในรายการนี้ได้ใบเข้าร่วม</p>' +
     '<div class="winner-scroll"><table class="winner-table"><thead><tr><th>อันดับ</th><th>โรงเรียน</th><th>นักกีฬา' +
     (race.discipline === 'relay' ? ' (ทั้ง 4 คน)' : '') + '</th></tr></thead><tbody>' +
     [1, 2, 3, 4].map(place => {

@@ -1,6 +1,6 @@
-import {createAthleticsView} from './athletics.js?v=5';
+import {createAthleticsView} from './athletics.js?v=6';
 import './button-choices.js?v=20261225-native';
-import {mountEntries} from './entries-ui.js?v=20261225-winners';
+import {mountEntries} from './entries-ui.js?v=20261228-participation';
 import {organizerOverview} from './admin-overview.js?v=20261203-primary-petanque';
 import {matchReport, scheduleCsv, pageWindow} from './competition-report.js?v=20261222-football-shootouts';
 import {showSimulationNotice} from './simulation-notice.js?v=20261124-score-test';
